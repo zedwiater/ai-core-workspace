@@ -1,0 +1,14 @@
+[Unit]
+Description=AI Core CLI headless dashboard (stdlib HTTP serve of floor state)
+After=ai-core-cli-greeter.service
+Wants=ai-core-cli-greeter.service
+
+[Service]
+Type=simple
+Environment=AI_CORE_CLI_PREFIX=@PREFIX@
+Environment=AI_CORE_CLI_PORT=8100
+ExecStart=/usr/bin/python3 @PREFIX@/cli/dashboard_headless.py
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+[Unit]
+Description=AI Core CLI greeter — first-run census, tier formation, expectation table, index build
+After=network.target
+
+[Service]
+Type=oneshot
+Environment=AI_CORE_CLI_PREFIX=@PREFIX@
+ExecStart=/usr/bin/python3 @PREFIX@/cli/greeter.py
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
