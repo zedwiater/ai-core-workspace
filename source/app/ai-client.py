@@ -439,18 +439,36 @@ class AIClient(Adw.Application):
         # sane floor size.
         self.notebook.set_scrollable(True)
         self.win.set_size_request(720, 480)
-        try:
-            toolbar = Adw.ToolbarView()
+        def _header_bar():
             header = Adw.HeaderBar()
             header.set_title_widget(
                 Adw.WindowTitle(title="AI Core Workspace",
                                 subtitle="your machine, your AI"))
-            toolbar.add_top_bar(header)
-            toolbar.set_content(self.notebook)
-            self.win.set_content(toolbar)
-        except Exception:
-            self.win.set_titlebar(Gtk.HeaderBar())
-            self.win.set_content(self.notebook)
+            return header
+
+        def _chrome_fallback():
+            # libadwaita before 1.4 has no ToolbarView: the header
+            # bar rides at the top of a vertical box instead. An
+            # AdwWindow must never receive gtk_window_set_titlebar()
+            # -- libadwaita treats that call as fatal -- so in the
+            # libadwaita pattern the header bar is window content,
+            # never a GTK titlebar.
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            box.append(_header_bar())
+            self.notebook.set_vexpand(True)
+            box.append(self.notebook)
+            self.win.set_content(box)
+
+        if hasattr(Adw, "ToolbarView"):
+            try:
+                toolbar = Adw.ToolbarView()
+                toolbar.add_top_bar(_header_bar())
+                toolbar.set_content(self.notebook)
+                self.win.set_content(toolbar)
+            except Exception:
+                _chrome_fallback()
+        else:
+            _chrome_fallback()
         self.win.present()
 
         threading.Thread(target=self._monitor_services, daemon=True).start()
