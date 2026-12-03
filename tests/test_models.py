@@ -43,7 +43,8 @@ class TestStacks(unittest.TestCase):
     def test_defaults(self):
         s = models.default_stacks("qwen3.5:9b")
         self.assertEqual(s["chat"],
-                         [{"kind": "ollama", "model": "qwen3.5:9b"}])
+                         [{"kind": "seat", "model": "qwen3.5:9b",
+                           "port": 11434}])
         self.assertEqual(s["reason"], [])
         self.assertEqual(s["summarizer"], [])
 
@@ -166,6 +167,73 @@ class TestChatCompletion(unittest.TestCase):
             models.chat_completion(
                 {"kind": "openai", "model": "m",
                  "base_url": "http://x/v1"}, [], opener=op)
+
+
+
+class TestSeatDoor(unittest.TestCase):
+    """The seat door (2026-12-02): discovery, probe and chat run
+    on the seat table + the seat's OpenAI API — no Ollama."""
+
+    SEAT_MODELS = (200, {"data": [{"id": "george-14"}]})
+    HEALTH = (200, {"status": "ok"})
+
+    def _opener(self):
+        return _Opener({"/health": self.HEALTH,
+                        "/v1/models": self.SEAT_MODELS,
+                        "/v1/chat/completions": OPENAI_CHAT})
+
+    def test_seat_is_local_and_labeled(self):
+        e = {"kind": "seat", "model": "george-14", "port": 11434}
+        self.assertTrue(models.is_local(e))
+        self.assertIn("seat", models.entry_label(e))
+        self.assertIn("11434", models.entry_label(e))
+
+    def test_seat_sanitizes(self):
+        s = models._sanitize_entry(
+            {"kind": "seat", "model": "m", "port": 8091,
+             "base_url": "http://127.0.0.1:8091/"})
+        self.assertEqual(s, {"kind": "seat", "model": "m",
+                             "port": 8091,
+                             "base_url": "http://127.0.0.1:8091"})
+
+    def test_seat_probe_reachable_and_missing(self):
+        op = self._opener()
+        ok = models.probe_entry(
+            {"kind": "seat", "model": "george-14", "port": 11434},
+            opener=op)
+        self.assertEqual(ok["state"], "reachable")
+        missing = models.probe_entry(
+            {"kind": "seat", "model": "other", "port": 11434},
+            opener=op)
+        self.assertEqual(missing["state"], "model-missing")
+
+    def test_seat_chat_resolves_the_resident_id(self):
+        op = self._opener()
+        out = models.chat_completion(
+            {"kind": "seat", "model": "george-14-cpp",
+             "port": 11434},
+            [{"role": "user", "content": "hi"}], opener=op)
+        self.assertEqual(out, "hi there")
+        posts = [c for c in op.calls
+                 if c[1].endswith("/v1/chat/completions")]
+        self.assertEqual(posts[0][2]["model"], "george-14")
+
+    def test_seat_discovery_from_table(self):
+        import os, tempfile
+        rows = [{"name": "george-14-cpp", "kind": "llama-server",
+                 "port": 11434, "model": "george-14",
+                 "pinned": True},
+                {"name": "george-14", "kind": "ollama",
+                 "port": 11434, "model": "george-14:latest",
+                 "pinned": True}]
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "seats.json")
+            with open(p, "w") as f:
+                json.dump(rows, f)
+            seats = models.discover_seats(path=p)
+        self.assertEqual(len(seats), 1)
+        self.assertEqual(seats[0]["kind"], "seat")
+        self.assertEqual(seats[0]["model"], "george-14-cpp")
 
 
 if __name__ == "__main__":

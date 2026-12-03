@@ -27,7 +27,7 @@ into two halves with a hard line between them:
 Transparent cost, up front: build_plan totals disk, downloads,
 minutes, and money ("$0 by default") before anything runs. The
 HOME FOLDER MINIMUM mode keeps every artifact under ~/ai-core —
-user-space brain (Ollama tarball), user systemd units — and says
+user-space brain (llama.cpp build), user systemd units — and says
 plainly that the only system footprint left is whatever GTK
 packages the box already has or the owner consents to add.
 
@@ -463,7 +463,7 @@ def build_plan(profile, choices, src_dir=""):
     src_dir is where the running app's tree lives (for copy steps).
     """
     mode = choices.get("mode", "home")
-    brain = choices.get("brain", "ollama")
+    brain = choices.get("brain", "llamacpp")
     home = profile.get("home", "~")
     root = "~/ai-core" if mode == "home" else "/opt/ai-core"
     rec = recommend_models(profile, brain=brain)

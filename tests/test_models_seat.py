@@ -1,7 +1,9 @@
 """Seat-on-select (Zak's play session, 2026-11-17): selecting a
-model must actually seat it in Ollama, proven via /api/ps — and
-the app must refuse a seat the machine cannot hold BEFORE the
-kernel kills the Ollama service doing it."""
+model must prove its seat — on the seat stack (2026-12-02) that
+means the llama.cpp seat answers /health with the model resident
+in /v1/models — and the app must refuse a seat the machine
+cannot hold BEFORE the kernel kills the service doing it."""
+import json
 import os
 import sys
 import unittest
@@ -31,53 +33,61 @@ class FitCheckTests(unittest.TestCase):
 
 
 class FakeOpener:
-    def __init__(self, ps_models=(), fail_generate=False):
+    """A seat-shaped fake: /health + /v1/models, nothing else."""
+
+    def __init__(self, resident="qwen2.5:3b", down=False):
         self.calls = []
-        self.ps_models = list(ps_models)
-        self.fail_generate = fail_generate
+        self.resident = resident
+        self.down = down
 
     def __call__(self, method, url, payload=None, timeout=5,
                  headers=None):
         self.calls.append((method, url, payload))
-        if url.endswith("/api/generate"):
-            if self.fail_generate:
-                raise ConnectionError("EOF")
-            return 200, {"done": True}
-        if url.endswith("/api/ps"):
-            return 200, {"models": self.ps_models}
-        if url.endswith("/api/tags"):
-            return 200, {"models": [
-                {"name": "qwen2.5:3b", "size": 2 * 1024 ** 3}]}
+        if self.down:
+            raise ConnectionError("refused")
+        if url.endswith("/health"):
+            return 200, {"status": "ok"}
+        if url.endswith("/v1/models"):
+            data = [{"id": self.resident}] if self.resident else []
+            return 200, {"data": data}
         raise AssertionError(url)
 
 
 class SeatTests(unittest.TestCase):
-    def test_seat_loads_then_proves_via_ps(self):
-        op = FakeOpener(ps_models=[
-            {"name": "qwen2.5:3b", "size": 2 * 1024 ** 3,
-             "details": {"family": "qwen2"}}])
+    def test_seat_proven_when_model_is_resident(self):
+        op = FakeOpener(resident="qwen2.5:3b")
         ok, line = models.seat_model("qwen2.5:3b", opener=op)
         self.assertTrue(ok)
         self.assertIn("Seated", line)
-        gen = [c for c in op.calls if c[1].endswith("/api/generate")]
-        self.assertEqual(gen[0][2]["keep_alive"], "30m")
-        self.assertEqual(gen[0][2]["prompt"], "")
 
     def test_unproven_seat_is_reported_not_claimed(self):
-        op = FakeOpener(ps_models=[])
+        op = FakeOpener(resident="someone-else:7b")
         ok, line = models.seat_model("qwen2.5:3b", opener=op)
         self.assertFalse(ok)
         self.assertIn("not seated", line)
 
-    def test_generate_failure_is_honest(self):
-        op = FakeOpener(fail_generate=True)
+    def test_silent_seat_is_honest(self):
+        op = FakeOpener(down=True)
         ok, line = models.seat_model("qwen2.5:3b", opener=op)
         self.assertFalse(ok)
         self.assertIn("could not be seated", line)
 
     def test_discover_sizes(self):
-        sizes = models.discover_sizes(opener=FakeOpener())
-        self.assertEqual(sizes, {"qwen2.5:3b": 2.0})
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            gguf = os.path.join(d, "m.gguf")
+            with open(gguf, "wb") as f:
+                f.truncate(2 * 1024 ** 3)
+            table = os.path.join(d, "seats.json")
+            with open(table, "w") as f:
+                json.dump([{"name": "qwen-seat",
+                            "kind": "llama-server", "port": 11434,
+                            "model": "qwen2.5:3b",
+                            "model_file": gguf,
+                            "flags": ["--alias", "qwen2.5:3b"]}], f)
+            sizes = models.discover_sizes(path=table)
+        self.assertEqual(sizes["qwen2.5:3b"], 2.0)
+        self.assertEqual(sizes["qwen-seat"], 2.0)
 
 
 class ClientWiringTests(unittest.TestCase):

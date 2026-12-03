@@ -33,7 +33,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, GLib, Gdk, Pango
 
-OLLAMA_URL = "http://localhost:11434"
+SEAT_URL = "http://127.0.0.1:11434"  # the deep seat's door (seat table: seats.json)
 MCP = {"files": (9101, "📁"), "web": (9102, "🌐"), "vision": (9103, "👁"), "shell": (9104, "⚡"),
        "sound": (9105, "🔊"), "voice": (9106, "🎤"), "coding": (9107, "💻"), "memory": (9108, "🧠"),
        "dwell": (9109, "🌙")}
@@ -84,7 +84,7 @@ class AIClient(Adw.Application):
         self.connect("activate", self.on_activate)
         self.history = [{"role": "system", "content": SYSTEM_INSTRUCTIONS}]
         self.available_models = []
-        self.model = "qwen3.5:9b"
+        self.model = "george-14"
         self.attached_file = None
         self.indicators = {}
         # The standing theme (proposed as the relationship on
@@ -128,15 +128,12 @@ class AIClient(Adw.Application):
                             "level": 1, "receipts": []}
 
     def _fetch_models(self):
-        try:
-            req = urllib.request.Request(f"{OLLAMA_URL}/api/tags")
-            with urllib.request.urlopen(req, timeout=1.5) as r:
-                data = json.loads(r.read().decode())
-                return [m['name'] for m in data.get('models', [])]
-        except Exception:
-            # config.json's offered model is the fallback pick —
-            # the config is honored, not decoration.
-            return [self.cfg.get("model") or "qwen3.5:9b"]
+        names = model_stacks.discover_local_models()
+        if names:
+            return names
+        # config.json's offered model is the fallback pick —
+        # the config is honored, not decoration.
+        return [self.cfg.get("model") or "george-14"]
 
     def _load_config(self):
         """Read source/config.json (the app's offered values)."""
@@ -214,7 +211,7 @@ class AIClient(Adw.Application):
         _stack_top = None
         if self.stacks["chat"]:
             _t = self.stacks["chat"][0]
-            if _t.get("kind") == "ollama":
+            if _t.get("kind") in ("ollama", "seat"):
                 _stack_top = _t.get("model")
         _picked = model_stacks.pick_default_model(
             self.available_models, self.model_sizes,
@@ -460,7 +457,7 @@ class AIClient(Adw.Application):
         threading.Thread(target=self._check_update_thread,
                          daemon=True).start()
         # The standing selection seats on open, same as any pick:
-        # an app that lists models while ollama ps sits empty is
+        # an app that lists models while the seat sits empty is
         # showing a shelf and calling it a seat.
         threading.Thread(target=self._seat_current_model,
                          daemon=True).start()
@@ -1395,7 +1392,7 @@ class AIClient(Adw.Application):
             label="Each slot is a stack: the first entry that "
                   "answers serves, the rest are the fallback "
                   "order — shown, never hidden. Entries come "
-                  "from Ollama discovery or any OpenAI-compatible "
+                  "from seat discovery or any OpenAI-compatible "
                   "endpoint. Only the chat slot has a caller "
                   "today; reason and summarizer stacks stand "
                   "ready for theirs.")
@@ -1436,7 +1433,7 @@ class AIClient(Adw.Application):
             inner.append(add)
             self.slot_add[slot] = (url_e, model_e, key_e)
             self._render_slot(slot)
-        disc = Gtk.Button(label="Add all discovered Ollama "
+        disc = Gtk.Button(label="Add all discovered seat "
                                 "models to the chat stack")
         disc.connect("clicked", self._on_discover_add)
         box.append(disc)
@@ -1491,7 +1488,7 @@ class AIClient(Adw.Application):
         model = model_e.get_text().strip()
         if not model and not url:
             self.models_status.set_text(
-                "An entry needs at least a model name (Ollama) "
+                "An entry needs at least a model name (a seat model) "
                 "or an endpoint + model.")
             return
         if url:
@@ -1501,7 +1498,7 @@ class AIClient(Adw.Application):
             if key:
                 entry["api_key"] = key
         else:
-            entry = {"kind": "ollama", "model": model}
+            entry = {"kind": "seat", "model": model}
         self.stacks[slot].append(entry)
         url_e.set_text(""); model_e.set_text(""); key_e.set_text("")
         self._save_stacks_and_render()
@@ -1518,17 +1515,23 @@ class AIClient(Adw.Application):
         self._save_stacks_and_render()
 
     def _on_discover_add(self, btn):
-        found = model_stacks.discover_ollama()
+        seats = model_stacks.discover_seats()
         have = {e.get("model") for e in self.stacks["chat"]
-                if e.get("kind") == "ollama"}
+                if e.get("kind") == "seat"}
         added = 0
-        for name in found:
-            if name not in have:
-                self.stacks["chat"].append(
-                    {"kind": "ollama", "model": name})
-                added += 1
+        for seat in seats:
+            names = model_stacks.resident_models(
+                port=seat.get("port") or 11434)
+            for name in names or [seat["model"]]:
+                if name not in have:
+                    self.stacks["chat"].append(
+                        {"kind": "seat", "model": name,
+                         "port": seat.get("port") or 11434,
+                         "base_url": seat.get("base_url")})
+                    have.add(name)
+                    added += 1
         self.models_status.set_text(
-            f"Ollama discovery: {len(found)} model(s) present, "
+            f"Seat discovery: {len(seats)} seat(s) in the table, "
             f"{added} new entr(ies) added to the chat stack.")
         self._save_stacks_and_render()
 
@@ -1629,7 +1632,7 @@ class AIClient(Adw.Application):
         scroll.set_child(box)
         st = self.setup_state
         st.setdefault("choices", {
-            "mode": "home", "brain": "ollama", "network": "local",
+            "mode": "home", "brain": "llamacpp", "network": "local",
             "api_tiers": False, "chat_doors": False, "pair": True,
             "role": self.options.get("hybrid", "role")})
         st.setdefault("next", 0)
@@ -1668,13 +1671,13 @@ class AIClient(Adw.Application):
                              "steps, named one by one"})
         self._opt_choice(
             plan_box, "Local brain",
-            ["ollama", "llamacpp", "wici", "none"],
+            ["llamacpp", "ollama", "wici", "none"],
             ch["brain"],
             lambda v: ch.__setitem__("brain", v),
-            costs={"ollama": "simplest install; models as named "
-                             "downloads",
-                   "llamacpp": "llama.cpp router build; compiles "
-                               "on the box",
+            costs={"ollama": "legacy door — kept for old shelves; "
+                             "the seat is the standing default",
+                   "llamacpp": "llama.cpp seat build; compiles "
+                               "on the box — the standing door",
                    "wici": "WiCi split brain: experts seesaw "
                            "CPU/GPU (InferSSD-style); real on "
                            "Nvidia + NVMe, FAUX plan-only "
@@ -2393,9 +2396,16 @@ class AIClient(Adw.Application):
             self.model = name
             chat = self.stacks.setdefault("chat", [])
             chat[:] = [e for e in chat
-                       if not (e.get("kind") == "ollama"
+                       if not (e.get("kind") in ("ollama", "seat")
                                and e.get("model") == name)]
-            chat.insert(0, {"kind": "ollama", "model": name})
+            entry = {"kind": "seat", "model": name, "port": 11434}
+            for seat in model_stacks.discover_seats():
+                if name in model_stacks.resident_models(
+                        port=seat.get("port") or 11434):
+                    entry["port"] = seat.get("port") or 11434
+                    entry["base_url"] = seat.get("base_url")
+                    break
+            chat.insert(0, entry)
             model_stacks.save_stacks(self.stacks)
             if name in self.available_models:
                 self.model_dropdown.set_selected(
@@ -2452,7 +2462,7 @@ class AIClient(Adw.Application):
             if self.stacks is not None:
                 chat = self.stacks["chat"]
                 for i, entry in enumerate(chat):
-                    if entry.get("kind") == "ollama" \
+                    if entry.get("kind") in ("ollama", "seat") \
                             and entry.get("model") == self.model:
                         if i:
                             chat.insert(0, chat.pop(i))
@@ -2755,16 +2765,7 @@ class AIClient(Adw.Application):
                         os.path.expanduser("~")).free / 1e9)
                 except Exception:
                     disk_free = 0
-                seated = []
-                try:
-                    req = urllib.request.Request(
-                        "http://127.0.0.1:11434/api/ps")
-                    with urllib.request.urlopen(req, timeout=2) as r:
-                        seated = [m["name"] for m in
-                                  json.loads(r.read().decode())
-                                  .get("models", [])]
-                except Exception:
-                    pass
+                seated = model_stacks.resident_models(timeout=2)
                 up = 0
                 for port in SERVICE_PORTS.values():
                     try:
@@ -2792,7 +2793,7 @@ class AIClient(Adw.Application):
 
         self.history.append({"role": "user", "content": prompt_text})
 
-        run_tool_loop(self.history, self._ollama_chat, self._emit_bubble,
+        run_tool_loop(self.history, self._seat_chat, self._emit_bubble,
                       execute=self._execute_tool_payload,
                       max_loops=self.max_loops,
                       progress=self._emit_progress)
@@ -2814,36 +2815,55 @@ class AIClient(Adw.Application):
             
             GLib.idle_add(self.append_bubble, "⚡ Routing through LLaVA vision...", "user")
             
-            msg = {"role": "user", "content": prompt_text, "images": [b64]}
+                        # The vision seat is a llama.cpp VL seat now: the
+            # OpenAI door, the image as a data-URL content part.
+            seat = model_stacks.vision_seat()
+            base = model_stacks.seat_base(seat) if seat \
+                else "http://127.0.0.1:8092"
+            model = "george-vl"
+            try:
+                ids = model_stacks.resident_models(
+                    port=int(base.rsplit(":", 1)[1]), timeout=1.5)
+                if ids:
+                    model = ids[0]
+            except Exception:
+                pass
+            msg = {"role": "user", "content": [
+                {"type": "text", "text": prompt_text},
+                {"type": "image_url",
+                 "image_url": {"url": f"data:image/jpeg;base64,{b64}"}}]}
             payload = json.dumps({
-                "model": "llava:7b",
+                "model": model,
                 "messages": [msg],
                 "stream": False
             }).encode()
-            
+
             req = urllib.request.Request(
-                f"{OLLAMA_URL}/api/chat",
+                f"{base}/v1/chat/completions",
                 data=payload,
                 headers={"Content-Type": "application/json"}
             )
-            
+
             with urllib.request.urlopen(req) as r:
                 res = json.loads(r.read().decode())
-                response = res.get("message", {}).get("content", "Empty response")
+                choices = res.get("choices") or []
+                response = (choices[0].get("message", {})
+                            .get("content", "Empty response")
+                            if choices else "Empty response")
             
             GLib.idle_add(self.append_bubble, response, "ai")
             
         except Exception as e:
             GLib.idle_add(self.append_bubble, human_error(e), "ai")
 
-    def _ollama_chat(self, history):
+    def _seat_chat(self, history):
         """One chat round-trip, served by the chat stack: the
         first reachable entry the standing cloud policy allows.
         The header learns who served; under the drafts-only
         policy a cloud answer is labeled a draft on its face —
         nothing is swapped silently."""
         if self.stacks is None:
-            entry = {"kind": "ollama", "model": self.model}
+            entry = {"kind": "seat", "model": self.model, "port": 11434}
             return model_stacks.chat_completion(
                 entry, history,
                 timeout=self.options.get("patience",
@@ -2862,7 +2882,7 @@ class AIClient(Adw.Application):
                 for e, v in report) or "the stack is empty"
             raise RuntimeError(
                 f"No chat entry could serve ({lines}). Add one "
-                f"under Models, or start Ollama.")
+                f"under Models, or start the seat.")
         self._serving = entry
         GLib.idle_add(self._refresh_serving_label)
         text = model_stacks.chat_completion(

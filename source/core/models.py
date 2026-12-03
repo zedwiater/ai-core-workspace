@@ -3,8 +3,19 @@
 Each slot (chat / reason / summarizer) carries a STACK of entries,
 not a single model name. An entry is one of:
 
+    {"kind": "seat", "model": "<name>", "port": <int, optional>,
+     "base_url": "<optional>"}
+        a local llama.cpp seat from the seat table (the conduit
+        seats.json conduit_control and the dashboard read). The
+        seat serves the OpenAI API (/v1/chat/completions,
+        /v1/models, /health). The app discovers seats and talks
+        to them; it does not start or swap them — that belongs
+        to conduit_control / the dashboard.
     {"kind": "ollama", "model": "<name>"}
-        a local Ollama model (the angle this app was born on)
+        a local Ollama model (the angle this app was born on) —
+        legacy: saved stacks carrying ollama entries still
+        resolve, but Ollama was retired on the home stack
+        2026-11-22 and is no longer the default door.
     {"kind": "openai", "model": "<name>", "base_url": "<url>",
      "api_key": "<optional>"}
         any OpenAI-compatible endpoint — a neighbor machine's router,
@@ -34,13 +45,15 @@ All network access goes through one opener so tests can drive every
 path headlessly.
 """
 import json
+import os
 import urllib.request
 
 from core.protocol import SERVICE_PORTS, mcp_call
 
 MEMORY_PORT = SERVICE_PORTS["memory"]
 STACKS_KEY = "app:model-stacks"
-OLLAMA_URL = "http://localhost:11434"
+OLLAMA_URL = "http://localhost:11434"  # legacy entries only
+SEAT_URL = "http://127.0.0.1:11434"  # the deep seat's door
 
 SLOTS = ("chat", "reason", "summarizer")
 SLOT_TITLES = {
@@ -48,6 +61,104 @@ SLOT_TITLES = {
     "reason": "Reason — the deep tier (no caller yet)",
     "summarizer": "Summarizer — the inflow manager (no caller yet)",
 }
+
+
+# ---------------------------------------------------------------- seats
+# The seat table is the one source conduit_control, the dashboard
+# and this app all read (Zak's stack, 2026-12-02): a list of seat
+# rows {name, kind, port, model, model_file, unit, pinned, flags}.
+# The production door is the pinned llama-server row on :11434.
+
+def seat_base(entry):
+    """Where a seat entry lives on the wire."""
+    if entry.get("base_url"):
+        return entry["base_url"].rstrip("/")
+    return f"http://127.0.0.1:{int(entry.get('port') or 11434)}"
+
+
+def seats_table(path=None):
+    """The seat table's rows, [] when no table is found. Search
+    order: an explicit path, $AI_CORE_SEATS_JSON, the stack's
+    conduit-control table, the app's own config dir."""
+    candidates = [path] if path else [
+        os.environ.get("AI_CORE_SEATS_JSON"),
+        os.path.expanduser("~/george-lab/conduit-control/seats.json"),
+        os.path.expanduser("~/.config/ai-core/seats.json"),
+    ]
+    for cand in candidates:
+        if not cand:
+            continue
+        try:
+            with open(cand) as f:
+                data = json.load(f)
+            rows = data if isinstance(data, list) \
+                else data.get("seats")
+            if isinstance(rows, list):
+                return [r for r in rows if isinstance(r, dict)]
+        except Exception:
+            continue
+    return []
+
+
+def discover_seats(path=None):
+    """One seat entry per llama.cpp seat in the table, by port,
+    lowest first. Rows sharing a port collapse to one entry —
+    the pinned row wins (on :11434 the pinned george-14-cpp row
+    is the live seat; the ollama-era row beside it is history
+    and is not a llama-server row at all)."""
+    by_port = {}
+    for row in seats_table(path):
+        if row.get("kind") != "llama-server":
+            continue
+        port = row.get("port") or 11434
+        entry = {"kind": "seat",
+                 "model": row.get("name") or row.get("model")
+                 or "seat",
+                 "port": port,
+                 "base_url": f"http://127.0.0.1:{port}"}
+        current = by_port.get(port)
+        if current is None or (row.get("pinned")
+                               and not current[1]):
+            by_port[port] = (entry, bool(row.get("pinned")))
+    return [by_port[p][0] for p in sorted(by_port)]
+
+
+def resident_models(port=11434, opener=None, timeout=3):
+    """Model ids a seat reports as resident (/v1/models);
+    [] when it's silent."""
+    opener = opener or _opener
+    try:
+        _code, data = opener(
+            "GET", f"http://127.0.0.1:{port}/v1/models",
+            timeout=timeout)
+        return [m["id"] for m in data.get("data", [])
+                if isinstance(m, dict) and m.get("id")]
+    except Exception:
+        return []
+
+
+def vision_seat(path=None):
+    """The seat entry for the vision seat (the VL row of the
+    table), or None when the table has none."""
+    for entry in discover_seats(path):
+        if "vl" in entry["model"] or entry.get("port") == 8092:
+            return entry
+    return None
+
+
+def _seat_model_id(entry, opener, timeout=5):
+    """The id the seat itself reports for its resident model —
+    the only name the wire should carry (a seat table's model
+    string is a description, not an id). None when unanswerable."""
+    try:
+        _code, data = opener("GET", f"{seat_base(entry)}/v1/models",
+                             timeout=timeout)
+        for m in data.get("data", []):
+            if isinstance(m, dict) and m.get("id"):
+                return m["id"]
+    except Exception:
+        pass
+    return None
 
 
 def _opener(method, url, payload=None, timeout=5, headers=None):
@@ -74,15 +185,19 @@ def human_error(e):
     import urllib.error
     tail = f"({type(e).__name__}: {e})"
     if isinstance(e, urllib.error.HTTPError) and e.code == 404:
-        return ("That model isn't on this machine yet — the door answered, "
-                "but the model hasn't been pulled. Pull it with: "
-                "ollama pull <model> — then ask me again. " + tail)
+        return ("That model isn't resident on the seat — the door "
+                "answered, but the seat holds a different model. "
+                "Seats are swapped with conduit_control or the "
+                "dashboard (the seat table is seats.json) — then "
+                "ask me again. " + tail)
     if isinstance(e, urllib.error.URLError) and \
             ("111" in str(e) or "refused" in str(e).lower()):
-        return ("I can't reach Ollama at localhost:11434 — the model door "
-                "isn't answering, so there's no brain on the other end yet. "
-                "Start it with: sudo systemctl enable --now ollama — then "
-                "confirm the model is pulled: ollama list. " + tail)
+        return ("I can't reach the seat at localhost:11434 — the model "
+                "door isn't answering, so there's no brain on the other "
+                "end yet. Start the seat from the dashboard's Seats "
+                "tab, or: systemctl --user start george-14-cpp — then "
+                "confirm it answers: curl localhost:11434/health. "
+                + tail)
     if isinstance(e, (TimeoutError,)) or "timed out" in str(e).lower():
         return ("The model took longer than the patience setting allows. "
                 "It may still be loading its seat — give it a moment, or "
@@ -93,11 +208,13 @@ def human_error(e):
 def entry_label(entry):
     if entry.get("kind") == "openai":
         return f"endpoint · {entry.get('model', '?')} @ {entry.get('base_url', '?')}"
+    if entry.get("kind") == "seat":
+        return f"seat · {entry.get('model', '?')} @ {seat_base(entry)}"
     return f"ollama · {entry.get('model', '?')}"
 
 
 def is_local(entry):
-    return entry.get("kind") == "ollama"
+    return entry.get("kind") in ("ollama", "seat")
 
 
 def _sanitize_entry(entry):
@@ -105,10 +222,15 @@ def _sanitize_entry(entry):
         return None
     kind = entry.get("kind")
     model = entry.get("model")
-    if kind not in ("ollama", "openai") or not isinstance(model, str) \
-            or not model:
+    if kind not in ("ollama", "openai", "seat") \
+            or not isinstance(model, str) or not model:
         return None
     clean = {"kind": kind, "model": model}
+    if kind == "seat":
+        if isinstance(entry.get("base_url"), str) and entry["base_url"]:
+            clean["base_url"] = entry["base_url"].rstrip("/")
+        if isinstance(entry.get("port"), int) and entry["port"]:
+            clean["port"] = entry["port"]
     if kind == "openai":
         base = entry.get("base_url")
         if not isinstance(base, str) or not base:
@@ -120,10 +242,11 @@ def _sanitize_entry(entry):
 
 
 def default_stacks(config_model):
-    """A fresh stack set: the configured Ollama model serves chat;
-    reason and summarizer start honestly empty."""
+    """A fresh stack set: the configured model on the local seat
+    serves chat; reason and summarizer start honestly empty."""
     return {
-        "chat": [{"kind": "ollama", "model": config_model}],
+        "chat": [{"kind": "seat", "model": config_model,
+                  "port": 11434}],
         "reason": [],
         "summarizer": [],
     }
@@ -162,7 +285,12 @@ def save_stacks(stacks, call=None, port=MEMORY_PORT):
 
 
 def discover_ollama(opener=None, base_url=OLLAMA_URL, timeout=3):
-    """Model names the local Ollama reports, [] when it's silent."""
+    """Model names the local Ollama reports, [] when it's silent.
+
+    Legacy: kept so stacks and callers written against the
+    Ollama door keep working. The app's own discovery is
+    discover_local_models() — the seat table's.
+    """
     opener = opener or _opener
     try:
         _code, data = opener("GET", f"{base_url}/api/tags",
@@ -171,6 +299,26 @@ def discover_ollama(opener=None, base_url=OLLAMA_URL, timeout=3):
                 if isinstance(m, dict) and "name" in m]
     except Exception:
         return []
+
+
+def discover_local_models(opener=None, timeout=3):
+    """Model ids resident on the seat table's seats, deep seat
+    first — the app's discovery since the door became the seat.
+    [] when no seat answers."""
+    opener = opener or _opener
+    names = []
+    for entry in discover_seats():
+        try:
+            _code, data = opener(
+                "GET", f"{seat_base(entry)}/v1/models",
+                timeout=timeout)
+            for m in data.get("data", []):
+                if isinstance(m, dict) and m.get("id") \
+                        and m["id"] not in names:
+                    names.append(m["id"])
+        except Exception:
+            continue
+    return names
 
 
 def probe_entry(entry, opener=None, timeout=3):
@@ -188,6 +336,37 @@ def probe_entry(entry, opener=None, timeout=3):
                         "detail": "Ollama has this model loaded"}
             return {"state": "model-missing",
                     "detail": "Ollama is up but doesn't list this model"}
+        if entry.get("kind") == "seat":
+            base = seat_base(entry)
+            code, _data = opener("GET", f"{base}/health",
+                                 timeout=timeout)
+            if not (200 <= code < 300):
+                return {"state": "unreachable",
+                        "detail": f"seat answered HTTP {code} "
+                                  f"on /health"}
+            _c, data = opener("GET", f"{base}/v1/models",
+                              timeout=timeout)
+            ids = [m.get("id") for m in data.get("data", [])]
+            if entry["model"] in ids:
+                return {"state": "reachable",
+                        "detail": "the seat is up and this model "
+                                  "is resident"}
+            # An entry that names a seat in the table denotes the
+            # SEAT (by port); the resident id is the wire name and
+            # may differ from the row's name (an --alias, say).
+            row = next((r for r in seats_table()
+                        if r.get("kind") == "llama-server"
+                        and seat_base({"port": r.get("port")}) == base),
+                       None)
+            if row is not None and ids:
+                return {"state": "reachable",
+                        "detail": "seat up; resident model is "
+                                  f"{ids[0]}"}
+            return {"state": "model-missing",
+                    "detail": ("the seat is up; resident model is "
+                               f"{ids[0] if ids else 'none'} — seat "
+                               "swaps belong to conduit_control / "
+                               "the dashboard")}
         headers = {}
         if entry.get("api_key"):
             headers["Authorization"] = f"Bearer {entry['api_key']}"
@@ -202,18 +381,29 @@ def probe_entry(entry, opener=None, timeout=3):
         return {"state": "unreachable", "detail": f"no answer ({e})"}
 
 
-def discover_sizes(opener=None, base_url=OLLAMA_URL, timeout=3):
-    """{model name: size GB} from /api/tags; {} when silent."""
-    opener = opener or _opener
-    try:
-        _code, data = opener("GET", f"{base_url}/api/tags",
-                             timeout=timeout)
-        return {m["name"]: round(m.get("size", 0) / (1024 ** 3), 2)
-                for m in data.get("models", [])
-                if isinstance(m, dict) and "name" in m}
-    except Exception:
-        return {}
-
+def discover_sizes(path=None):
+    """{model name: size GB} from the seat table's model files;
+    {} when there is no table. Keys: the seat's name, its model
+    string, and its --alias — the picker may know the model by
+    any of them."""
+    sizes = {}
+    for row in seats_table(path):
+        model_file = row.get("model_file")
+        if not model_file:
+            continue
+        try:
+            gb = round(os.path.getsize(model_file) / (1024 ** 3), 2)
+        except OSError:
+            continue
+        keys = [row.get("name"), row.get("model")]
+        flags = row.get("flags") or []
+        for i, flag in enumerate(flags):
+            if flag == "--alias" and i + 1 < len(flags):
+                keys.append(flags[i + 1])
+        for key in keys:
+            if key:
+                sizes[key] = gb
+    return sizes
 
 def fit_check(size_gb, avail_gb):
     """Can this machine seat a model of size_gb right now?
@@ -333,34 +523,44 @@ def model_label(name, sizes, total_gb):
     return name + (" · " + " · ".join(bits) if bits else "")
 
 
-def seat_model(model, opener=None, keep_alive="30m", timeout=180):
-    """Actually load a model into Ollama, then PROVE the seat via
-    /api/ps. Returns (ok, line); never raises. Selecting a model
-    in the app must seat it — a shelf listing is not a seat
-    (Zak's play-session finding, 2026-11-17: ollama ps sat empty
-    while the app ran)."""
+def seat_model(model, opener=None, timeout=10):
+    """Prove a model's seat on the llama.cpp seat — the successor
+    to loading it into Ollama. A llama-server seat holds exactly
+    the model its service was started with; the app cannot load
+    a different one into it and will not restart seats (seat
+    swaps belong to conduit_control / the dashboard). So seating
+    here means: a seat answers /health and the model is the
+    resident one in /v1/models. Returns (ok, line); never
+    raises."""
     opener = opener or _opener
-    try:
-        opener("POST", f"{OLLAMA_URL}/api/generate",
-               payload={"model": model, "prompt": "",
-                        "keep_alive": keep_alive, "stream": False},
-               timeout=timeout)
-    except Exception as e:
-        return False, f"{model} could not be seated: {e}"
-    try:
-        _code, data = opener("GET", f"{OLLAMA_URL}/api/ps", timeout=5)
-        for m in data.get("models", []):
-            if m.get("name") == model:
-                gb = round(m.get("size", 0) / (1024 ** 3), 1)
-                where = m.get("details", {}).get("family", "model")
-                return True, (f"Seated: {model} resident in Ollama "
-                              f"({gb} GB, {where})")
-    except Exception as e:
-        return False, (f"{model} was asked to seat but the proof "
-                       f"read failed: {e}")
-    return False, (f"{model} was asked to seat but does not appear "
-                   f"in ollama ps — not seated")
-
+    seats = discover_seats() or [
+        {"kind": "seat", "model": model, "port": 11434}]
+    for entry in seats:
+        base = seat_base(entry)
+        try:
+            code, _data = opener("GET", f"{base}/health",
+                                 timeout=timeout)
+            if not (200 <= code < 300):
+                continue
+            _c, data = opener("GET", f"{base}/v1/models",
+                              timeout=timeout)
+        except Exception:
+            continue
+        ids = [m.get("id") for m in data.get("data", [])
+               if isinstance(m, dict)]
+        if model in ids:
+            return True, (f"Seated: {model} is resident on the "
+                          f"seat at {base} — proven by /health "
+                          f"and /v1/models")
+        if ids:
+            return False, (f"{model} is not seated — the seat at "
+                           f"{base} holds {ids[0]}. The app does "
+                           f"not restart seats; swap it with "
+                           f"conduit_control or the dashboard.")
+    return False, (f"{model} could not be seated: no seat from "
+                   f"the seat table is answering. Start the seat "
+                   f"from the dashboard's Seats tab, then ask "
+                   f"again.")
 
 def resolve_chat_entry(stacks, policy="draft", budget_ok=True,
                        opener=None, timeout=3):
@@ -398,6 +598,20 @@ def chat_completion(entry, messages, timeout=30, opener=None):
     """
     opener = opener or _opener
     try:
+        if entry.get("kind") == "seat":
+            base = seat_base(entry)
+            model = _seat_model_id(entry, opener, timeout) \
+                or entry["model"]
+            _code, data = opener(
+                "POST", f"{base}/v1/chat/completions",
+                payload={"model": model, "messages": messages},
+                timeout=timeout)
+            choices = data.get("choices") or []
+            if not choices:
+                raise RuntimeError(
+                    "endpoint answered with no choices")
+            return choices[0].get("message", {}).get(
+                "content", "").strip()
         if entry.get("kind") == "ollama":
             _code, data = opener(
                 "POST", f"{OLLAMA_URL}/api/chat",

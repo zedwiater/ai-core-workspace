@@ -1,5 +1,5 @@
 {
-  "model": "qwen3.5:9b",
+  "model": "george-14",
   "max_loops": 5,
   "timeout": 30,
   "theme": "dark",
