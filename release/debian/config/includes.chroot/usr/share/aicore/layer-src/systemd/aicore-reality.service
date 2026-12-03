@@ -1,0 +1,9 @@
+[Unit]
+Description=AI Core reality refresh — compile the system-reality record from live state (seats, probes, served-file identity)
+After=network.target
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/libexec/aicore/reality.py
+User=aicore
+Group=aicore
+NoNewPrivileges=yes

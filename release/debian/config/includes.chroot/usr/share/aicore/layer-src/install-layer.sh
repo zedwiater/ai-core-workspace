@@ -16,9 +16,11 @@ install -m755 "$SRC/libexec/dashboard.py" /usr/libexec/aicore/dashboard.py
 install -m755 "$SRC/libexec/census.py" /usr/libexec/aicore/census.py
 install -m755 "$SRC/libexec/greeter.sh" /usr/libexec/aicore/greeter.sh
 install -m755 "$SRC/libexec/payload-select.sh" /usr/libexec/aicore/payload-select.sh
-for u in aicore-greeter aicore-census aicore-floor aicore-dashboard; do
+install -m755 "$SRC/libexec/reality.py" /usr/libexec/aicore/reality.py
+for u in aicore-greeter aicore-census aicore-floor aicore-dashboard aicore-reality; do
   install -m644 "$SRC/systemd/$u.service" "/etc/systemd/system/$u.service"
 done
+install -m644 "$SRC/systemd/aicore-reality.timer" /etc/systemd/system/aicore-reality.timer
 install -m644 "$SRC/polkit/49-aicore.rules" /etc/polkit-1/rules.d/49-aicore.rules
 install -m440 "$SRC/sudoers/aicore" /etc/sudoers.d/aicore
 install -m644 "$SRC/etc-aicore/payload-mode.conf" /etc/aicore/payload-mode.conf
@@ -29,7 +31,7 @@ if [ -d "$SRC/guidance-corpus" ]; then
 fi
 # bundled payload artifact (small real artifact tonight: the floor scripts)
 install -d /usr/share/aicore/payload
-tar -czf /usr/share/aicore/payload/floor-scripts.tar.gz -C "$SRC/libexec" floor.py dashboard.py greeter.sh
+tar -czf /usr/share/aicore/payload/floor-scripts.tar.gz -C "$SRC/libexec" floor.py dashboard.py greeter.sh reality.py
 ( cd /usr/share/aicore/payload && sha256sum floor-scripts.tar.gz > payload-manifest.sha256 )
 systemctl daemon-reload
-echo "LAYER_INSTALL_OK units=4 user=aicore corpus=$(ls /usr/share/aicore/guidance-corpus 2>/dev/null | wc -l)"
+echo "LAYER_INSTALL_OK units=5 user=aicore corpus=$(ls /usr/share/aicore/guidance-corpus 2>/dev/null | wc -l)"

@@ -74,8 +74,20 @@ def do_status():
         conv = [t for t in e["expectations"]["tiers"] if t["tier"] == "conversation"]
         if conv and conv[0]["status"] != "unavailable":
             tier = conv[0]["status"]
-    return {"ok": True, "host": os.uname().nodename, "tier": tier,
-            "floor": "up", "seat": "none installed" if tier == "script floor" else tier}
+    out = {"ok": True, "host": os.uname().nodename, "tier": tier,
+           "floor": "up", "seat": "none installed" if tier == "script floor" else tier}
+    r = _load("reality.json")
+    if r:
+        # Reality-refresh (Zak, 2026-12-03): when a reality
+        # record exists (compiled by libexec/reality.py on the
+        # aicore-reality timer), the seat line DERIVES from it
+        # -- never from language written at install time. On
+        # floor hardware the record honestly reads: no seats,
+        # script floor.
+        out["seat"] = r["derived"]["seat_line"]
+        out["mode"] = r["mode"]
+        out["reality_as_of"] = r["compiled_at"]
+    return out
 
 def do_websearch(q):
     t0 = time.time()

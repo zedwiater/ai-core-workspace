@@ -19,3 +19,7 @@ This is the version of the AI operating system built on Arch Linux, using Omarch
 | "The piece that stayed home" | `serve.py` backend → `control.py` → `george_lights` (Home Assistant token) — not shipped to the guest, by design |
 | "The locked doors stay visible" | `release/arch/hooks/privilege-policy.md` — owner's sudo hand + red pen, held-but-visible |
 | "The guest's fence" | In-guest iptables: only the agent channel (10.0.2.2:22299) may reach the host; LAN and Tailscale ranges dropped; public internet open — all four probes receipted in RELEASE.md |
+
+## Reality refresh (2026-12-03)
+
+The Arch track inherits the reality-refresh default from the common layer: `release/common/aicore-layer/libexec/reality.py` + `aicore-reality.service` / `aicore-reality.timer` install with the layer, so every surface that states a seat or tier fact derives it from the compiled record instead of install-time language. See `release/common/TRANSLATOR.md`.

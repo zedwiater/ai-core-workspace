@@ -33,3 +33,7 @@ table says so on its face.
 | "numbers are proposals" | spec §3 PROPOSED flags in expectations template, floor.py battery output, RELEASE.md |
 | "baked in, not installed later" | release/debian/config/hooks/normal/0100-aicore-bakein.hook.chroot runs install-layer.sh in the live-build chroot; layer source in config/includes.chroot/usr/share/aicore/layer-src/ |
 | "the floor never goes to zero" | libexec/floor.py (deterministic asks, honest soft-fail outside its map) + systemd/aicore-floor.service |
+
+## Reality refresh (2026-12-03)
+
+The Debian twin ships the reality-refresh default in its baked layer: `libexec/reality.py` + `aicore-reality.service` / `aicore-reality.timer` are in the live-build includes (`config/includes.chroot/usr/share/aicore/layer-src/`, byte copies of the common layer) and install with the layer (units=5). Surfaces derive seat/tier statements from the compiled record; on floor hardware it honestly reads: no seats, script floor. See `release/common/TRANSLATOR.md`.
