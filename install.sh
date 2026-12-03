@@ -48,9 +48,9 @@ if [[ "${1:-}" == "uninstall" ]]; then
     rm -rf "$TARGET_DIR"
     systemctl daemon-reload
     echo "✅ AI Core uninstalled. /opt/ai-core removed. MCP services stopped."
-    echo "💡 Left in place, by design: Ollama itself and its models, the"
-    echo "   ai-core.conf drop-in (if the app wrote one), and your choices"
-    echo "   in ~/.config/ai-core. Remove those by hand for a clean slate."
+    echo "💡 Left in place, by design: your seat table, your models, and"
+    echo "   your choices in ~/.config/ai-core. Remove those by hand for"
+    echo "   a clean slate."
     exit 0
 fi
 
@@ -126,69 +126,45 @@ if lspci | grep -qi "nvidia"; then GPU_VENDOR="NVIDIA"; echo "🚀 NVIDIA GPU"
 elif lspci | grep -qi "amd\|ati"; then GPU_VENDOR="AMD"; echo "🔮 AMD GPU"
 fi
 
-echo "🦙 Step 4: Ollama — merging with what's here, never overwriting it..."
-DROPIN_DIR="/etc/systemd/system/ollama.service.d"
-APP_ENV_CHANGED=false
-if ! command -v ollama &>/dev/null; then
-    echo "📥 Installing Ollama..."
-    # Run the upstream installer as root — this script already holds
-    # root (see the privilege check). Dropping to the user first made
-    # the upstream script's own sudo calls fail with no TTY to read a
-    # password, leaving no ollama at all (reference laptop, 2026-11-17).
-    curl -fsSL https://ollama.com/install.sh | sh || true
-fi
-
-# An owner-tuned Ollama (any drop-in of theirs) is merged with, not
-# overwritten: their environment, their models path, their seats.
-# The app writes only its OWN drop-in file, and only when the owner
-# has none — and it never restarts a running door over nothing.
-OWNER_DROPINS=$(ls "$DROPIN_DIR" 2>/dev/null | grep -v '^ai-core\.conf$' || true)
-if [ -n "$OWNER_DROPINS" ]; then
-    echo "🔒 Merge mode: found your Ollama configuration ($(echo $OWNER_DROPINS | tr '\n' ' '))."
-    echo "   Kept exactly as-is — nothing written, nothing restarted."
-    echo "   The app will use your model door as found."
-elif [ ! -f "$DROPIN_DIR/ai-core.conf" ]; then
-    mkdir -p "$DROPIN_DIR"
-    # The service shape is paired to the aptitude too: on a small
-    # machine a resident-forever model with parallel seats is how a
-    # laptop locks up (reference laptop, 2026-11-17). Small shape:
-    # one seat, models unload after 5 idle minutes.
-    if [ "$TOTAL_RAM_GB" -lt 12 ]; then
-        NUM_PARALLEL=1; KEEP_ALIVE="5m"
-        echo "🧩 Small-machine service shape: one seat at a time, models unload when idle."
-    else
-        NUM_PARALLEL=2; KEEP_ALIVE="-1"
-    fi
-    {
-        echo "[Service]"
-        echo "Environment=\"OLLAMA_NUM_PARALLEL=$NUM_PARALLEL\""
-        echo "Environment=\"OLLAMA_KEEP_ALIVE=$KEEP_ALIVE\""
-        if [ "$GPU_VENDOR" = "NVIDIA" ]; then
-            echo 'Environment="CUDA_VISIBLE_DEVICES=0"'
-        elif [ "$GPU_VENDOR" = "AMD" ]; then
-            echo 'Environment="HSA_OVERRIDE_GFX_VERSION=10.3.0"'
-        fi
-    } > "$DROPIN_DIR/ai-core.conf"
-    APP_ENV_CHANGED=true
-    echo "🧩 Wrote the app's own drop-in (ai-core.conf) — your files untouched."
-fi
-
-systemctl daemon-reload
-if ! systemctl is-active --quiet ollama.service; then
-    systemctl enable ollama.service --now || true
-elif $APP_ENV_CHANGED; then
-    echo "🔄 Restarting Ollama once so the app's drop-in takes effect..."
-    systemctl restart ollama.service || true
+echo "🪑 Step 4: The seat — llama.cpp seat table, merging with what's here, never overwriting it..."
+# The model door is a llama.cpp seat (Ollama was retired on this
+# stack 2026-11-22; it held :11434 against the seat and is never
+# a remedy here). The seat table is the one source
+# conduit_control, the dashboard and the app all read. The
+# installer merges with it exactly as it once merged with an
+# owner's own door config: a resident seat is used as found —
+# nothing installed over it, nothing restarted, no model pulled.
+SEATS_JSON=""
+for cand in "$REAL_HOME/george-lab/conduit-control/seats.json" "$REAL_HOME/.config/ai-core/seats.json"; do
+    if [ -f "$cand" ]; then SEATS_JSON="$cand"; break; fi
+done
+SEAT_PORT=11434
+SEAT_UNIT=""
+if [ -n "$SEATS_JSON" ]; then
+    read -r SEAT_PORT SEAT_UNIT <<< "$(python3 - "$SEATS_JSON" <<'SEAT_EOF' 2>/dev/null || true
+import json, sys
+rows = json.load(open(sys.argv[1]))
+rows = rows if isinstance(rows, list) else rows.get("seats", [])
+live = [r for r in rows if r.get("kind") == "llama-server"]
+pick = next((r for r in live if r.get("port") == 11434), live[0] if live else {})
+print(pick.get("port", 11434), pick.get("unit", ""))
+SEAT_EOF
+)"
+    SEAT_PORT="${SEAT_PORT:-11434}"
+    echo "   Seat table: $SEATS_JSON — door on :$SEAT_PORT${SEAT_UNIT:+ (unit $SEAT_UNIT)}"
+else
+    echo "   No seat table found (looked in ~/george-lab/conduit-control"
+    echo "   and ~/.config/ai-core) — the door is probed on :11434 as-is."
 fi
 
 # The door gets real time to come up: a single check races the
-# service start and can call a healthy door dead — and the old flow
-# then mistook a dead door for an empty shelf and sailed on to a
-# success banner. Both halves were named on 2026-11-17; the wait
-# below and the INCOMPLETE verdict are the fix.
+# service start and can call a healthy door dead — and the old
+# flow then mistook a dead door for an empty shelf and sailed on
+# to a success banner. Both halves were named on 2026-11-17; the
+# wait below and the INCOMPLETE verdict are the fix.
 wait_for_door() {
     for _ in $(seq 1 15); do
-        curl -s http://127.0.0.1:11434/api/tags >/dev/null 2>&1 && return 0
+        curl -s "http://127.0.0.1:$SEAT_PORT/health" >/dev/null 2>&1 && return 0
         sleep 2
     done
     return 1
@@ -196,95 +172,49 @@ wait_for_door() {
 DOOR_OK=false
 if wait_for_door; then DOOR_OK=true; fi
 
-# The base function completes here (Zak's definition): size a
-# model for the hardware, download it, install it, seat it, set
-# its balanced smarts. Existing models are never removed and
-# never pulled over — but a shelf holding only OTHER sizes is
-# not a completed pairing. On 2026-11-17 a laptop kept two 8Bs,
-# the paired 3B was never pulled because the shelf was non-empty,
-# and the app defaulted to a model the kernel OOM-killed.
-# In merge mode (an owner's own Ollama config) all of this is
-# hands-off: list, pick the resident default, touch nothing.
+# The base function completes here (Zak's definition): a model
+# sized for the hardware, resident on the seat, proven on the
+# wire. A seat is not pulled or built by this installer — seats
+# are seated by conduit_control / the dashboard, and an existing
+# seat is merged with, never overwritten: list what is resident,
+# take it as the default, touch nothing.
 SED_MODEL="$OPTIMAL_MODEL"
 SEAT_OK=false
 SEAT_CHECKED=false
+EXISTING_MODELS=""
 if $DOOR_OK; then
-    echo "✅ Ollama API responding"
-    TAGS_JSON=$(curl -s http://127.0.0.1:11434/api/tags)
-    EXISTING_MODELS=$(echo "$TAGS_JSON" | python3 -c "import json,sys; print(' '.join(m['name'] for m in json.load(sys.stdin).get('models', [])))" 2>/dev/null || true)
+    echo "✅ Seat answering on :$SEAT_PORT (llama.cpp /health)"
+    MODELS_JSON=$(curl -s "http://127.0.0.1:$SEAT_PORT/v1/models")
+    EXISTING_MODELS=$(echo "$MODELS_JSON" | python3 -c "import json,sys; print(' '.join(m.get('id','') for m in json.load(sys.stdin).get('data', [])))" 2>/dev/null || true)
+    SEAT_CHECKED=true
     if [ -n "$EXISTING_MODELS" ]; then
-        echo "📚 Models already on this machine: $EXISTING_MODELS"
-    fi
-    if [ -n "$OWNER_DROPINS" ]; then
-        PICK=$(echo "$TAGS_JSON" | python3 -c "
-import json, re, sys
-def p(n):
-    m = re.search(r'(\d+(?:\.\d+)?)\s*b\b', n.lower())
-    if m: return float(m.group(1))
-    m = re.search(r'-(\d+(?:\.\d+)?)\b', n.lower())
-    return float(m.group(1)) if m else 0
-names = [m['name'] for m in json.load(sys.stdin).get('models', [])]
-print(sorted(names, key=p, reverse=True)[0] if names else '')" 2>/dev/null || true)
-        [ -n "$PICK" ] && SED_MODEL="$PICK"
-        echo "   Merge mode: your shelf is yours — nothing pulled, created,"
-        echo "   or seated. The app defaults to $SED_MODEL and advises in-app."
+        echo "📚 Models resident on the seat: $EXISTING_MODELS"
+        SED_MODEL=$(echo "$EXISTING_MODELS" | awk '{print $1}')
+        SEAT_OK=true
+        echo "🪑 Seated and proven by /v1/models: $SED_MODEL"
+        echo "   Merge mode: your seat is yours — nothing installed,"
+        echo "   pulled, or restarted. The app defaults to $SED_MODEL"
+        echo "   and advises in-app."
     else
-        PAIRED_PRESENT=false
-        case " $EXISTING_MODELS " in
-            *" $OPTIMAL_MODEL "*) PAIRED_PRESENT=true ;;
-        esac
-        if ! $PAIRED_PRESENT; then
-            echo "📥 The paired model for this hardware is $OPTIMAL_MODEL — pulling it now."
-            [ -n "${PAIR_SIZE_GB:-}" ] && echo "   (~${PAIR_SIZE_GB} GB download — this is the long step; everything after it is quick.)"
-            if su - "$REAL_USER" -c "ollama pull $OPTIMAL_MODEL 2>/dev/null"; then
-                PAIRED_PRESENT=true
-            else
-                echo "⚠️ Model pull deferred (run: ollama pull $OPTIMAL_MODEL)"
-            fi
-        fi
-        if $PAIRED_PRESENT; then
-            # The talking model is built FROM the paired model,
-            # with this hardware's layer plan and the balanced
-            # settings (temperature 0.6 — the house balanced point
-            # for smarts and speed). Rebuilt whenever its base is
-            # not the current pairing; the base stays untouched.
-            TALKING_PARENT=$(curl -s -X POST http://127.0.0.1:11434/api/show -d '{"name": "ai-core-talking"}' 2>/dev/null | python3 -c "import json,sys; print(json.load(sys.stdin).get('details', {}).get('parent_model', ''))" 2>/dev/null || true)
-            if [ "$TALKING_PARENT" != "$OPTIMAL_MODEL" ]; then
-                MODFILE=$(mktemp /tmp/ai-core-modelfile.XXXXXX)
-                chmod 644 "$MODFILE"
-                printf "FROM %s\nPARAMETER num_gpu %s\nPARAMETER temperature 0.6\n" "$OPTIMAL_MODEL" "${PAIR_GPU_LAYERS:-0}" > "$MODFILE"
-                if su - "$REAL_USER" -c "ollama create ai-core-talking -f $MODFILE" 2>/dev/null; then
-                    echo "🎙️ Talking model set: ai-core-talking (from $OPTIMAL_MODEL, ${PAIR_GPU_LAYERS:-0} of ${PAIR_TOTAL_LAYERS:-?} layers on the GPU, balanced temperature 0.6)"
-                    SED_MODEL="ai-core-talking"
-                else
-                    echo "⚠️ Talking-model build deferred — the app will use $OPTIMAL_MODEL directly."
-                fi
-                rm -f "$MODFILE"
-            else
-                echo "🎙️ Talking model already built from the paired model ($OPTIMAL_MODEL)."
-                SED_MODEL="ai-core-talking"
-            fi
-            # Seat it, and prove the seat in ollama ps — an
-            # install that never seated its voice has not
-            # finished the base function.
-            SEAT_CHECKED=true
-            if curl -s -X POST http://127.0.0.1:11434/api/generate -d "{\"model\": \"$SED_MODEL\", \"prompt\": \"\", \"keep_alive\": \"30m\", \"stream\": false}" >/dev/null 2>&1 \
-               && curl -s http://127.0.0.1:11434/api/ps 2>/dev/null | grep -q "\"name\": \"$SED_MODEL\""; then
-                SEAT_OK=true
-                echo "🪑 Seated and proven in ollama ps: $SED_MODEL"
-            else
-                echo "⚠️ $SED_MODEL did not seat — validation will count it."
-            fi
-        fi
+        echo "⚠️ :$SEAT_PORT answers /health but reports no resident"
+        echo "   model in /v1/models — validation will count it."
     fi
 else
-    echo "🛑 The model door (Ollama) is NOT answering after a 30-second wait."
+    echo "🛑 The model door (the llama.cpp seat) is NOT answering after a 30-second wait."
     echo "   The base function cannot complete against a silent door: no"
-    echo "   model can be pulled, layered, or verified. The app still"
-    echo "   deploys (it works as an observer), but this install is"
-    echo "   INCOMPLETE — the final banner will say exactly that."
-    echo "   Check: journalctl -u ollama -n 20"
+    echo "   model can be seated or verified. The app still deploys (it"
+    echo "   works as an observer), but this install is INCOMPLETE — the"
+    echo "   final banner will say exactly that."
+    if [ -n "$SEAT_UNIT" ]; then
+        echo "   The seat table names the unit: $SEAT_UNIT — start it with:"
+        echo "   systemctl --user start $SEAT_UNIT (as $REAL_USER), then re-run."
+    else
+        echo "   No seat unit is known. The seat runtime (llama.cpp) and a"
+        echo "   seat table come first — see docs/INSTRUCTIONS_AI.md —"
+        echo "   then re-run this installer; re-running is safe."
+    fi
 fi
+
 
 echo "🛰️  Step 4.5: Crawling this machine — the conduit's first job."
 echo "   What it finds decides your tiers, your model fit, and the promises"
@@ -313,7 +243,8 @@ if not c["gpus"]:
           "page are written for CPU — honest numbers, not brochure numbers.")
 if "resident" not in conv.get("status", ""):
     print(f"   💡 Your conversation model isn't resident yet. The fit for this "
-          f"machine is {optimal} — pull it with: ollama pull {optimal}")
+          f"machine is {optimal} — seat it with conduit_control or the "
+          f"dashboard; the seat table (seats.json) is the way in.")
 if tiers.get("knowledge (web)", {}).get("status", "").startswith("available"):
     print("   💡 Web knowledge is reachable: even a small local model answers "
           "above its weight here. Low tier is a tier, not a handicap.")
@@ -338,8 +269,8 @@ cp -r source/app/* "$TARGET_DIR/app/"
 cp source/config.json "$TARGET_DIR/config.json" 2>/dev/null || true
 chmod +x "$TARGET_DIR/app/ai-client.py"
 
-sed -i "s/self.model = \"qwen3.5:9b\"/self.model = \"$SED_MODEL\"/g" "$TARGET_DIR/app/ai-client.py"
-sed -i "s/return \[\".*:9b\"\]/return [\"$SED_MODEL\"]/g" "$TARGET_DIR/app/ai-client.py"
+sed -i "s/self.model = \"george-14\"/self.model = \"$SED_MODEL\"/g" "$TARGET_DIR/app/ai-client.py"
+sed -i "s/or \"george-14\"]/or \"$SED_MODEL\"]/g" "$TARGET_DIR/app/ai-client.py"
 
 echo "⚙️ Step 6: MCP services..."
 for name in "${MCP_NODES[@]}"; do
@@ -429,7 +360,7 @@ chown -R "$REAL_USER":"$REAL_USER" "$TARGET_DIR" 2>/dev/null || true
 # pulls the checkout this install came from and re-runs the
 # installer ONLY when the pull actually moved (unchanged days
 # are a quiet no-op). The installer it re-runs is this one —
-# merge mode still protects an owner's Ollama setup. The stamp
+# merge mode still protects an owner's seat setup. The stamp
 # below is how the app itself knows what it is running and can
 # offer the same update from its header. Turn it off any time:
 #   sudo systemctl disable --now ai-core-update.timer
@@ -524,14 +455,14 @@ done
 # The door is part of the verdict, not a footnote: an install whose
 # talking model never answered is not a successful install.
 if $DOOR_OK; then
-    echo "  ✅ model door (Ollama answering)"
+    echo "  ✅ model door (seat answering)"
 else
-    echo "  ❌ model door (Ollama NOT answering — install incomplete)"
+    echo "  ❌ model door (seat NOT answering — install incomplete)"
     ALL_OK=false
 fi
 if $SEAT_CHECKED; then
     if $SEAT_OK; then
-        echo "  ✅ talking model seated (proven in ollama ps)"
+    echo "  ✅ talking model seated (proven by the seat's /v1/models)"
     else
         echo "  ❌ talking model NOT seated — install incomplete"
         ALL_OK=false
@@ -545,20 +476,23 @@ if $ALL_OK; then
 elif ! $DOOR_OK; then
     echo "⚠️ AI Core installed — INCOMPLETE: the model door is not running."
     echo "   The app works as an observer; no talking model was installed."
-    echo "   Fix Ollama, then re-run this installer — re-running is safe."
+    echo "   Start the seat (Step 4 names its unit), then re-run this"
+    echo "   installer — re-running is safe."
 elif $SEAT_CHECKED && ! $SEAT_OK; then
     echo "⚠️ AI Core installed — INCOMPLETE: the talking model did not seat."
-    echo "   Check free memory (free -h) and: journalctl -u ollama -n 20"
+    echo "   Check free memory (free -h) and the seat journal:"
+    echo "   journalctl --user -u george-14-cpp -n 20"
     echo "   Then re-run this installer — re-running is safe."
 else
     echo "⚠️ AI Core installed with some inactive services."
     echo "   Check: sudo journalctl -u ai-mcp-* -n 10"
 fi
 if $DOOR_OK; then
-    echo "🚪 Model door: Ollama is answering on localhost:11434."
+    echo "🚪 Model door: the seat is answering on localhost:11434."
 else
-    echo "🚪 Model door: silent. Remedy: sudo systemctl enable --now ollama,"
-    echo "   then re-run this installer — it merges and continues safely."
+    echo "🚪 Model door: silent. Remedy: start the seat (systemctl --user"
+    echo "   start george-14-cpp, or the dashboard's Seats tab), then"
+    echo "   re-run this installer — it merges and continues safely."
 fi
 echo ""
 echo "📋 Quick reference:"
@@ -580,7 +514,7 @@ echo ""
 echo "💾 Backup suggestion:"
 echo "   Timeshift: apt install timeshift && sudo timeshift --create"
 echo "   Config:    cp -a /opt/ai-core ~/ai-core-backup"
-echo "   Ollama:    cp -a ~/.ollama ~/ollama-backup"
+    echo "   Models:    back up your GGUF files and your seats.json"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 if ! $DOOR_OK; then
     echo "🛑 Exiting non-zero: the model door never answered, so this"
