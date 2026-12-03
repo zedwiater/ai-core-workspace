@@ -1,5 +1,7 @@
 """core.models — stacks: sanitize, discovery, probe, resolve, chat."""
 import json
+import os
+import tempfile
 import unittest
 
 from tests import __init__ as _path  # noqa: F401
@@ -171,6 +173,23 @@ class TestChatCompletion(unittest.TestCase):
 
 
 class TestSeatDoor(unittest.TestCase):
+    def setUp(self):
+        # Hermetic: probe consults the seat table for table-seat
+        # entries, so pin the search at an empty table — the
+        # machine's real seats.json must not leak into the test.
+        fd, self._table = tempfile.mkstemp(suffix=".json")
+        with os.fdopen(fd, "w") as fh:
+            fh.write("[]")
+        self._old = os.environ.get("AI_CORE_SEATS_JSON")
+        os.environ["AI_CORE_SEATS_JSON"] = self._table
+
+    def tearDown(self):
+        if self._old is None:
+            os.environ.pop("AI_CORE_SEATS_JSON", None)
+        else:
+            os.environ["AI_CORE_SEATS_JSON"] = self._old
+        os.unlink(self._table)
+
     """The seat door (2026-12-02): discovery, probe and chat run
     on the seat table + the seat's OpenAI API — no Ollama."""
 
