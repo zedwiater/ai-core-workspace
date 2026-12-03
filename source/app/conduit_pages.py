@@ -28,6 +28,7 @@ from core import pairing as pairing_mod
 from core import pipes as pipes_mod
 from core import agreement as agreement_mod
 from core import offers as offers_mod
+from core import models as models_mod
 
 _MODEL_POPUP_SHOWN = False
 
@@ -294,10 +295,11 @@ FAQ = [
      "you with what it found: your budget, your tiers and their promises, "
      "your pipes. Simple view first; Advanced unfolds the full tables."),
     ("Why did it say 'connection refused' (older versions)?",
-     "The model door (Ollama, localhost:11434) wasn't answering — the brain "
-     "wasn't home. Current builds translate that into the remedy: start the "
-     "service (sudo systemctl enable --now ollama), then check the model is "
-     "pulled (ollama list / ollama pull <model>)."),
+     "The model door (the llama.cpp seat, localhost:11434) wasn't "
+     "answering — the brain wasn't home. Current builds translate "
+     "that into the remedy: start the seat (systemctl --user start "
+     "george-14-cpp, or the dashboard's Seats tab), then check the "
+     "seat answers (curl localhost:11434/health)."),
     ("What is a tier?",
      "A class of work with its own promise: conversation, deep, vision, "
      "image, audio, knowledge, script floor. Each degrades along its own "
@@ -382,11 +384,13 @@ FAQ = [
      "memory for the desktop in the pairing itself and unload "
      "models when idle on small machines. See R4 in "
      "docs/REPAIRS.md."),
-    ("The installer says Ollama wasn't there — what happened?",
-     "On a machine with no model door, current builds install Ollama "
-     "as part of setup, pair a model to your hardware, pull it, and "
-     "set its layers. If the door is still silent afterwards, the "
-     "landing page states the remedy and the service commands."),
+    ("The installer says the seat wasn't there — what happened?",
+     "On a machine with no model door, current builds look for a "
+     "seat table (seats.json) and a llama.cpp seat answering on "
+     "it — the installer never installs a door over your stack. "
+     "If no seat answers, the install completes as an observer "
+     "and the final banner states the remedy: start the seat "
+     "the table names, then re-run; re-running is safe."),
 ]
 
 HELP_INTRO = ("Help & Support — FAQ, explainers, use cases, modes.\n"
@@ -394,7 +398,7 @@ HELP_INTRO = ("Help & Support — FAQ, explainers, use cases, modes.\n"
               "'slow', 'refused', 'pi', 'private', 'seat'.\n")
 
 SYNONYMS = {"slow": "patience timeout seat deep", "fast": "quick resident",
-            "refused": "connection ollama door start", "broken": "error refused door",
+            "refused": "connection seat door start", "broken": "error refused door",
             "pi": "nodes edge raspberry sibling", "privacy": "autonomy access observer",
             "camera": "roam watch vision pipe", "offline": "web knowledge low tier"}
 
@@ -1143,13 +1147,38 @@ def _params_b(name):
     return float(m.group(1)) if m else None
 
 def fetch_tags():
-    """The door's shelf, or None if the door isn't answering."""
+    """The seat's shelf, or None if the door isn't answering.
+
+    The seat table (seats.json — the same source conduit_control
+    and the dashboard read) names the seats; the deep seat's
+    /health and /v1/models say what is actually resident. The
+    returned shape is the one model_advice has always consumed:
+    [{"name": ..., "size": <bytes>}] — sizes from the seat
+    table's model files."""
+    seats = models_mod.discover_seats()
+    if not seats:
+        return None
+    deep = next((s for s in seats if s.get("port") == 11434),
+                seats[0])
+    base = models_mod.seat_base(deep)
     try:
-        with urllib.request.urlopen("http://localhost:11434/api/tags",
+        with urllib.request.urlopen(f"{base}/health",
                                     timeout=2.5) as r:
-            return json.load(r).get("models", [])
+            if r.status != 200:
+                return None
+        with urllib.request.urlopen(f"{base}/v1/models",
+                                    timeout=2.5) as r:
+            data = json.load(r)
     except Exception:
         return None
+    sizes = models_mod.discover_sizes()
+    out = []
+    for m in data.get("data", []):
+        if isinstance(m, dict) and m.get("id"):
+            out.append({"name": m["id"],
+                        "size": int(sizes.get(m["id"], 0)
+                                    * (1024 ** 3))})
+    return out
 
 def model_advice(crawl, tags):
     # The base function decides the fit: aptitude -> known model.
@@ -1159,17 +1188,20 @@ def model_advice(crawl, tags):
     fitted, fitted_p = p["model"], p["params_b"]
     if tags is None:
         return {"state": "door-silent", "fitted": fitted,
-                "message": "The model door (Ollama, localhost:11434) isn't "
-                           "answering, so there is no shelf to advise on. "
-                           "Start it with: sudo systemctl enable --now ollama "
+                "message": "The model door (the llama.cpp seat, "
+                           "localhost:11434) isn't answering, so there "
+                           "is no shelf to advise on. Start the seat "
+                           "from the dashboard's Seats tab, or with: "
+                           "systemctl --user start george-14-cpp "
                            "— then this advice runs again on next launch."}
     names = [m.get("name", "") for m in tags if m.get("name")]
     if not names:
         return {"state": "none", "fitted": fitted,
-                "message": f"No models are pulled on this machine yet. The "
-                           f"fit for your hardware is {fitted}. Pull it now, "
-                           "or later from the Models tab — nothing was pulled "
-                           "without asking."}
+                "message": f"No model is resident on the seat yet. The "
+                           f"fit for your hardware is {fitted}. Seat it "
+                           "with conduit_control or the dashboard, or "
+                           "later from the Models tab — nothing was "
+                           "seated without asking."}
     sized = sorted(names, key=lambda n: _params_b(n) or 0, reverse=True)
     resident = sized[0]
     resident_p = _params_b(resident) or 0
@@ -1182,11 +1214,12 @@ def model_advice(crawl, tags):
     return {"state": "upgrade", "resident": resident, "fitted": fitted,
             "message": f"Your largest resident model is {resident}; the "
                        f"pairing for your hardware is {fitted} "
-                       f"({p['mode']}). You can pull the "
-                       "better fit now (it downloads in the background and "
-                       "your current model keeps working), or keep what you "
-                       "have — the choice is yours, and nothing happens "
-                       "without it."}
+                       f"({p['mode']}). You can ask for the better "
+                       "fit now (the request is recorded for the seat "
+                       "keeper — conduit_control / the dashboard — "
+                       "and your current model keeps working), or "
+                       "keep what you have — the choice is yours, "
+                       "and nothing happens without it."}
 
 def _show_model_dialog(notebook, advice, on_choice):
     """The popup itself. Returns False (landing text carries the
@@ -1198,10 +1231,10 @@ def _show_model_dialog(notebook, advice, on_choice):
     if state == "keep":
         labels = [f"Keep {advice['resident']}", "Not now"]
     elif state == "upgrade":
-        labels = [f"Pull {advice['fitted']}", f"Keep {advice['resident']}",
+        labels = [f"Seat {advice['fitted']}", f"Keep {advice['resident']}",
                   "Not now"]
     elif state == "none":
-        labels = [f"Pull {advice['fitted']}", "Not now"]
+        labels = [f"Seat {advice['fitted']}", "Not now"]
     else:
         return False
     try:
@@ -1222,12 +1255,25 @@ def _show_model_dialog(notebook, advice, on_choice):
             label = labels[idx] if 0 <= idx < len(labels) else ""
             if label.startswith("Keep "):
                 on_choice(advice["resident"])
-            elif label.startswith("Pull "):
-                log = os.path.join(STATE_DIR, "pull.log")
+            elif label.startswith("Seat "):
+                # The app does not acquire seats itself — that is
+                # conduit_control / the dashboard's work. It
+                # records the request where the seat keeper
+                # looks, with the advice that produced it.
                 os.makedirs(STATE_DIR, exist_ok=True)
-                with open(log, "ab") as lf:
-                    subprocess.Popen(["ollama", "pull", advice["fitted"]],
-                                     stdout=lf, stderr=lf)
+                req = {"model": advice["fitted"],
+                       "resident": advice.get("resident"),
+                       "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                       "via": "conduit model advice"}
+                with open(os.path.join(STATE_DIR,
+                                       "seat-request.json"),
+                          "w") as f:
+                    json.dump(req, f, indent=1)
+                with open(os.path.join(STATE_DIR, "seat.log"),
+                          "a") as lf:
+                    lf.write(f"{req['ts']} seat requested: "
+                             f"{advice['fitted']} "
+                             f"(resident: {advice.get('resident')})\n")
         dlg.choose(notebook.get_root(), None, done)
         return True
     except Exception:
