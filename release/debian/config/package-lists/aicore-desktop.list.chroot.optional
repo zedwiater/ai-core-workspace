@@ -1,0 +1,9 @@
+# OPTIONAL, NOT in the active build (rename to .list.chroot to enable).
+# Full-OS segment desktop on this track: a CONVENTIONAL shell carrying the
+# dashboard-as-desktop frame. Hyprland/Quickshell parity is NOT claimed
+# (expectation table, honest asymmetry). Kept out of the default manifest
+# under SS2.6 least-bloat: the CLI segment + dashboard serve prove first.
+xserver-xorg-core
+xinit
+openbox
+xterm

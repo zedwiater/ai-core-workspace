@@ -1,0 +1,35 @@
+#!/bin/sh
+# install-layer.sh — install the base-agnostic AI Core baked-in layer.
+# Same script on both tracks (Arch track calls it from its installer hooks;
+# Debian track calls it from a live-build chroot hook and, for the LAB proof,
+# directly in the guest). Namespaced: units aicore-*, user/group aicore,
+# state /var/lib/aicore. It touches nothing outside the aicore namespace.
+set -eu
+SRC=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+# system user/group (the OS-design principal, spec SS1)
+getent group aicore >/dev/null || groupadd --system aicore
+id aicore >/dev/null 2>&1 || useradd --system --gid aicore --home-dir /var/lib/aicore --shell /usr/sbin/nologin aicore
+install -d -o aicore -g aicore /var/lib/aicore
+install -d /usr/libexec/aicore /etc/aicore /usr/share/aicore
+install -m755 "$SRC/libexec/floor.py" /usr/libexec/aicore/floor.py
+install -m755 "$SRC/libexec/dashboard.py" /usr/libexec/aicore/dashboard.py
+install -m755 "$SRC/libexec/census.py" /usr/libexec/aicore/census.py
+install -m755 "$SRC/libexec/greeter.sh" /usr/libexec/aicore/greeter.sh
+install -m755 "$SRC/libexec/payload-select.sh" /usr/libexec/aicore/payload-select.sh
+for u in aicore-greeter aicore-census aicore-floor aicore-dashboard; do
+  install -m644 "$SRC/systemd/$u.service" "/etc/systemd/system/$u.service"
+done
+install -m644 "$SRC/polkit/49-aicore.rules" /etc/polkit-1/rules.d/49-aicore.rules
+install -m440 "$SRC/sudoers/aicore" /etc/sudoers.d/aicore
+install -m644 "$SRC/etc-aicore/payload-mode.conf" /etc/aicore/payload-mode.conf
+install -m644 "$SRC/etc-aicore/expectations-template.md" /etc/aicore/expectations-template.md
+if [ -d "$SRC/guidance-corpus" ]; then
+  rm -rf /usr/share/aicore/guidance-corpus
+  cp -r "$SRC/guidance-corpus" /usr/share/aicore/guidance-corpus
+fi
+# bundled payload artifact (small real artifact tonight: the floor scripts)
+install -d /usr/share/aicore/payload
+tar -czf /usr/share/aicore/payload/floor-scripts.tar.gz -C "$SRC/libexec" floor.py dashboard.py greeter.sh
+( cd /usr/share/aicore/payload && sha256sum floor-scripts.tar.gz > payload-manifest.sha256 )
+systemctl daemon-reload
+echo "LAYER_INSTALL_OK units=4 user=aicore corpus=$(ls /usr/share/aicore/guidance-corpus 2>/dev/null | wc -l)"

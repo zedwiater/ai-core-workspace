@@ -1,0 +1,10 @@
+#!/bin/sh
+# live-build chroot hook: bake the base-agnostic AI Core layer into the image
+# (Layer 1/2, spec SS1 — baked in at system-install level, not added later).
+set -eu
+cd /usr/share/aicore/layer-src
+sh ./install-layer.sh
+systemctl enable aicore-census.service aicore-greeter.service \
+                 aicore-floor.service aicore-dashboard.service
+/usr/libexec/aicore/payload-select.sh
+echo "BAKEIN_OK"
