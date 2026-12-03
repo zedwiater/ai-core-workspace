@@ -150,9 +150,10 @@ Semantics:
 at memory key `app:model-stacks`. Entry shapes:
 
 ```json
-{"kind": "ollama", "model": "<name>"}
+{"kind": "seat", "model": "<name>", "port": 11434}
 {"kind": "openai", "base_url": "<https://…/v1>", "model": "<name>",
  "api_key": "<optional>"}
+{"kind": "ollama", "model": "<name>"}   (legacy — old stacks only)
 ```
 
 Chat serving: `models.resolve_chat_entry(stacks, policy,

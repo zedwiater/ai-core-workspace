@@ -49,7 +49,7 @@ where it lives.
 
 ## What it is today
 
-A GTK4 desktop client that plugs your local Ollama models
+A GTK4 desktop client that plugs your local llama.cpp seat
 directly into your system. Not a chat wrapper — it's an
 **Intercept & Compute cycle** that lets AI run commands, read
 files, analyze cameras, and manage your machine through 8 MCP
@@ -71,13 +71,33 @@ The matmul end of it is not claimed as built.
 
 ---
 
+## Standing notes (2026-12-02)
+
+- **The door is a seat now.** The client, the conduit pages and
+  the installer all read the same seat table (seats.json) and
+  talk to the llama.cpp seat's OpenAI API (/v1/chat/completions,
+  /v1/models, /health). Ollama was retired on the home stack
+  2026-11-22; nothing in this tree installs, enables, or probes
+  it anymore. Saved model stacks from the Ollama era still
+  resolve — the seat is the default door, not the only one.
+- **Modelfile.aicore is retired** — moved out of the live tree
+  to ~/retired-ollama-era/ on the author's machine (2026-12-02).
+  The seat's settings live in the seat table and the client
+  config now; there is no Modelfile in the install path.
+- **Hardware evidence** for what a machine can seat lives in
+  the sibling kits: ai-core-census (the census + pairing) and
+  ai-core-edge (the edge node). The release gate measures
+  three hardware classes against them: the author's PC, the
+  laptop edge node, and a bare-minimum LAB-class VM.
+
+
 ## What It Does
 
 You type something into the chat window. The model thinks. If it needs to do something — run a command, read a file, grab a camera frame, execute code, store memory — it emits a structured tool token. The client catches it, routes it to the MCP service, and feeds the result back. Loop repeats up to 5 times, then the model gives a final answer.
 
 **Attach an image** and the client auto-routes through LLaVA 7B for vision analysis — no manual model switching needed.
 
-No API keys. No internet required. Just Ollama on localhost:11434.
+No API keys. No internet required. Just the seat on localhost:11434.
 
 ---
 
@@ -94,7 +114,7 @@ The client grew its doors, all behind a calm main surface:
   cloud posture, each choice with its cost on its face, persisted
   through the memory service.
 - **Models** — per-slot stacks (chat / reason / summarizer):
-  Ollama discovery or any OpenAI-compatible endpoint; the first
+  Seat discovery or any OpenAI-compatible endpoint; the first
   reachable entry the standing policy allows serves, and says so.
 - **Learn** — the back story and the technical receipts, in three
   reading layers; the same layers drive every explainer tooltip.
@@ -146,7 +166,7 @@ chmod +x install.sh
 sudo ./install.sh
 ```
 
-Or without installing (just need Ollama):
+Or without installing (just need a seat answering on :11434):
 
 ```bash
 # Start MCP services manually
@@ -221,7 +241,7 @@ TOOL:voice:alert:{"tone":"attention|alarm"}
 sudo ./install.sh uninstall
 ```
 
-Removes MCP services, desktop entry, and /opt/ai-core. Preserves Ollama models and config.
+Removes MCP services, desktop entry, and /opt/ai-core. Preserves your seat table and models.
 
 ---
 
@@ -229,7 +249,7 @@ Removes MCP services, desktop entry, and /opt/ai-core. Preserves Ollama models a
 
 - Python 3.10+
 - GTK4 + Libadwaita (for the GUI)
-- Ollama running on localhost:11434
+- A llama.cpp seat answering on localhost:11434 (a seat table — seats.json — names it)
 - (Optional) ffmpeg for camera frame grabbing
 - (Optional) whisper for sound keyword spotting
 

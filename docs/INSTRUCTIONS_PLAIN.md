@@ -97,7 +97,7 @@ Open the **Models** tab. There are three slots — **chat**,
 list. The first entry that answers does the work; the rest are
 the fallback order, shown on screen, never hidden.
 
-- Models already installed in Ollama can be added from discovery.
+- Models resident on the seat can be added from discovery.
 - Any OpenAI-compatible endpoint can be added by pasting its base
   URL + model name (+ an optional key). Free tiers first, in the
   order you'd want them spent.
