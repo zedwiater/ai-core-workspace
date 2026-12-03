@@ -1,0 +1,41 @@
+# AI Core layer — Arch / pacman translated manifest
+# Base-agnostic layer (addendum §3): same functions as the Debian
+# track's apt manifest; only package NAMES are translated.
+# Format: <arch package>  # <layer function>  (debian name in parens)
+# Spec §3 threshold numbers are PROPOSED (Zak's red pen) — not packages.
+
+# --- substrate the layer is baked into ---
+linux                  # kernel (linux-image)
+systemd                # init + units (systemd)
+pacman                 # package substrate (apt)
+polkit                 # privilege policy (polkitd)
+sudo                   # owner's held sudo hand (sudo)
+
+# --- runtime floor ---
+python                 # router + script floor + census + agent (python3)
+python-pip             # payload tooling, bundled mode only (python3-pip)
+sqlite                 # semantic index store (sqlite3)
+curl                   # web/search pipe + health probes (curl)
+git                    # update door / repo sync (git)
+openssh                # remote serving / Muse's chair (openssh-server)
+rsync                  # backup pipe (rsync)
+podman                 # seat sandbox — omarchy-local-ai pattern: rootless, read-only root, dropped caps (podman)
+
+# --- desktop-as-dashboard (Omarchy track only; Debian twin may differ, listed in its expectation table) ---
+hyprland               # compositor (hyprland)
+quickshell             # single-shell bar/launcher/menus — dashboard-as-desktop frame (quickshell)
+xdg-desktop-portal-hyprland # portals for the shell
+
+# --- registry function support (names drawn from the 104-card registry) ---
+ffmpeg                 # camera/record/transcribe pipes (ffmpeg)
+alsa-utils             # mic/speaker pipes — basement recorder, say legs (alsa-utils)
+pipewire               # audio routing (pipewire)
+wireplumber            # pipewire session manager (wireplumber)
+portaudio              # voice capture libs (libportaudio2)
+tailscale              # servable-everywhere reach (tailscale)
+iptables               # guest/lab fence tooling (iptables)
+nftables               # firewall substrate (nftables)
+lm_sensors             # hardware census sensors (lm-sensors)
+smartmontools          # disk health state-reads (smartmontools)
+bluez                  # sensor intake — bluetooth (bluez)
+avahi                  # LAN discovery for auto-crawl (avahi-daemon)

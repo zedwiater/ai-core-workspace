@@ -1,0 +1,12 @@
+[Unit]
+Description=AI Core greeter — census and tier formation at first boot
+After=network.target
+Before=ai-core-dashboard.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/ai-core/census.py --out /var/lib/ai-core/census
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

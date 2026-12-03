@@ -1,0 +1,12 @@
+[Unit]
+Description=AI Core dashboard — the desktop surface (servable everywhere)
+After=network.target ai-core-greeter.service
+
+[Service]
+WorkingDirectory=/opt/ai-core/dashboard
+ExecStart=/usr/bin/python3 /opt/ai-core/dashboard/serve.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

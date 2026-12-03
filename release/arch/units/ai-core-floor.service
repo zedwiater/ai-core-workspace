@@ -1,0 +1,12 @@
+[Unit]
+Description=AI Core router + script floor (never-zero layer)
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 -m core.loop --serve
+WorkingDirectory=/opt/ai-core
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
