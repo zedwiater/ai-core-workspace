@@ -60,5 +60,26 @@ class ChromeTests(unittest.TestCase):
                       self.pages)
 
 
+class CssLoadTests(unittest.TestCase):
+    """The CSS load is Gtk-version tolerant (first launch on
+    Zak's Arch Gtk, 2026-12-04: the bare load_from_data(CSS)
+    raised TypeError -- current bindings require the length
+    argument, and Gtk 4.12+ deprecates the call in favor of
+    load_from_string). The helper tries the modern call, then
+    both legacy shapes; on_activate goes through it, and the
+    bare one-argument call must not survive."""
+
+    def setUp(self):
+        self.src = open(SRC).read()
+
+    def test_css_load_is_tolerant(self):
+        self.assertIn("def _load_css(provider, css)", self.src)
+        self.assertIn("load_from_string", self.src)
+        self.assertIn("load_from_data(*args)", self.src)
+        self.assertIn("(data, len(data))", self.src)
+        self.assertIn("_load_css(provider, CSS)", self.src)
+        self.assertNotIn("provider.load_from_data(CSS)", self.src)
+
+
 if __name__ == "__main__":
     unittest.main()

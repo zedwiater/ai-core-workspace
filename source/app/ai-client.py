@@ -78,6 +78,34 @@ CSS = b"""
 .sidebar { background: alpha(@window_bg_color, 0.4); border-left: 1px solid alpha(@foreground_color, 0.08); padding: 12px; }
 """
 
+def _load_css(provider, css):
+    """Load the app CSS into a Gtk.CssProvider across Gtk versions.
+
+    Gtk 4.12+ deprecates CssProvider.load_from_data in favor of
+    load_from_string, and current PyGObject bindings require the
+    explicit length argument on load_from_data -- the bare
+    one-argument call raised TypeError on Zak's Arch Gtk at the
+    AppImage's first launch (2026-12-04) while the Debian-12
+    build floor still accepted it. Try the modern call first,
+    then both legacy shapes. CSS is cosmetic: if every shape
+    fails the provider stays empty and the app runs unstyled
+    rather than not at all.
+    """
+    if hasattr(provider, "load_from_string"):
+        try:
+            provider.load_from_string(css.decode("utf-8"))
+            return
+        except Exception:
+            pass
+    data = css if isinstance(css, bytes) else css.encode("utf-8")
+    for args in ((data, len(data)), (data,)):
+        try:
+            provider.load_from_data(*args)
+            return
+        except Exception:
+            continue
+
+
 class AIClient(Adw.Application):
     def __init__(self):
         super().__init__(application_id="com.ai.core.interface")
@@ -158,7 +186,7 @@ class AIClient(Adw.Application):
 
     def on_activate(self, app):
         provider = Gtk.CssProvider()
-        provider.load_from_data(CSS)
+        _load_css(provider, CSS)
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
         self.win = Adw.ApplicationWindow(application=app)
