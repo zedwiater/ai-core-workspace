@@ -1,0 +1,6 @@
+# AI Core — installer pool: UEFI bootloader (live-build .list.binary).
+# NOT installed in the live system; downloaded into the ISO pool so
+# debian-installer installs it on UEFI installs. Separate list from the
+# BIOS pool: grub-efi-amd64 CONFLICTS grub-pc (see the pc list header).
+efibootmgr
+grub-efi-amd64

@@ -22,8 +22,7 @@
 | git | Updates pipe (propose -> apply -> revert) + guidance corpus transport |
 | jq | Registry/delta JSON state reads by shell pipes |
 | locales, kbd, console-setup | Console legibility at first boot (greeter is a console surface on the CLI segment) |
-| grub-pc | Install path: BIOS bootloader — rides the live system so the copied target can boot itself after a BIOS install (debian-installer runs grub-install from the target) |
-| grub-efi-amd64, efibootmgr (installer pool, `aicore-installer.list.binary` — not in the chroot manifest) | Install path: UEFI bootloader + EFI boot-entry tool, downloaded by live-build into the ISO pool for debian-installer to install on UEFI installs. Separate list because grub-pc and grub-efi-amd64 **conflict** in Debian 13 and cannot co-reside in one system (apt solver receipt in the 2026-12-04 build log) — BIOS bootloader in the system, UEFI bootloader in the pool |
+| grub-pc, grub-efi-amd64, efibootmgr (installer pool, `aicore-installer-pc.list.binary + aicore-installer-efi.list.binary` — NOT in the chroot manifest) | Install path: bootloader selected by debian-installer per firmware — BIOS installs get grub-pc, UEFI installs get grub-efi-amd64 + efibootmgr, both downloaded by live-build into the ISO pool for offline install. The live system carries NEITHER bootloader: it boots from the ISO's own isolinux/GRUB, and a grub-pc riding the live system broke UEFI installs (grub-installer must purge it from the target; its purge asks a debconf question the non-interactive in-target context cannot answer — prerm exit 10, UEFI-TEST-20261204.md). Pool-only also resolves the Debian 13 grub-pc/grub-efi-amd64 conflict: they never co-reside |
 
 Not here, deliberately: no desktop stack in the active manifest (see
 `config/package-lists/aicore-desktop.list.chroot.optional`), no GPU/AI stack
