@@ -33,12 +33,23 @@ class TestClientSource(unittest.TestCase):
         self.assertNotIn('cp "$DESKTOP_DIR/ai-core.desktop" '
                          '"$REAL_HOME/.config/autostart/"', text)
 
-    def test_alert_callback_takes_gtk_three_arguments(self):
-        # PyGObject async callbacks are (source, result, user_data).
-        # The two-argument version left the model popup stuck open.
-        path = os.path.join(os.path.dirname(__file__), "..", "source",
-                            "app", "conduit_pages.py")
-        self.assertIn("def done(d, result, _user_data", open(path).read())
+    def test_model_advice_is_a_toast_not_a_dialog(self):
+        # 2026-12-04: the model-advice modal was swapped out for
+        # the launch-time toast pipe (Zak's order) after its
+        # idle_add callback returned True and GLib rescheduled it
+        # into thousands of windows. The dialog must not return;
+        # the pipe wiring must stay.
+        app = os.path.join(os.path.dirname(__file__), "..", "source",
+                           "app")
+        conduit = open(os.path.join(app, "conduit_pages.py")).read()
+        client = open(os.path.join(app, "ai-client.py")).read()
+        self.assertNotIn("AlertDialog", conduit)
+        self.assertNotIn("_show_model_dialog", conduit)
+        self.assertIn("post_model_advice", conduit)
+        self.assertIn("on_toast", conduit)
+        self.assertIn("import toast_pipe", client)
+        self.assertIn("ToastOverlay", client)
+        self.assertIn("on_toast=", client)
 
 
 if __name__ == "__main__":

@@ -30,8 +30,6 @@ from core import agreement as agreement_mod
 from core import offers as offers_mod
 from core import models as models_mod
 
-_MODEL_POPUP_SHOWN = False
-
 STATE_DIR = os.path.expanduser("~/.config/ai-core")
 CONDUIT_JSON = os.path.join(STATE_DIR, "conduit.json")
 NODE_DIRS = [os.path.join(STATE_DIR, "nodes"),
@@ -482,12 +480,16 @@ def save_welcomed():
 
 
 def attach(notebook, on_model_choice=None, on_comfort=None,
-           on_agreement=None, on_welcomed=None):
+           on_agreement=None, on_welcomed=None, on_toast=None):
     """Build the Conduit pages into the client's notebook and start
     the crawl. Returns a dict of populate callbacks (already wired);
-    the landing page is inserted first and selected. When
-    on_model_choice is given, the model-advice popup is shown after
-    the crawl: keep-current or pull-the-fit, the user's call."""
+    the landing page is inserted first and selected. After the crawl,
+    the model advice is posted through the toast pipe (on_toast —
+    the launch-time pipe from ai-client; see toast_pipe.py) when the
+    model_advice_popup option allows it: keep-current or
+    pull-the-fit, the user's call. With no pipe supplied (tests,
+    headless), the advice is landing-text only — nothing here ever
+    opens a window of its own."""
     import gi
     gi.require_version("Gtk", "4.0")
     gi.require_version("Adw", "1")
@@ -1100,7 +1102,6 @@ def attach(notebook, on_model_choice=None, on_comfort=None,
                        "measured, not guessed; this takes a few seconds.")
 
     def work():
-        global _MODEL_POPUP_SHOWN
         try:
             state = collect_state()
         except Exception as e:  # the landing must never take the app down
@@ -1117,24 +1118,35 @@ def attach(notebook, on_model_choice=None, on_comfort=None,
             except Exception:
                 state["advice"] = None
             for fn in populates.values():
-                GLib.idle_add(fn, state)
-            if on_model_choice is not None and state.get("advice") \
+                # `or False` is load-bearing: an idle callback that
+                # returns a truthy value is rescheduled forever by
+                # GLib (the 2026-12-04 popup storm's root cause).
+                GLib.idle_add(lambda fn=fn: fn(state) or False)
+            if state.get("advice") \
                     and load_options()["model_advice_popup"] \
-                    and not _MODEL_POPUP_SHOWN \
-                    and state["advice"]["state"] in ("keep", "upgrade", "none"):
-                # Once per process, whoever rebuilds the window:
-                # advice must never stack dialogs.
-                _MODEL_POPUP_SHOWN = True
-                GLib.idle_add(_show_model_dialog, notebook,
-                              state["advice"], on_model_choice)
+                    and state["advice"]["state"] in ("keep", "upgrade",
+                                                    "none"):
+                # Through the toast pipe, never a dialog: the pipe
+                # dedupes by key, so rebuilds and re-crawls can
+                # never stack or loop it (2026-12-04). Posted via
+                # idle_add (this is a worker thread) with an
+                # explicitly falsy return — see the populates
+                # dispatch above for why that matters.
+                def _post_advice():
+                    post_model_advice(state["advice"],
+                                      on_model_choice, on_toast)
+                    return False
+                GLib.idle_add(_post_advice)
     threading.Thread(target=work, daemon=True).start()
     return populates
 
 # ---------------------------------------------------------- model advice
 # Zak's rule (2026-11-17): check if other models exist first. If they
 # do, the app ADVISES — keep the current model, or take the better
-# fit — in a popup the user decides on. Never a silent pull, never a
-# silent overwrite of a shelf someone built on purpose.
+# fit — as a toast the user decides on (a modal popup until
+# 2026-12-04; Zak ordered the swap to the toast pipe after the
+# popup loop). Never a silent pull, never a silent overwrite of a
+# shelf someone built on purpose.
 
 import re, subprocess, urllib.request
 
@@ -1182,7 +1194,7 @@ def fetch_tags():
 
 def model_advice(crawl, tags):
     # The base function decides the fit: aptitude -> known model.
-    # The popup, the installer and the greeting all read this one
+    # The toast, the installer and the greeting all read this one
     # pairing, so they can never give different advice.
     p = pairing_mod.pair(crawl["census"])
     fitted, fitted_p = p["model"], p["params_b"]
@@ -1221,63 +1233,68 @@ def model_advice(crawl, tags):
                        "keep what you have — the choice is yours, "
                        "and nothing happens without it."}
 
-def _show_model_dialog(notebook, advice, on_choice):
-    """The popup itself. Returns False (landing text carries the
-    advice instead) if the dialog can't be shown on this Gtk."""
-    import gi
-    gi.require_version("Gtk", "4.0")
-    from gi.repository import Gtk
+def record_seat_request(advice, state_dir=None):
+    """Record a seat request where the seat keeper looks.
+
+    The app does not acquire seats itself — that is conduit_control
+    / the dashboard's work. It records the request (seat-request.json
+    + a seat.log line under the state dir), with the advice that
+    produced it. Extracted from the old modal-dialog callback
+    (2026-12-04) so the toast action — and the tests — call this one
+    function. Returns the request dict it wrote."""
+    d = state_dir or STATE_DIR
+    os.makedirs(d, exist_ok=True)
+    req = {"model": advice["fitted"],
+           "resident": advice.get("resident"),
+           "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+           "via": "conduit model advice"}
+    with open(os.path.join(d, "seat-request.json"), "w") as f:
+        json.dump(req, f, indent=1)
+    with open(os.path.join(d, "seat.log"), "a") as lf:
+        lf.write(f"{req['ts']} seat requested: {advice['fitted']} "
+                 f"(resident: {advice.get('resident')})\n")
+    return req
+
+
+def model_advice_action(advice, on_choice):
+    """The toast's one actionable choice for this advice, as
+    (label, callable) — or (None, None) when there is none.
+
+    A toast carries a single button; dismissing it IS "Not now".
+    keep: the button keeps the resident model (the standing
+    on_choice callback, exactly as the old dialog wired it).
+    upgrade / none: the button asks for the fitted model by
+    recording a seat request; keeping the resident needs no action
+    at all, so it needs no button."""
     state = advice["state"]
     if state == "keep":
-        labels = [f"Keep {advice['resident']}", "Not now"]
-    elif state == "upgrade":
-        labels = [f"Seat {advice['fitted']}", f"Keep {advice['resident']}",
-                  "Not now"]
-    elif state == "none":
-        labels = [f"Seat {advice['fitted']}", "Not now"]
-    else:
-        return False
-    try:
-        dlg = Gtk.AlertDialog()
-        dlg.set_message("Your models, your call")
-        dlg.set_detail(advice["message"])
-        dlg.set_buttons(labels)
+        if on_choice is None:
+            return None, None
+        return (f"Keep {advice['resident']}",
+                lambda: on_choice(advice["resident"]))
+    if state in ("upgrade", "none"):
+        return (f"Seat {advice['fitted']}",
+                lambda: record_seat_request(advice))
+    return None, None
 
-        def done(d, result, _user_data=None):
-            # PyGObject calls async callbacks as (source, result,
-            # user_data) — three arguments. A two-argument version
-            # died on every click and left this dialog stuck open
-            # forever (reference laptop, 2026-11-17).
-            try:
-                idx = d.choose_finish(result)
-            except Exception:
-                return
-            label = labels[idx] if 0 <= idx < len(labels) else ""
-            if label.startswith("Keep "):
-                on_choice(advice["resident"])
-            elif label.startswith("Seat "):
-                # The app does not acquire seats itself — that is
-                # conduit_control / the dashboard's work. It
-                # records the request where the seat keeper
-                # looks, with the advice that produced it.
-                os.makedirs(STATE_DIR, exist_ok=True)
-                req = {"model": advice["fitted"],
-                       "resident": advice.get("resident"),
-                       "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-                       "via": "conduit model advice"}
-                with open(os.path.join(STATE_DIR,
-                                       "seat-request.json"),
-                          "w") as f:
-                    json.dump(req, f, indent=1)
-                with open(os.path.join(STATE_DIR, "seat.log"),
-                          "a") as lf:
-                    lf.write(f"{req['ts']} seat requested: "
-                             f"{advice['fitted']} "
-                             f"(resident: {advice.get('resident')})\n")
-        dlg.choose(notebook.get_root(), None, done)
-        return True
+
+def post_model_advice(advice, on_choice, on_toast):
+    """Post the model advice through the toast pipe. Returns True if
+    posted. With no pipe (tests, headless) or a spent dedupe key,
+    returns False and the landing text — which pop_home renders from
+    this same advice — carries the message on its own. Never opens
+    a window: the 2026-12-04 modal-dialog loop (an idle_add callback
+    returning True, rescheduled by GLib into thousands of modals on
+    Arch GTK) is why this path is a toast now."""
+    if on_toast is None:
+        return False
+    label, act = model_advice_action(advice, on_choice)
+    try:
+        return bool(on_toast("model-advice", "Your models, your call",
+                             advice["message"], label, act))
     except Exception:
         return False
+
 
 def service_links(watch):
     """Clickable service doors from a hub watch (Zak, 2026-11-17:
@@ -1307,10 +1324,11 @@ def service_links(watch):
 
 SCRIPT_OPTIONS = [
     {"key": "model_advice_popup", "default": True,
-     "label": "Model advice popup",
+     "label": "Model advice toast",
      "help": "When the app opens, it checks the models on this machine "
-             "and pops up its advice — keep yours, or take the better "
-             "fit. Off: the advice waits quietly on this page instead."},
+             "and posts its advice as a toast — keep yours, or take "
+             "the better fit. Off: the advice waits quietly on this "
+             "page instead."},
     {"key": "service_links", "default": True,
      "label": "Clickable service doors",
      "help": "Roam Watch shows buttons that open your services "

@@ -148,6 +148,11 @@ class AIClient(Adw.Application):
         self.daughter_runtime = None
         self._profile = None         # measured hardware (Setup door)
         self.notebook = None
+        # The toast pipe: created once in on_activate, before any
+        # page can post (see toast_pipe.py). None until then — and
+        # pages treat None as landing-text-only.
+        self.toast_pipe = None
+        self.toast_overlay = None
         self.page_index = {}
         self.slot_rows = {}
         self.slot_add = {}
@@ -192,6 +197,26 @@ class AIClient(Adw.Application):
         self.win = Adw.ApplicationWindow(application=app)
         self.win.set_title("AI Core Workspace")
         self.win.set_default_size(900, 660)
+
+        # The toast pipe, set up at launch (Zak, 2026-12-04: swap
+        # popup mechanisms entirely for the toast pipe). This is the
+        # app's ONE channel for unsolicited messages: an in-app
+        # Adw.Toast surface (bound when the window chrome is built,
+        # below) plus a Gio notification surface through this
+        # application. Guarded like everything at launch: a pipe
+        # failure must never take the client down — the pages fall
+        # back to landing text alone.
+        self.toast_pipe = None
+        try:
+            import toast_pipe as _toast_pipe_mod
+            self.toast_pipe = _toast_pipe_mod.ToastPipe()
+            _toast_pipe_mod.install_notification_action(
+                app, self.toast_pipe)
+            self.toast_pipe.add_presenter(
+                _toast_pipe_mod.notification_presenter(
+                    app, self.toast_pipe))
+        except Exception:
+            self.toast_pipe = None
 
         self.cfg = self._load_config()
         self.available_models = self._fetch_models()
@@ -446,7 +471,10 @@ class AIClient(Adw.Application):
                                  on_model_choice=self._apply_conduit_model,
                                  on_comfort=self._apply_conduit_comfort,
                                  on_agreement=self._apply_agreement,
-                                 on_welcomed=self._guide_welcomed)
+                                 on_welcomed=self._guide_welcomed,
+                                 on_toast=(self.toast_pipe.post
+                                           if self.toast_pipe
+                                           else None))
         except Exception:
             pass
         self._guide_start(_welcomed)
@@ -474,6 +502,23 @@ class AIClient(Adw.Application):
                                 subtitle="your machine, your AI"))
             return header
 
+        # The notebook rides inside a ToastOverlay: the in-app
+        # surface of the launch toast pipe (toasts are non-modal,
+        # auto-dismiss, and create no window). If the overlay or the
+        # pipe binding fails, the bare notebook still serves.
+        content = self.notebook
+        try:
+            self.toast_overlay = Adw.ToastOverlay()
+            self.toast_overlay.set_child(self.notebook)
+            content = self.toast_overlay
+            if self.toast_pipe is not None:
+                import toast_pipe as _toast_pipe_mod
+                _toast_pipe_mod.bind_overlay(self.toast_pipe,
+                                             self.toast_overlay)
+        except Exception:
+            self.toast_overlay = None
+            content = self.notebook
+
         def _chrome_fallback():
             # libadwaita before 1.4 has no ToolbarView: the header
             # bar rides at the top of a vertical box instead. An
@@ -483,15 +528,15 @@ class AIClient(Adw.Application):
             # never a GTK titlebar.
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
             box.append(_header_bar())
-            self.notebook.set_vexpand(True)
-            box.append(self.notebook)
+            content.set_vexpand(True)
+            box.append(content)
             self.win.set_content(box)
 
         if hasattr(Adw, "ToolbarView"):
             try:
                 toolbar = Adw.ToolbarView()
                 toolbar.add_top_bar(_header_bar())
-                toolbar.set_content(self.notebook)
+                toolbar.set_content(content)
                 self.win.set_content(toolbar)
             except Exception:
                 _chrome_fallback()

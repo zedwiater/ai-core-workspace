@@ -32,7 +32,12 @@ class ChromeTests(unittest.TestCase):
         self.assertIn("Adw.ToolbarView", self.src)
         self.assertIn("Adw.HeaderBar", self.src)
         self.assertIn("add_top_bar", self.src)
-        self.assertIn("toolbar.set_content(self.notebook)",
+        # The notebook rides inside the toast pipe's ToastOverlay
+        # (2026-12-04); the ToolbarView's content is that overlay.
+        self.assertIn("toolbar.set_content(content)",
+                      self.src)
+        self.assertIn("Adw.ToastOverlay", self.src)
+        self.assertIn("self.toast_overlay.set_child(self.notebook)",
                       self.src)
         # the bare no-chrome set_content must not survive in
         # any path: the notebook always rides under a header
