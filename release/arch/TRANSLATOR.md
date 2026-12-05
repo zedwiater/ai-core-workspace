@@ -10,7 +10,7 @@ This is the version of the AI operating system built on Arch Linux, using Omarch
 |---|---|
 | "The donor distro" | Omarchy (MIT), pinned; Arch cloud image 20261201.633489 for the guest proof |
 | "The seven stolen ideas" | Worktree `release/arch/STEAL-LIST.md` (installer flow, Quickshell design, agent launchers, crash hook, skills, update door, local-AI recipe contract) |
-| "Throw out what nothing uses" | Strip pass: PC `pacman -Q` (1,284) classified against `registry.json` (104 cards) → 243 keep / 1,041 strip candidates; data in `release/arch/strip-classification.csv` |
+| "Throw out what nothing uses" | Strip pass: PC `pacman -Q` classified against `registry.json` by `release/common/strip-classify.py` → data in `release/arch/strip-classification.csv`. Payload binaries the specs name (today: Herdr, the CLI window host) are on `release/common/protected-payload.txt` and can never be classified as throw-outs — the Dec-4 audit caught the old one-off heuristic calling Herdr bloat because no registry card covered it; it has a card now too |
 | "The layer's shopping list, in Arch words" | `release/arch/manifest.pacman.txt` (Debian names in parentheses) |
 | "Fast install or fresh pull" | `release/arch/payload/select-payload-mode.sh` — bundled (pinned, offline) vs net puller (compile on-machine, hash-checked, bundled fallback) |
 | "The machine measures itself and promises honestly" | Greeter unit runs `census.py`; guest result: seats unavailable → script floor, audio limited, web available |

@@ -1,0 +1,17 @@
+# Protected payload — AI Core strip-pass exemption list
+#
+# A package/binary named here can NEVER be classified "strip-candidate"
+# by strip-classify.py, regardless of what the registry references. The
+# strip heuristic is name-based evidence for a red-pen pass; a payload
+# binary named by the specs is load-bearing by design, and the Dec-4
+# gap-coverage audit (B-7/U2) showed what happens without this list:
+# the Arch strip pass classified Herdr — the host of the AI Core CLI
+# window — as bloat, because the registry (house pipes) had no card
+# for it. Registry scope and strip scope do not match; this list is
+# the bridge.
+#
+# Rule for adding a name: a spec must name the binary as payload
+# (today: the CLI greeting/explainer spec, S6 payload line + S9
+# window). One name per line; justification after the name.
+
+herdr    CLI greeting/explainer spec S6+S9: pinned payload binary (Apache-2.0, herdrdev/herdr), host of the AI Core CLI window; registry card "herdr" also covers it, this list is the guarantee if the card is ever dropped

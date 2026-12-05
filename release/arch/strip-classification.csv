@@ -21,19 +21,19 @@ aquamarine,0.15.1-1,strip-candidate,no registry card references this package nam
 archlinux-keyring,20260909-1,strip-candidate,no registry card references this package name (name-based heuristic)
 argon2,20190702-7,strip-candidate,no registry card references this package name (name-based heuristic)
 asdcontrol,1:0.6.0-2,strip-candidate,no registry card references this package name (name-based heuristic)
-at-spi2-core,2.62.1-1,keep,registry function references name token - e.g. card dwell_vl_bridge.py
+at-spi2-core,2.62.1-1,keep,registry function references name token - e.g. card transduction_rollup.py
 attica,6.31.0-1,strip-candidate,no registry card references this package name (name-based heuristic)
 attr,2.6.0-1,keep,base-system substrate (kernel/systemd/pacman/network)
 audit,4.2.1-1,strip-candidate,no registry card references this package name (name-based heuristic)
 augeas,1.15.0-1,strip-candidate,no registry card references this package name (name-based heuristic)
 autoconf,2.73-1,strip-candidate,no registry card references this package name (name-based heuristic)
 automake,1.19-1,strip-candidate,no registry card references this package name (name-based heuristic)
-avahi,1:0.9rc5-2,strip-candidate,no registry card references this package name (name-based heuristic)
+avahi,1:0.9rc5-2,keep,registry function references name token - e.g. card trends_collect.py
 base,3-3,keep,base-system substrate (kernel/systemd/pacman/network)
 base-devel,1-2,keep,base-system substrate (kernel/systemd/pacman/network)
 bash,5.3.20-1,keep,base-system substrate (kernel/systemd/pacman/network)
 bash-completion,2.18.0-1,strip-candidate,no registry card references this package name (name-based heuristic)
-bat,0.26.1-3,keep,registry function references name token - e.g. card reminders.py
+bat,0.26.1-3,strip-candidate,no registry card references this package name (name-based heuristic)
 binutils,2.47-4,strip-candidate,no registry card references this package name (name-based heuristic)
 bison,3.8.2-8,strip-candidate,no registry card references this package name (name-based heuristic)
 bitwarden,2026.3.1-2,strip-candidate,no registry card references this package name (name-based heuristic)
@@ -93,7 +93,7 @@ dbus-units,37-3,keep,registry function references name token - e.g. card quanta.
 dconf,51.0-1,strip-candidate,no registry card references this package name (name-based heuristic)
 ddcutil,3.0.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
 debugedit,5.3-2,strip-candidate,no registry card references this package name (name-based heuristic)
-default-cursors,3-1,keep,registry function references name token - e.g. card floor_dialogue.py
+default-cursors,3-1,keep,registry function references name token - e.g. card vm_helper.py
 deno,2.9.8-1,strip-candidate,no registry card references this package name (name-based heuristic)
 desktop-file-utils,0.28-1,keep,registry function references name token - e.g. card introspection_generator.py
 device-mapper,2.03.43-2,keep,registry function references name token - e.g. card dns_collect.py
@@ -181,7 +181,7 @@ glib2,2.90.1-1,strip-candidate,no registry card references this package name (na
 glibc,2.44+r50+g1848099f063e-1,keep,base-system substrate (kernel/systemd/pacman/network)
 glm,1.0.3-1,strip-candidate,no registry card references this package name (name-based heuristic)
 glslang,1:1.4.363.0-1,strip-candidate,no registry card references this package name (name-based heuristic)
-glu,9.0.3-3,keep,registry function references name token - e.g. card roamcast.py
+glu,9.0.3-3,strip-candidate,no registry card references this package name (name-based heuristic)
 glycin,2.2.3-1,strip-candidate,no registry card references this package name (name-based heuristic)
 glycin-gtk4,2.2.3-1,strip-candidate,no registry card references this package name (name-based heuristic)
 gmp,6.3.0-3,strip-candidate,no registry card references this package name (name-based heuristic)
@@ -244,7 +244,7 @@ gzip,1.15-1,keep,base-system substrate (kernel/systemd/pacman/network)
 harfbuzz,14.6.0-1,strip-candidate,no registry card references this package name (name-based heuristic)
 harfbuzz-icu,14.6.0-1,strip-candidate,no registry card references this package name (name-based heuristic)
 hdf5,2.2.0-1,strip-candidate,no registry card references this package name (name-based heuristic)
-herdr,0.9.5-1,strip-candidate,no registry card references this package name (name-based heuristic)
+herdr,0.9.5-1,keep,"protected payload (protected-payload.txt) - spec-named payload, never strip-classified"
 hicolor-icon-theme,0.18-1,strip-candidate,no registry card references this package name (name-based heuristic)
 hidapi,0.15.0-1,strip-candidate,no registry card references this package name (name-based heuristic)
 highway,1.4.0-1,strip-candidate,no registry card references this package name (name-based heuristic)
@@ -290,7 +290,7 @@ inxi,3.3.41.1-1,strip-candidate,no registry card references this package name (n
 iproute2,7.3.0-1,keep,base-system substrate (kernel/systemd/pacman/network)
 iptables,1:1.8.13-1,strip-candidate,no registry card references this package name (name-based heuristic)
 iputils,20250605-1,keep,base-system substrate (kernel/systemd/pacman/network)
-iso-codes,4.20.1-1,strip-candidate,no registry card references this package name (name-based heuristic)
+iso-codes,4.20.1-1,keep,registry function references name token - e.g. card presence_v3.py
 iw,6.17-1,strip-candidate,no registry card references this package name (name-based heuristic)
 jansson,2.15.1-1,strip-candidate,no registry card references this package name (name-based heuristic)
 jasper,4.2.9-1,strip-candidate,no registry card references this package name (name-based heuristic)
@@ -630,7 +630,7 @@ libqxp,0.0.3-1,strip-candidate,no registry card references this package name (na
 libraqm,0.11.0-1,strip-candidate,no registry card references this package name (name-based heuristic)
 libraw,0.22.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
 libraw1394,2.1.2-4,strip-candidate,no registry card references this package name (name-based heuristic)
-libreoffice-fresh,26.8.1-2,keep,registry function references name token - e.g. card ears_watchdog.py
+libreoffice-fresh,26.8.1-2,keep,registry function references name token - e.g. card reality.py
 librest,0.10.2-2,strip-candidate,no registry card references this package name (name-based heuristic)
 librevenge,0.0.6-1,strip-candidate,no registry card references this package name (name-based heuristic)
 librsvg,2:2.63.3-1,strip-candidate,no registry card references this package name (name-based heuristic)
@@ -684,9 +684,9 @@ libva,2.24.1-1,strip-candidate,no registry card references this package name (na
 libvdpau,1.5-4,strip-candidate,no registry card references this package name (name-based heuristic)
 libverto,0.3.2-6,strip-candidate,no registry card references this package name (name-based heuristic)
 libvips,8.18.7-1,strip-candidate,no registry card references this package name (name-based heuristic)
-libvirt,1:12.8.0-1,strip-candidate,no registry card references this package name (name-based heuristic)
-libvirt-glib,5.0.0-3,strip-candidate,no registry card references this package name (name-based heuristic)
-libvirt-python,1:12.8.0-1,keep,registry function references name token - e.g. card spike_find.py
+libvirt,1:12.8.0-1,keep,registry function references name token - e.g. card vm_helper.py
+libvirt-glib,5.0.0-3,keep,registry function references name token - e.g. card vm_helper.py
+libvirt-python,1:12.8.0-1,keep,registry function references name token - e.g. card vm_helper.py
 libvisio,0.1.11-1,strip-candidate,no registry card references this package name (name-based heuristic)
 libvorbis,1.3.7-4,strip-candidate,no registry card references this package name (name-based heuristic)
 libvpl,2.17.0-1,strip-candidate,no registry card references this package name (name-based heuristic)
@@ -758,8 +758,8 @@ linux-firmware-radeon,20260916-1,strip-candidate,no registry card references thi
 linux-firmware-realtek,20260916-1,strip-candidate,no registry card references this package name (name-based heuristic)
 linux-firmware-ti,20260916-1,strip-candidate,no registry card references this package name (name-based heuristic)
 linux-firmware-whence,20260916-1,strip-candidate,no registry card references this package name (name-based heuristic)
-linux-omarchy,7.2.15-1,strip-candidate,no registry card references this package name (name-based heuristic)
-linux-omarchy-headers,7.2.15-1,strip-candidate,no registry card references this package name (name-based heuristic)
+linux-omarchy,7.2.15-1,keep,registry function references name token - e.g. card vm_helper.py
+linux-omarchy-headers,7.2.15-1,keep,registry function references name token - e.g. card vm_helper.py
 llhttp,9.3.1-1,strip-candidate,no registry card references this package name (name-based heuristic)
 llvm,23.1.3-4,strip-candidate,no registry card references this package name (name-based heuristic)
 llvm-libs,23.1.3-4,strip-candidate,no registry card references this package name (name-based heuristic)
@@ -782,7 +782,7 @@ luarocks,3.13.0-5,strip-candidate,no registry card references this package name 
 lv2,1.18.10-2,strip-candidate,no registry card references this package name (name-based heuristic)
 lz4,1:1.10.0-2,keep,base-system substrate (kernel/systemd/pacman/network)
 lzo,2.10-5,strip-candidate,no registry card references this package name (name-based heuristic)
-m4,1.4.21-2,keep,registry function references name token - e.g. card slap_grab.py
+m4,1.4.21-2,strip-candidate,no registry card references this package name (name-based heuristic)
 make,4.4.1-3,keep,registry function references name token - e.g. card image_watch.py
 man-db,2.13.1-2,keep,base-system substrate (kernel/systemd/pacman/network)
 mariadb-libs,13.0.2-2,strip-candidate,no registry card references this package name (name-based heuristic)
@@ -836,7 +836,7 @@ noto-fonts-emoji,1:2.057-1,strip-candidate,no registry card references this pack
 npth,1.8-1,strip-candidate,no registry card references this package name (name-based heuristic)
 nspr,4.40-1,strip-candidate,no registry card references this package name (name-based heuristic)
 nss,3.131.1-1,strip-candidate,no registry card references this package name (name-based heuristic)
-nss-mdns,0.15.1-3,strip-candidate,no registry card references this package name (name-based heuristic)
+nss-mdns,0.15.1-3,keep,registry function references name token - e.g. card trends_collect.py
 ntfs-3g,2026.9.28-1,keep,base-system substrate (kernel/systemd/pacman/network)
 ntfsprogs,2026.9.28-1,strip-candidate,no registry card references this package name (name-based heuristic)
 ntsync-autoload,1-1,strip-candidate,no registry card references this package name (name-based heuristic)
@@ -846,12 +846,12 @@ obsidian,1.14.4-2,strip-candidate,no registry card references this package name 
 ocl-icd,2.3.5-1,strip-candidate,no registry card references this package name (name-based heuristic)
 omacalc,0.3.1-1,strip-candidate,no registry card references this package name (name-based heuristic)
 omacut,0.7.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-omarchy,4.5.0-3,strip-candidate,no registry card references this package name (name-based heuristic)
-omarchy-keyring,20251027-1,strip-candidate,no registry card references this package name (name-based heuristic)
-omarchy-nvim,2026.9.21-5,strip-candidate,no registry card references this package name (name-based heuristic)
-omarchy-settings,4.5.0-3,strip-candidate,no registry card references this package name (name-based heuristic)
-omarchy-speedtest,0.2.1-1,strip-candidate,no registry card references this package name (name-based heuristic)
-omarchy-themes-intros,2026.10.14-1,keep,registry function references name token - e.g. card introspection_generator.py
+omarchy,4.5.0-3,keep,registry function references name token - e.g. card vm_helper.py
+omarchy-keyring,20251027-1,keep,registry function references name token - e.g. card vm_helper.py
+omarchy-nvim,2026.9.21-5,keep,registry function references name token - e.g. card vm_helper.py
+omarchy-settings,4.5.0-3,keep,registry function references name token - e.g. card vm_helper.py
+omarchy-speedtest,0.2.1-1,keep,registry function references name token - e.g. card vm_helper.py
+omarchy-themes-intros,2026.10.14-1,keep,registry function references name token - e.g. card vm_helper.py
 omawrite,0.7.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
 onetbb,2023.1.0-1,strip-candidate,no registry card references this package name (name-based heuristic)
 oniguruma,6.9.10-3,strip-candidate,no registry card references this package name (name-based heuristic)
@@ -876,8 +876,8 @@ orc,0.4.44-1,strip-candidate,no registry card references this package name (name
 osinfo-db,20260812-1,strip-candidate,no registry card references this package name (name-based heuristic)
 p11-kit,0.26.5-1,keep,base-system substrate (kernel/systemd/pacman/network)
 pacman,7.1.0.r9.g54d9411-3,keep,base-system substrate (kernel/systemd/pacman/network)
-pacman-contrib,1.13.1-1,strip-candidate,no registry card references this package name (name-based heuristic)
-pacman-mirrorlist,20260610-1,strip-candidate,no registry card references this package name (name-based heuristic)
+pacman-contrib,1.13.1-1,keep,registry function references name token - e.g. card herdr
+pacman-mirrorlist,20260610-1,keep,registry function references name token - e.g. card herdr
 pahole,1:1.32-1,strip-candidate,no registry card references this package name (name-based heuristic)
 pam,1.7.3-1,strip-candidate,no registry card references this package name (name-based heuristic)
 pambase,20260616-1,strip-candidate,no registry card references this package name (name-based heuristic)
@@ -968,50 +968,50 @@ python-wheel,0.48.0-1,keep,registry function references name token - e.g. card s
 python-yaml,6.0.3-2,keep,registry function references name token - e.g. card spike_find.py
 qbittorrent,5.3.0-1,strip-candidate,no registry card references this package name (name-based heuristic)
 qca-qt6,2.3.12-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-audio-alsa,11.1.2-1,keep,registry function references name token - e.g. card emergency_alert.py
-qemu-audio-dbus,11.1.2-1,keep,registry function references name token - e.g. card emergency_alert.py
-qemu-audio-jack,11.1.2-1,keep,registry function references name token - e.g. card emergency_alert.py
-qemu-audio-oss,11.1.2-1,keep,registry function references name token - e.g. card emergency_alert.py
-qemu-audio-pa,11.1.2-1,keep,registry function references name token - e.g. card emergency_alert.py
-qemu-audio-pipewire,11.1.2-1,keep,registry function references name token - e.g. card emergency_alert.py
-qemu-audio-sdl,11.1.2-1,keep,registry function references name token - e.g. card emergency_alert.py
-qemu-audio-spice,11.1.2-1,keep,registry function references name token - e.g. card emergency_alert.py
-qemu-base,11.1.2-1,keep,registry function references name token - e.g. card basement_record.py
-qemu-block-curl,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-block-dmg,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-block-nfs,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-block-ssh,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-chardev-spice,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-common,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-desktop,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-hw-display-qxl,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-hw-display-virtio-gpu,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-hw-display-virtio-gpu-gl,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-hw-display-virtio-gpu-pci,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-hw-display-virtio-gpu-pci-gl,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-hw-display-virtio-gpu-pci-rutabaga,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-hw-display-virtio-gpu-rutabaga,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-hw-display-virtio-vga,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-hw-display-virtio-vga-gl,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-hw-display-virtio-vga-rutabaga,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-hw-uefi-vars,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-hw-usb-host,11.1.2-1,keep,registry function references name token - e.g. card dns_evidence.py
-qemu-hw-usb-redirect,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-hw-usb-smartcard,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-img,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-system-x86,11.1.2-1,keep,registry function references name token - e.g. card engram.py
-qemu-system-x86-firmware,11.1.2-1,keep,registry function references name token - e.g. card engram.py
-qemu-ui-curses,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-ui-dbus,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-ui-egl-headless,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-ui-gtk,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-ui-opengl,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-ui-sdl,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-ui-spice-app,11.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
-qemu-ui-spice-core,11.1.2-1,keep,registry function references name token - e.g. card dwell_vl_bridge.py
-qemu-user-static,11.1.2-1,keep,registry function references name token - e.g. card reminders.py
-qemu-user-static-binfmt,11.1.2-1,keep,registry function references name token - e.g. card reminders.py
-qemu-vhost-user-gpu,11.1.2-1,keep,registry function references name token - e.g. card reminders.py
+qemu-audio-alsa,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-audio-dbus,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-audio-jack,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-audio-oss,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-audio-pa,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-audio-pipewire,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-audio-sdl,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-audio-spice,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-base,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-block-curl,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-block-dmg,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-block-nfs,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-block-ssh,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-chardev-spice,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-common,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-desktop,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-hw-display-qxl,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-hw-display-virtio-gpu,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-hw-display-virtio-gpu-gl,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-hw-display-virtio-gpu-pci,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-hw-display-virtio-gpu-pci-gl,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-hw-display-virtio-gpu-pci-rutabaga,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-hw-display-virtio-gpu-rutabaga,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-hw-display-virtio-vga,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-hw-display-virtio-vga-gl,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-hw-display-virtio-vga-rutabaga,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-hw-uefi-vars,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-hw-usb-host,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-hw-usb-redirect,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-hw-usb-smartcard,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-img,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-system-x86,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-system-x86-firmware,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-ui-curses,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-ui-dbus,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-ui-egl-headless,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-ui-gtk,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-ui-opengl,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-ui-sdl,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-ui-spice-app,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-ui-spice-core,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-user-static,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-user-static-binfmt,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
+qemu-vhost-user-gpu,11.1.2-1,keep,registry function references name token - e.g. card vm_helper.py
 qoi,r350.4461cc3-1,strip-candidate,no registry card references this package name (name-based heuristic)
 qpdf,12.4.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
 qqc2-desktop-style,6.31.0-1,strip-candidate,no registry card references this package name (name-based heuristic)
@@ -1038,7 +1038,7 @@ raptor,2.0.16-9,strip-candidate,no registry card references this package name (n
 rasqal,1:0.9.33-9,strip-candidate,no registry card references this package name (name-based heuristic)
 rav1e,0.8.1-3,strip-candidate,no registry card references this package name (name-based heuristic)
 rccl,7.2.4-1,strip-candidate,no registry card references this package name (name-based heuristic)
-rdma-core,65.0-1,keep,registry function references name token - e.g. card dwell_vl_bridge.py
+rdma-core,65.0-1,keep,registry function references name token - e.g. card transduction_rollup.py
 re2,2:2025.11.05-6,strip-candidate,no registry card references this package name (name-based heuristic)
 readline,8.3.6-1,keep,base-system substrate (kernel/systemd/pacman/network)
 redland,1:1.0.17-10,strip-candidate,no registry card references this package name (name-based heuristic)
@@ -1049,12 +1049,12 @@ rocalution,7.2.4-1,strip-candidate,no registry card references this package name
 rocblas,7.2.4-3,strip-candidate,no registry card references this package name (name-based heuristic)
 rocfft,7.2.4-1,strip-candidate,no registry card references this package name (name-based heuristic)
 rocm-cmake,7.2.4-1,strip-candidate,no registry card references this package name (name-based heuristic)
-rocm-core,7.2.4-1,keep,registry function references name token - e.g. card dwell_vl_bridge.py
+rocm-core,7.2.4-1,keep,registry function references name token - e.g. card transduction_rollup.py
 rocm-device-libs,2:7.2.4-2,keep,registry function references name token - e.g. card dns_collect.py
 rocm-hip-libraries,7.2.4-1,strip-candidate,no registry card references this package name (name-based heuristic)
 rocm-hip-runtime,7.2.4-1,strip-candidate,no registry card references this package name (name-based heuristic)
 rocm-hip-sdk,7.2.4-1,strip-candidate,no registry card references this package name (name-based heuristic)
-rocm-language-runtime,7.2.4-1,strip-candidate,no registry card references this package name (name-based heuristic)
+rocm-language-runtime,7.2.4-1,keep,registry function references name token - e.g. card reality.py
 rocm-llvm,2:7.2.4-2,strip-candidate,no registry card references this package name (name-based heuristic)
 rocm-smi-lib,7.2.0-2,strip-candidate,no registry card references this package name (name-based heuristic)
 rocminfo,7.2.4-1,strip-candidate,no registry card references this package name (name-based heuristic)
@@ -1105,7 +1105,7 @@ socat,1.8.1.3-1,strip-candidate,no registry card references this package name (n
 solid,6.31.0-1,keep,registry function references name token - e.g. card roam.py
 sonnet,6.31.0-1,strip-candidate,no registry card references this package name (name-based heuristic)
 sord,0.16.22-1,strip-candidate,no registry card references this package name (name-based heuristic)
-sound-theme-freedesktop,0.8-6,keep,registry function references name token - e.g. card patch_parent.py
+sound-theme-freedesktop,0.8-6,keep,registry function references name token - e.g. card event_dialogue.py
 source-highlight,3.1.9-19,keep,registry function references name token - e.g. card dns_collect.py
 sox,14.8.0.1-1,strip-candidate,no registry card references this package name (name-based heuristic)
 spandsp,0.0.6-7,strip-candidate,no registry card references this package name (name-based heuristic)
@@ -1122,7 +1122,7 @@ sratom,0.6.22-1,strip-candidate,no registry card references this package name (n
 srt,1.5.7-2,strip-candidate,no registry card references this package name (name-based heuristic)
 starship,1.27.0-1,strip-candidate,no registry card references this package name (name-based heuristic)
 steam,1.0.0.87-3,strip-candidate,no registry card references this package name (name-based heuristic)
-steam-devices,1.0.0.87-3,strip-candidate,no registry card references this package name (name-based heuristic)
+steam-devices,1.0.0.87-3,keep,registry function references name token - e.g. card trends_collect.py
 sudo,1.9.17.p2-6,keep,base-system substrate (kernel/systemd/pacman/network)
 suitesparse,7.14.1-1,strip-candidate,no registry card references this package name (name-based heuristic)
 sunshine,2026.914.233613-1,strip-candidate,no registry card references this package name (name-based heuristic)
@@ -1194,9 +1194,9 @@ vde2,2.3.3-10,strip-candidate,no registry card references this package name (nam
 verdict,1.4.5-3,keep,registry function references name token - e.g. card test_phrase_router.py
 vid.stab,1.1.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
 virglrenderer,1.3.0-2,strip-candidate,no registry card references this package name (name-based heuristic)
-virt-install,5.1.0-4,keep,registry function references name token - e.g. card router_swap.py
-virt-manager,5.1.0-4,strip-candidate,no registry card references this package name (name-based heuristic)
-virt-viewer,11.0-4,strip-candidate,no registry card references this package name (name-based heuristic)
+virt-install,5.1.0-4,keep,registry function references name token - e.g. card vm_helper.py
+virt-manager,5.1.0-4,keep,registry function references name token - e.g. card vm_helper.py
+virt-viewer,11.0-4,keep,registry function references name token - e.g. card vm_helper.py
 virtiofsd,1.14.0-1,strip-candidate,no registry card references this package name (name-based heuristic)
 vmaf,3.2.1-1,strip-candidate,no registry card references this package name (name-based heuristic)
 volume_key,0.3.12-12,keep,registry function references name token - e.g. card zak_override_refresh.py
@@ -1212,7 +1212,7 @@ wavpack,5.9.0-1,strip-candidate,no registry card references this package name (n
 wayland,1.26.0-1,strip-candidate,no registry card references this package name (name-based heuristic)
 wayland-protocols,1.49-1,strip-candidate,no registry card references this package name (name-based heuristic)
 webkit2gtk-4.1,2.54.1-1,strip-candidate,no registry card references this package name (name-based heuristic)
-webrtc-audio-processing-1,1.3-6,keep,registry function references name token - e.g. card emergency_alert.py
+webrtc-audio-processing-1,1.3-6,keep,registry function references name token - e.g. card rtc_publish.py
 wget,1.25.0-6,keep,base-system substrate (kernel/systemd/pacman/network)
 which,2.25-1,keep,base-system substrate (kernel/systemd/pacman/network)
 whois,5.6.6-1,strip-candidate,no registry card references this package name (name-based heuristic)
@@ -1241,11 +1241,11 @@ xdg-dbus-proxy,0.1.9-1,strip-candidate,no registry card references this package 
 xdg-desktop-portal,1.22.1-2,strip-candidate,no registry card references this package name (name-based heuristic)
 xdg-desktop-portal-gtk,1.15.3-2,strip-candidate,no registry card references this package name (name-based heuristic)
 xdg-desktop-portal-hyprland,1.4.1-2,strip-candidate,no registry card references this package name (name-based heuristic)
-xdg-terminal-exec,0.14.3-2,keep,registry function references name token - e.g. card segsearch_router.py
+xdg-terminal-exec,0.14.3-2,keep,registry function references name token - e.g. card herdr
 xdg-user-dirs,0.20-1,keep,registry function references name token - e.g. card reminders.py
 xdg-user-dirs-gtk,0.16-1,keep,registry function references name token - e.g. card reminders.py
 xdg-utils,1.2.1-2,strip-candidate,no registry card references this package name (name-based heuristic)
-xf86-input-libinput,1.5.0-1,strip-candidate,no registry card references this package name (name-based heuristic)
+xf86-input-libinput,1.5.0-1,keep,registry function references name token - e.g. card event_dialogue.py
 xkeyboard-config,2.48-1,keep,registry function references name token - e.g. card cam_audio_push.py
 xmlsec,1.3.12-1,strip-candidate,no registry card references this package name (name-based heuristic)
 xorg-fonts-encodings,1.1.0-2,strip-candidate,no registry card references this package name (name-based heuristic)
@@ -1275,7 +1275,7 @@ zenity,4.2.2-1,strip-candidate,no registry card references this package name (na
 zeromq,4.3.5-3,strip-candidate,no registry card references this package name (name-based heuristic)
 zimg,3.0.6-2,strip-candidate,no registry card references this package name (name-based heuristic)
 zint,2.16.0-2,strip-candidate,no registry card references this package name (name-based heuristic)
-zip,3.0-14,keep,registry function references name token - e.g. card kws_trial.py
+zip,3.0-14,strip-candidate,no registry card references this package name (name-based heuristic)
 zix,0.8.2-1,strip-candidate,no registry card references this package name (name-based heuristic)
 zlib,1:1.3.2-4,keep,base-system substrate (kernel/systemd/pacman/network)
 zlib-ng,2.3.3-1,strip-candidate,no registry card references this package name (name-based heuristic)
