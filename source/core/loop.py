@@ -141,6 +141,55 @@ def execute_tool_payload(tool_string, call=None):
     return "Unknown tool command."
 
 
+def _last_user_question(history):
+    """The most recent real user question in history, if any.
+
+    TOOL_RESULT messages carry role "user" too, but they are the
+    loop's own plumbing — not something a person asked — so they
+    never become the web fallback's search query.
+    """
+    for msg in reversed(history):
+        if msg.get("role") != "user":
+            continue
+        content = msg.get("content", "")
+        if content.startswith("TOOL_RESULT:"):
+            continue
+        return content
+    return None
+
+
+def _web_fallback_answer(question):
+    """Ask the web leg for a question the seat could not answer.
+
+    Uses core.websearch (DuckDuckGo lite, stdlib only — no model in
+    the loop). Returns the composed answer text, or None when the
+    search came back empty; a search failure raises, and the caller
+    treats that the same as empty. The wording follows websearch's
+    own doctrine: snippets are leads, not verified facts.
+    """
+    from core import websearch
+    results, fetch_s = websearch.search(question, 5)
+    if not results:
+        return None
+    lines = [
+        "The local model didn't answer in time, so I looked this up "
+        f"on the web instead (DuckDuckGo, {fetch_s}s):",
+        "",
+    ]
+    for r in results:
+        title = r.get("title", "")
+        snippet = r.get("snippet", "")
+        url = r.get("url", "")
+        if snippet:
+            lines.append(f"• {title} — {snippet} ({url})")
+        else:
+            lines.append(f"• {title} ({url})")
+    lines.append("")
+    lines.append("These are search snippets — leads, not verified "
+                 "facts; opening a page is the verification step.")
+    return "\n".join(lines)
+
+
 def run_tool_loop(history, chat, emit, execute=None, max_loops=5,
                   progress=None):
     """Run the Intercept & Compute cycle against a live history list.
@@ -153,15 +202,29 @@ def run_tool_loop(history, chat, emit, execute=None, max_loops=5,
     a CPU seat — Zak's play session, 2026-11-17: a sent chat gave
     no sign of life until it errored) and "tool" before every
     tool execution. The loop stays dumb; the surface words it.
+
+    Seat failure (the chat call itself raises — timeout, no entry,
+    didn't answer) before any answer has surfaced falls through to
+    the deterministic web leg (_web_fallback_answer) instead of
+    dying on the error card: a question gets a sourced web answer,
+    never a bare timeout (Zak's repair order, 2026-12-05). If the
+    web leg also comes back empty or unreachable, the seat's error
+    is surfaced with a line saying the web was tried. Failures from
+    tool execution keep the plain error — they are about the tool,
+    not the seat.
     """
     if execute is None:
         execute = execute_tool_payload
     loop_count = 0
+    answered = False
+    fallback_tried = False
     while loop_count < max_loops:
+        stage = "chat"
         try:
             if progress is not None:
                 progress("thinking")
             ai_output = chat(history)
+            stage = "tool"
             if is_tool_call(ai_output):
                 emit(f"⚙️ Tool:\n{ai_output}", "system")
                 if progress is not None:
@@ -174,8 +237,28 @@ def run_tool_loop(history, chat, emit, execute=None, max_loops=5,
                 continue
             else:
                 emit(ai_output, "ai")
+                answered = True
                 history.append({"role": "assistant", "content": ai_output})
                 break
         except Exception as e:
+            if stage == "chat" and not answered and not fallback_tried:
+                fallback_tried = True
+                question = _last_user_question(history)
+                if question:
+                    try:
+                        answer = _web_fallback_answer(question)
+                    except Exception:
+                        answer = None
+                    if answer is not None:
+                        emit(answer, "ai")
+                        history.append({"role": "assistant",
+                                        "content": answer})
+                        break
+                    emit(human_error(e)
+                         + "\nI also tried a web search (DuckDuckGo), "
+                           "but it came back empty or unreachable — "
+                           "so I have no answer for this one right "
+                           "now.", "ai")
+                    break
             emit(human_error(e), "ai")
             break

@@ -1,8 +1,9 @@
 """Baseline: core.loop — tool dispatch formatting + the cycle itself."""
 import unittest
+from unittest import mock
 
 from tests import __init__ as _path  # noqa: F401
-from core import loop
+from core import loop, websearch
 
 
 def _fake_call_factory(responses):
@@ -80,6 +81,94 @@ class TestCycle(unittest.TestCase):
         loop.run_tool_loop([], chat=bad_chat,
                            emit=lambda t, s: emitted.append(t))
         self.assertTrue(any("model down" in t for t in emitted))
+
+
+class TestWebFallback(unittest.TestCase):
+    """Seat failure falls through to the web leg (repair, 2026-12-05)."""
+
+    def _history(self):
+        return [{"role": "user",
+                 "content": "how old is the oldest carbon dated item?"}]
+
+    def test_seat_timeout_falls_back_to_web(self):
+        emitted = []
+        history = self._history()
+        stub_results = ([{"title": "Oldest carbon-dated item",
+                          "url": "https://example.org/old",
+                          "snippet": "About 50,000 years."}], 1.16)
+
+        def bad_chat(h):
+            raise RuntimeError("didn't answer: timed out")
+
+        with mock.patch.object(websearch, "search",
+                               return_value=stub_results) as stub:
+            loop.run_tool_loop(
+                history, chat=bad_chat,
+                emit=lambda t, s: emitted.append((s, t)),
+                execute=lambda tok: "unused")
+        stub.assert_called_once()
+        ai_texts = [t for s, t in emitted if s == "ai"]
+        self.assertTrue(any("Oldest carbon-dated item" in t
+                            for t in ai_texts))
+        self.assertTrue(any("DuckDuckGo" in t for t in ai_texts))
+        self.assertEqual(history[-1]["role"], "assistant")
+        self.assertIn("Oldest carbon-dated item",
+                      history[-1]["content"])
+
+    def test_seat_and_web_down_surfaces_error_with_tried_line(self):
+        emitted = []
+
+        def bad_chat(h):
+            raise RuntimeError("model timed out hard")
+
+        def bad_search(q, n):
+            raise OSError("network unreachable")
+
+        with mock.patch.object(websearch, "search", bad_search):
+            loop.run_tool_loop(
+                self._history(), chat=bad_chat,
+                emit=lambda t, s: emitted.append(t),
+                execute=lambda tok: "unused")
+        self.assertTrue(any("model timed out hard" in t
+                            for t in emitted))
+        self.assertTrue(any("tried a web search" in t
+                            for t in emitted))
+
+    def test_successful_chat_never_searches(self):
+        emitted = []
+        calls = []
+
+        def counting_search(q, n):
+            calls.append(q)
+            return ([{"title": "x", "url": "u", "snippet": "s"}], 0.1)
+
+        with mock.patch.object(websearch, "search", counting_search):
+            loop.run_tool_loop(
+                self._history(), chat=lambda h: "four",
+                emit=lambda t, s: emitted.append((s, t)),
+                execute=lambda tok: "unused")
+        self.assertEqual(calls, [])
+        self.assertEqual(emitted[-1], ("ai", "four"))
+
+    def test_tool_failure_does_not_fall_back(self):
+        emitted = []
+        calls = []
+
+        def counting_search(q, n):
+            calls.append(q)
+            return ([{"title": "x", "url": "u", "snippet": "s"}], 0.1)
+
+        def bad_execute(tok):
+            raise RuntimeError("tool blew up")
+
+        replies = iter(['TOOL:memory:get:{"key": "k"}'])
+        with mock.patch.object(websearch, "search", counting_search):
+            loop.run_tool_loop(
+                self._history(), chat=lambda h: next(replies),
+                emit=lambda t, s: emitted.append(t),
+                execute=bad_execute)
+        self.assertEqual(calls, [])
+        self.assertTrue(any("tool blew up" in t for t in emitted))
 
 
 if __name__ == "__main__":
