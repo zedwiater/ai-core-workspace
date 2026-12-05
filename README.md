@@ -45,6 +45,18 @@ language cannot quietly go stale against its own reality.
 frozen in git history, no longer the front door. A killable tray
 shell may return later; it is not the load-bearing piece.
 
+## How it installs
+
+The OS shapes install from their image — a preseeded
+unattended install, or an interactive one — with the AI Core
+layer laid down as part of the system, not added after it. The
+CLI distro's installer lays the same shared layer on a headless
+box. Either way, what happens next is the same: the machine
+boots into its greeter, and the first-run crawl forms the
+system this particular box can carry. Updates arrive the same
+way the install did — as a new layer, verified against the old
+one, never as a silent mutation.
+
 ## First run: the crawl
 
 When AI Core wakes on a machine it has never seen, it does not
@@ -103,6 +115,54 @@ installs that one key into `~/.ssh/authorized_keys`, restricted
 to tailnet source addresses. Trust is carried by the owner
 between boxes, never generated silently.
 
+## Protection: the AI, the system, the owner
+
+Protection runs in three directions. **The system:** the
+privilege map above is the whole grant — AI Core can restart
+its own units and nothing else; every configuration change
+made through the dashboard passes a change desk that snapshots
+the file before the write, verifies it after, auto-reverts on
+failure, and writes every touch to an append-only ledger.
+**The owner:** the record is born on the owner's hardware and
+stays there; mirrors are read-only; remote access rides the
+owner-authenticated tailnet with fingerprint-verified keys;
+publishing stays behind the owner's red pen, which has no
+grant at all. **The AI itself:** its self-facts are re-derived
+from live system state on a five-minute cycle, so it cannot
+quietly drift into believing stale language about itself;
+every failure it notices becomes a delta on its own
+improvement list rather than a thing it hides; and when
+nothing on the box can answer truthfully, it says so — an
+honest "I can't" instead of an invention, with a web search
+behind a slow seat so a hard question degrades to a sourced
+answer, not a dead end.
+
+## Semi-independent, by hardware aptitude
+
+AI Core is semi-independent: it runs on its own hardware, for
+its own household, without asking a cloud for permission — and
+what it can do alone is set by the census, honestly, per box.
+
+- **Every box** gets the script floor (the predictable asks,
+  answered in milliseconds with no model at all), the semantic
+  index, and the web-search leg. Offline, the floor and the
+  local record still answer; the narrowing is stated, never
+  hidden.
+- **A small laptop-class box** (a few threads, integrated
+  graphics) earns one conversation seat on CPU: one model task
+  at a time, answers that take seconds to a minute, no vision
+  tier. The web leg stands behind the seat when the seat is
+  too slow.
+- **A desktop with a real GPU** carries a resident
+  conversation seat, a deeper seat on demand, and a vision
+  tier where the cameras and the card can carry it.
+- **A headless board** runs the floor and the CLI harness,
+  and seats a model only where its census earns one.
+
+Above its tier, a box does not fake it: it reaches the web,
+defers to the canonical machine over the tailnet, or says
+"I can't" — in that order, and out loud.
+
 ## One system, several places
 
 Your machine is canonical. The same dashboard serves read-only
@@ -143,6 +203,7 @@ re-ruled the same day — web UI and Herdr harness lead, the
 AppImage retired. Named gaps, not hidden: the dashboard's
 control backend is not yet portable to a strange base, and the
 dashboard's bind default is still being moved to loopback.
-Nothing in this repo has been pushed publicly yet: the
-release lands after the soak window (through 2026-12-09) and
-the translator pass. Nothing here is dressed as shipped.
+This README is posted ahead of the release it describes —
+the work goes up here as it hardens. The release itself
+lands after the soak window (through 2026-12-09) and the
+translator pass. Nothing here is dressed as shipped.
