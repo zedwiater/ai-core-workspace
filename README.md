@@ -1,247 +1,209 @@
-# ai-core-workspace
+# AI Core
 
-A GTK4 desktop client that plugs your local Ollama models directly into your system. Not a chat wrapper — it's an **Intercept & Compute cycle** that lets AI run commands, read files, analyze cameras, and manage your machine through 8 MCP micro-services running as background sockets.
+**A local AI that belongs to the machine it lives on — and to the
+person who owns it.**
 
-Built because cloud APIs are expensive and local models are good enough. Runs completely offline.
+AI Core turns a plain Linux computer into a household machine that
+knows what it is. When it wakes on a new system, it greets you,
+censuses the hardware honestly, and forms only the tiers that
+hardware can actually carry — from a script floor that answers the
+predictable questions in milliseconds with no model at all, up
+through seated local models where the machine earns them. It
+routes every ask to the cheapest thing that can answer it
+truthfully: a script, a record, a web search, a small model, a
+big one — and when a seat can't answer in time, the web search
+answers instead of a timeout. It says "I can't" instead of
+inventing when nothing can.
 
----
+The organizing measure is **functional relevance**: a function
+exists only if it is relevant to this user, on this system, for
+this purpose. Every failure the system notices becomes a record
+(a delta) on its own improvement list, and its self-facts are
+re-derived from live system state on a short cycle, so its
+language cannot quietly go stale against its own reality.
 
-## What It Does
+## The shapes
 
-You type something into the chat window. The model thinks. If it needs to do something — run a command, read a file, grab a camera frame, execute code, store memory — it emits a structured tool token. The client catches it, routes it to the MCP service, and feeds the result back. Loop repeats up to 5 times, then the model gives a final answer.
+1. **Full OS** — AI Core baked in at install level: its
+   privileges and agency are part of the system from first boot,
+   and the dashboard is the desktop. Two bases, one OS: **Arch**
+   (Omarchy-derived) and **Debian 13**. (`release/arch/`,
+   `release/debian/`, shared layer in `release/common/`)
+2. **CLI distro** — no desktop. For a headless box: greeter,
+   census, router + script floor, semantic index, and the
+   dashboard as a small web page, all as services, worked from a
+   terminal — the harness is a **Herdr** window (Apache-2.0)
+   hosting the CLI panes. (`release/cli/`)
+3. **The web UI** — the dashboard is the main interface on every
+   shape: served by the machine itself on loopback, it carries
+   the pipes, the seats, the config, and the Phase 7 gate as
+   tabs you edit in place. Read-only mirrors of it serve edge
+   nodes (a spare laptop, a small cloud outpost) over a private
+   tailnet.
 
-**Attach an image** and the client auto-routes through LLaVA 7B for vision analysis — no manual model switching needed.
+*Legacy:* the GTK desktop client (the old AppImage) is retired —
+frozen in git history, no longer the front door. A killable tray
+shell may return later; it is not the load-bearing piece.
 
-No API keys. No internet required. Just Ollama on localhost:11434.
+## How it installs
 
----
+The OS shapes install from their image — a preseeded
+unattended install, or an interactive one — with the AI Core
+layer laid down as part of the system, not added after it. The
+CLI distro's installer lays the same shared layer on a headless
+box. Either way, what happens next is the same: the machine
+boots into its greeter, and the first-run crawl forms the
+system this particular box can carry. Updates arrive the same
+way the install did — as a new layer, verified against the old
+one, never as a silent mutation.
 
-## v1 (2026-11-13) — the full app
+## First run: the crawl
 
-The client grew its doors, all behind a calm main surface:
+When AI Core wakes on a machine it has never seen, it does not
+promise anything first. The greeter runs a census — hardware,
+memory, models already present, so the tiers formed are the ones
+this box can honestly carry — and a survey crawl: devices,
+services, network position, cameras, a home-automation hub. The
+crawl writes what it found as registry cards and turns it into
+a suggestion list: which pipes and paths this pattern would
+build here, each with its reason and its one-step hookup. A
+thing that is absent gets no suggestion — absence is recorded,
+never papered over. The same pass builds a semantic index over
+the guidance corpus, so even the script floor can explain the
+system it is running. The crawl in code:
+[source/core/survey.py](source/core/survey.py); the greeter's
+map: [release/cli/TRANSLATOR.md](release/cli/TRANSLATOR.md).
 
-- **Joy Calculator + themes** — a short agree/disagree instrument
-  sets the relationship depth (L1–L5); the depth becomes the
-  standing theme on open. The **base floor** checks all 8 services
-  on wake and on a 15-minute dwell — alignment monitors only on
-  those beats, in every theme.
-- **Options** — patience, cadence scaling, senses, redundancy and
-  cloud posture, each choice with its cost on its face, persisted
-  through the memory service.
-- **Models** — per-slot stacks (chat / reason / summarizer):
-  Ollama discovery or any OpenAI-compatible endpoint; the first
-  reachable entry the standing policy allows serves, and says so.
-- **Learn** — the back story and the technical receipts, in three
-  reading layers; the same layers drive every explainer tooltip.
-- **Setup** — a plan-first bootstrap for a fresh Linux box:
-  read-only inspection, cost announced up front, a privilege
-  comfort gradient (no silent sudo), home-folder-minimum mode,
-  hardware-sized local models, SSH pairing, guided chat doors.
-- **Self-maintenance** — on the floor's beats the app censuses
-  its own declared surfaces, repairs the mechanical with backups
-  and receipts, and files the rest as proposals for the owner's
-  red pen. New services join by **label + route** only.
-- **Parent / daughter hybrid** — one install can run as a parent,
-  a sensing daughter (hash-chained briefs, no raw media), or both.
-- **The Eddy Toy** — a small un-harnessed pond. Poke it.
+## Privilege: baked in, holds visible
 
-Instructions live twice: `docs/INSTRUCTIONS_PLAIN.md` for humans,
-`docs/INSTRUCTIONS_AI.md` as an executable spec for agents. The
-design record is `docs/APP_EXPERIENCE_AND_HARNESS.md`; the
-geometry is `docs/GEOMETRIC_NESTING.md`. Tests:
-`python3 -m unittest discover -s tests -t .` (119 checks).
+The OS shapes install AI Core as a system principal — its own
+user, services, and state — not as an app asking for elevation
+later. The privilege map is two small files anyone can read:
+[release/common/aicore-layer/sudoers/aicore](release/common/aicore-layer/sudoers/aicore)
+and
+[release/common/aicore-layer/polkit/49-aicore.rules](release/common/aicore-layer/polkit/49-aicore.rules).
+The only grant in them is restarting AI Core's own dashboard
+and floor units. Two holds stay the owner's, by design and in
+the open: **general sudo is the owner's hand** — no rule grants
+it — and **publishing, the red pen, has no grant at all**.
 
----
+## Standard pipes and paths
 
-## The 8 MCP Micro-Services
+Every install gets the same five services from the shared
+layer: `aicore-greeter`, `aicore-census`, `aicore-floor`,
+`aicore-dashboard`, and `aicore-reality` (the reality compiler,
+on a five-minute timer). Paths are namespaced the same
+everywhere: programs in `/usr/libexec/aicore`, config in
+`/etc/aicore`, state in `/var/lib/aicore`, shared data in
+`/usr/share/aicore`. The script that lays them down:
+[release/common/aicore-layer/install-layer.sh](release/common/aicore-layer/install-layer.sh);
+the layer in plain language:
+[release/common/TRANSLATOR.md](release/common/TRANSLATOR.md).
 
-All run as systemd services, restarted automatically if they crash.
+## Reaching the machine: tailnet + keys
 
-| Icon | Service | Port | What It Does |
-|------|---------|------|-------------|
-| ⚡ | **Shell** | 9104 | Runs system commands with timeout safety |
-| 📁 | **Files** | 9101 | Read, write, and glob-search files |
-| 🌐 | **Web** | 9102 | Fetch URLs and extract readable text |
-| 👁 | **Vision** | 9103 | Grab RTSP frames from 9 cameras (Pi Wyze Bridge) |
-| 🔊 | **Sound** | 9105 | Wake word "Hey George", alarm detection, cooldown |
-| 🎤 | **Voice** | 9106 | TTS via edge-tts or espeak, alert tones |
-| 💻 | **Coding** | 9107 | Execute Python code with timeout |
-| 🧠 | **Memory** | 9108 | Persistent SQLite key-value store |
+Serving stays local by design; the sanctioned way off the box
+is a **tailnet**. The setup plan
+([source/core/setup.py](source/core/setup.py)) offers it as a
+step: install Tailscale, then `tailscale up` — the owner
+authenticates in their own browser; the app cannot and should
+not do that part. Key access is verified, never assumed: the
+box generates its own ed25519 key, and pairing an agent means
+the owner pastes the agent's public key, reads its **SHA256
+fingerprint** back, and only then writes it — the pairer
+installs that one key into `~/.ssh/authorized_keys`, restricted
+to tailnet source addresses. Trust is carried by the owner
+between boxes, never generated silently.
 
-The sidebar shows live green/red indicators for each service — green means responding, red means down.
+## Protection: the AI, the system, the owner
 
----
+Protection runs in three directions. **The system:** the
+privilege map above is the whole grant — AI Core can restart
+its own units and nothing else; every configuration change
+made through the dashboard passes a change desk that snapshots
+the file before the write, verifies it after, auto-reverts on
+failure, and writes every touch to an append-only ledger.
+**The owner:** the record is born on the owner's hardware and
+stays there; mirrors are read-only; remote access rides the
+owner-authenticated tailnet with fingerprint-verified keys;
+publishing stays behind the owner's red pen, which has no
+grant at all. **The AI itself:** its self-facts are re-derived
+from live system state on a five-minute cycle, so it cannot
+quietly drift into believing stale language about itself;
+every failure it notices becomes a delta on its own
+improvement list rather than a thing it hides; and when
+nothing on the box can answer truthfully, it says so — an
+honest "I can't" instead of an invention, with a web search
+behind a slow seat so a hard question degrades to a sourced
+answer, not a dead end.
 
-## Quick Start
+## Semi-independent, by hardware aptitude
 
-```bash
-git clone https://github.com/zedwiater/ai-core-workspace.git
-cd ai-core-workspace
-chmod +x install.sh
-sudo ./install.sh
-```
+AI Core is semi-independent: it runs on its own hardware, for
+its own household, without asking a cloud for permission — and
+what it can do alone is set by the census, honestly, per box.
 
-Or without installing (just need Ollama):
+- **Every box** gets the script floor (the predictable asks,
+  answered in milliseconds with no model at all), the semantic
+  index, and the web-search leg. Offline, the floor and the
+  local record still answer; the narrowing is stated, never
+  hidden.
+- **A small laptop-class box** (a few threads, integrated
+  graphics) earns one conversation seat on CPU: one model task
+  at a time, answers that take seconds to a minute, no vision
+  tier. The web leg stands behind the seat when the seat is
+  too slow.
+- **A desktop with a real GPU** carries a resident
+  conversation seat, a deeper seat on demand, and a vision
+  tier where the cameras and the card can carry it.
+- **A headless board** runs the floor and the CLI harness,
+  and seats a model only where its census earns one.
 
-```bash
-# Start MCP services manually
-for f in source/rings/*/mcp-*.py; do python3 "$f" &; done
+Above its tier, a box does not fake it: it reaches the web,
+defers to the canonical machine over the tailnet, or says
+"I can't" — in that order, and out loud.
 
-# Run the client
-python3 source/app/ai-client.py
-```
+## One system, several places
 
----
+Your machine is canonical. The same dashboard serves read-only
+mirrors and edge nodes (a spare laptop, a small cloud outpost)
+over a private tailnet, so the system is reachable from anywhere
+you are — while the record itself is born on your hardware and
+stays there. Privacy is structural: this repo ships the
+machinery; each install mints its own record locally, from its
+own user, on its own machine.
 
-## Tool Schemas (for the AI)
+## Reading this repo
 
-When the model emits tool tokens, the client catches them. Full 16-tool set:
+- **Plain first.** Every load-bearing document carries a plain
+  layer and a precise layer. The whole-release translator —
+  plain language plus the plain→code map — is
+  [release/TRANSLATOR.md](release/TRANSLATOR.md); each segment
+  carries its own TRANSLATOR.md beside its code.
+- **The release record** — what was built, the mirror receipts,
+  and the named gaps:
+  [release/RELEASE-20261203.md](release/RELEASE-20261203.md).
+- **The design underneath** — identity, the Joy Calculator, the
+  long trajectory:
+  [docs/BIRTH-CERTIFICATE-PASSPORT.md](docs/BIRTH-CERTIFICATE-PASSPORT.md)
+  and [docs/INSTRUCTIONS_PLAIN.md](docs/INSTRUCTIONS_PLAIN.md).
 
-```
-TOOL:shell:exec:{"cmd":"<command>"}
-TOOL:files:read:{"path":"<path>"}
-TOOL:files:write:{"path":"<path>","content":"<text>"}
-TOOL:files:search:{"pattern":"<glob>","dir":"<dir>"}
-TOOL:web:fetch:{"url":"<url>"}
-TOOL:web:extract:{"url":"<url>"}
-TOOL:vision:grab:{"camera":"<name>"}
-TOOL:vision:list:{}
-TOOL:memory:set:{"key":"<name>","value":"<data>"}
-TOOL:memory:get:{"key":"<name>"}
-TOOL:memory:list:{}
-TOOL:coding:execute:{"code":"<python>"}
-TOOL:coding:eval:{"expression":"<expr>"}
-TOOL:sound:listen:{"duration":2}
-TOOL:voice:speak:{"text":"<phrase>"}
-TOOL:voice:alert:{"tone":"attention|alarm"}
-```
+## Status — read this before the rest
 
----
-
-## Project Layout
-
-```
-├── install.sh                  # Smart installer (RAM/GPU detection, uninstall)
-├── README.md                   # This file
-├── docs/
-│   └── GEOMETRIC_NESTING.md    # Why the tree is shaped this way
-├── source/
-│   ├── app/
-│   │   └── ai-client.py        # GTK4/Libadwaita client (chat + Joy Calculator tab)
-│   ├── core/                   # The balanced center — shared by everything
-│   │   ├── protocol.py         # TOOL: tokens, wire format, socket caller
-│   │   ├── ring_service.py     # The register→serve→report-health lifecycle
-│   │   ├── loop.py             # The Intercept & Compute tool loop
-│   │   └── intake.py           # Joy Calculator engine (relationship depth)
-│   ├── rings/
-│   │   ├── state/              # Inner ring — holds state
-│   │   │   ├── mcp-memory.py   # SQLite key-value store (9108)
-│   │   │   └── mcp-coding.py   # Python code execution (9107)
-│   │   ├── actuation/          # Middle ring — acts on the machine
-│   │   │   ├── mcp-files.py    # Read/write/search files (9101)
-│   │   │   └── mcp-shell.py    # Shell execution (9104)
-│   │   └── atmosphere/         # Outer ring — world-facing
-│   │       ├── mcp-web.py      # Fetch + HTML extract (9102)
-│   │       ├── mcp-vision.py   # 9 RTSP cameras (9103)
-│   │       ├── mcp-sound.py    # Wake word + alarm detection (9105)
-│   │       └── mcp-voice.py    # TTS via edge-tts/espeak (9106)
-│   └── config.json             # Default configuration
-```
-
----
-
-## Uninstall
-
-```bash
-sudo ./install.sh uninstall
-```
-
-Removes MCP services, desktop entry, and /opt/ai-core. Preserves Ollama models and config.
-
----
-
-## Requirements
-
-- Python 3.10+
-- GTK4 + Libadwaita (for the GUI)
-- Ollama running on localhost:11434
-- (Optional) ffmpeg for camera frame grabbing
-- (Optional) whisper for sound keyword spotting
-
----
-
-Built with $20 of OpenRouter credits and too many late nights. Because local AI should actually do things, not just chat.
----
-
-## AI Core refinement — the conduit release (2026-11-17)
-
-**The one-line test (Zak, 2026-11-18):** this app should give any
-bare minimum and up hardware and user AI that is relevant to them
-and the environment. Every feature answers to that line.
-
-A day's measured work on top of v1, proven live on a three-node home
-system (PC + Pi 5 + low VM) before it was pushed. The promise: drop the
-core on any hardware and it crawls what it actually has, publishes an
-honest per-tier expectation table, and subdivides itself across the
-user's machines under one conduit — with receipts, not vibes.
-
-- **source/core/census.py** — effective-capacity crawl (quotas, not
-  spec sheets) -> parallel-task budget + expectation table.
-- **source/core/pipes.py** — pipe registry + recognizer; measured
-  lanes (LIVE / PREQUEUE / FALLBACK / PARALLEL / PARKED / ON-DEMAND /
-  SERVICE); script-tier offers from feed combinations.
-- **source/core/websearch.py** — free-tier web leg with an expectation
-  explainer on every run. Low tier is a tier, not a handicap.
-- **source/core/edge/** — the bifurcation kit: `edge_report.py` (a
-  node grades itself, emits one snap report), `conduit.py` (tab
-  model, advisories, placement, hardware limit), `node_social.py`
-  (hourly dwell-social digest), `disconnect.py` (bilateral
-  snapshot/adopt/release into the hub; tier log trails),
-  `hub_watch.py` (active crawl-diff; integration suggestions with
-  web-UI link cards and credential pointers — never secrets).
-- **docs/BENCH-20261117.md** — the low/mid proofs: divided workload,
-  contention behavior, ETA honesty (predicted 14.6s, measured 14.6s).
-- **docs/conduit-app/** — the conduit hub UI prototype (baked by
-  make_data.py): node tabs, system map, process directory, tier logs,
-  Simple/Advanced/Custom views, searchable help + glossary.
-
-First united system: 6 model seats across 3 nodes; vision and image
-generation named as single points; the saturated edge node advised by
-the conduit from its own report. Full narrative:
-docs/AI_CORE_REFINEMENT-20261117.md.
-
-**Addendum (2026-11-17, evening):** the conduit surface moved into
-the desktop client itself — `source/app/conduit_pages.py` renders
-the crawl as the client's landing (simple view first), with Joy
-Gradient, Nodes, Dwell, Roam Watch (with clickable service doors)
-and Help & Support tabs. The installer merges with owner-tuned
-systems instead of overwriting them (see
-docs/INSTALL-REFINEMENT.md), existing models are advised on via a
-first-launch popup — never pulled over — and the landing carries
-plain-language switches for the script behaviors. The
-docs/conduit-app prototype remains as the design study it was.
-
-## Install (one command)
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/zedwiater/ai-core-workspace/geometric-nesting/get.sh | bash
-```
-
-The installer is the base function, narrated: it measures the
-hardware aptitude, pairs it with a known model, installs and
-layers that model, merges with (never overwrites) a tuned system
-already in place, and deploys the app — which opens on the crawl,
-rendered as its landing page. Supported surface: Linux with
-systemd and GTK 4 / libadwaita, from a small laptop (where the
-pairing honestly steps down and the script floor leads) to a GPU
-workstation. The crawl contract (expectations + pairing, as JSON)
-is written for AI readers as much as human ones: any agent can
-read what a node promises before asking it for work.
-
-## When something breaks
-
-docs/REPAIRS.md is the repairs glossary: every failure this app
-has had in the field, its cause (proven, or suspected and labeled
-as such), the exact repair commands, and the prevention now built
-in — written to be executed verbatim by a human, a shell, or an
-AI. Start there before improvising.
+**Coming soon.** This release is not out yet — it goes up
+here as it hardens. The segments were built and verified in a
+fenced VM mirror of the author's own stack on 2026-12-03, and
+the Debian track has since closed its install chain: fresh
+preseeded installs pass unattended on **both** firmware doors
+(UEFI and BIOS), and the installed system boots with Secure
+Boot enforcing (test record, 2026-12-04). Not yet tested: the
+interactive (non-preseeded) install. The owner's first desktop
+launch happened on 2026-12-04 and ran clean; the surfaces were
+re-ruled the same day — web UI and Herdr harness lead, the
+AppImage retired. Named gaps, not hidden: the dashboard's
+control backend is not yet portable to a strange base, and the
+dashboard's bind default is still being moved to loopback.
+This README is posted ahead of the release it describes —
+the work goes up here as it hardens. The release itself
+lands after the soak window (through 2026-12-09) and the
+translator pass. Nothing here is dressed as shipped.
