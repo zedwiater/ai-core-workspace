@@ -1,0 +1,11 @@
+# AI Core browser mode (variant, 2026-12-06): when the loopback
+# dashboard answers, open it in Firefox ESR. Kiosk-LITE: a normal
+# browser window with full chrome (Zak can browse elsewhere) - NOT a
+# locked kiosk. The URL is loopback regardless of the dashboard bind.
+( i=0; while [ $i -lt 90 ]; do curl -s -o /dev/null http://127.0.0.1:8099/ && break; i=$((i+1)); sleep 1; done
+  PROF="$HOME/.mozilla/firefox/aicore"
+  mkdir -p "$PROF"
+  if [ ! -f "$PROF/user.js" ]; then
+    printf "%s\n"       "user_pref(\"browser.shell.checkDefaultBrowser\", false);"       "user_pref(\"browser.startup.homepage_override.mstone\", \"ignore\");"       "user_pref(\"browser.aboutwelcome.enabled\", false);"       "user_pref(\"browser.startup.homepage_welcome_url\", \"\");"       "user_pref(\"browser.sessionstore.resume_from_crash\", false);"       "user_pref(\"toolkit.telemetry.enabled\", false);"       "user_pref(\"datareporting.policy.dataSubmissionEnabled\", false);"       > "$PROF/user.js"
+  fi
+  exec firefox-esr -profile "$PROF" http://127.0.0.1:8099 ) &

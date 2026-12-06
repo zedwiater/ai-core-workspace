@@ -1,0 +1,7 @@
+# AI Core sudo policy — HELD-BUT-VISIBLE (spec SS1).
+# HOLD (owner's hand): sudo in general is NOT granted to the aicore system
+# user. This file exists so the hold is VISIBLE in the privilege map with its
+# explainer. Single narrow grant: restarting AI Core's OWN floor/dashboard
+# units (the self-patch path). Package changes, user changes, and every
+# other root act stay with the owner typing sudo themselves.
+aicore ALL=(root) NOPASSWD: /usr/bin/systemctl restart aicore-dashboard.service, /usr/bin/systemctl restart aicore-floor.service

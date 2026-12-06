@@ -1,0 +1,7 @@
+# AI Core — installer pool: BIOS bootloader (live-build .list.binary).
+# NOT installed in the live system; downloaded into the ISO pool so
+# debian-installer installs it on BIOS installs. Separate list from the
+# UEFI pool because live-build resolves each pool list as one apt set and
+# grub-pc CONFLICTS grub-efi-amd64 in Debian 13 — they can never be
+# resolved together, only selected per firmware at install time.
+grub-pc

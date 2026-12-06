@@ -1,0 +1,22 @@
+# VARIANT (browser-mode, 2026-12-06): in the headless tree this stack is
+# an OPTIONAL, inactive list (aicore-desktop.list.chroot.optional).
+# This variant ACTIVATES it, contents unchanged (xserver-xorg-core,
+# xinit, openbox, xterm), plus the additions below, each justified:
+#   xserver-xorg-input-libinput - keyboard/pointer under Xorg
+#     (xserver-xorg-core alone pulls no input driver).
+#   lightdm + lightdm-gtk-greeter - a graphical login to start the
+#     session (the optional list carries no display manager);
+#     autologin in includes.chroot/etc/lightdm/lightdm.conf.d/.
+#   firefox-esr - THE browser (Debian main shelf browser); browser
+#     mode autostarts it on the loopback dashboard
+#     (includes.chroot/etc/xdg/openbox/autostart).
+#   fonts-dejavu-core - a font the browser/desktop text can render in.
+xserver-xorg-core
+xserver-xorg-input-libinput
+xinit
+openbox
+xterm
+lightdm
+lightdm-gtk-greeter
+firefox-esr
+fonts-dejavu-core

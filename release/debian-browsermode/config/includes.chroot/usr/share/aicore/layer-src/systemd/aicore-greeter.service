@@ -1,0 +1,11 @@
+[Unit]
+Description=AI Core greeter / first-run (census -> tier formation -> expectation table)
+After=network.target aicore-census.service
+Wants=aicore-census.service
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/aicore/greeter.sh
+RemainAfterExit=yes
+User=root
+[Install]
+WantedBy=multi-user.target

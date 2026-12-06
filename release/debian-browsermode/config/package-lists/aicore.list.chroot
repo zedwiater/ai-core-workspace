@@ -1,0 +1,28 @@
+# AI Core — Debian 13 track EXACT manifest (addendum SS2.6: build UP from the registry).
+# Every package is justified by the registry function that calls it (spec SS2
+# four-part test). A package nothing calls is bloat by definition and is not here.
+# Count the non-comment lines for the manifest package count.
+systemd
+systemd-sysv
+linux-image-amd64
+live-boot
+live-config
+dbus
+polkitd
+sudo
+python3
+curl
+ca-certificates
+openssh-server
+openssh-client
+rsync
+sqlite3
+procps
+iproute2
+iputils-ping
+util-linux
+git
+jq
+locales
+kbd
+console-setup
