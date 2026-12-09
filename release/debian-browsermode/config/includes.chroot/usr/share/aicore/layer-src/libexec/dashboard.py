@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """aicore dashboard serve — stdlib-only. GET / HTML frame, GET /api/state JSON state read.
-Port: AICORE_DASHBOARD_PORT env or 8099."""
+Port: AICORE_DASHBOARD_PORT env or 8099. Bind: AICORE_DASHBOARD_BIND env or 127.0.0.1 (loopback default; set 0.0.0.0 only to serve beyond this machine on purpose)."""
 import json, os, socket, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 PORT = int(os.environ.get("AICORE_DASHBOARD_PORT", "8099"))
+BIND = os.environ.get("AICORE_DASHBOARD_BIND", "127.0.0.1")
 EXPECT = "/var/lib/aicore/expectations.md"
 def state():
     try:
@@ -27,4 +28,4 @@ class H(BaseHTTPRequestHandler):
         self.send_response(200); self.send_header("Content-Type","text/html; charset=utf-8")
         self.send_header("Content-Length",str(len(html))); self.end_headers(); self.wfile.write(html)
 if __name__=="__main__":
-    ThreadingHTTPServer(("0.0.0.0",PORT),H).serve_forever()
+    ThreadingHTTPServer((BIND,PORT),H).serve_forever()
