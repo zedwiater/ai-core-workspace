@@ -5,6 +5,8 @@ set -eu
 cd /usr/share/aicore/layer-src
 sh ./install-layer.sh
 systemctl enable aicore-census.service aicore-greeter.service \
-                 aicore-floor.service aicore-dashboard.service
+                 aicore-floor.service aicore-dashboard.service \
+                 aicore-firstboot.service aicore-seat.service \
+                 aicore-kernel-update-state.timer tailscaled.service
 /usr/libexec/aicore/payload-select.sh
 echo "BAKEIN_OK"

@@ -1,0 +1,39 @@
+#!/bin/sh
+# aicore-seat — the always-seat wrapper (browsermode3).
+# PLAIN: answers one question from the bundled small GGUF weights via
+# the bundled llama.cpp runtime, fully on this machine (loopback
+# class: no network). Usage: aicore-seat "question"
+# Prints the model's answer prefixed with SEAT_ANSWER: plus a
+# SEAT_MS: timing line. Honest failure: nonzero exit + SEAT_ERROR.
+# Uses llama-completion with the model's chat template applied by
+# hand (Qwen2.5 im_start format) — deterministic single completion,
+# no interactive banner.
+set -u
+SEAT_DIR=/usr/share/aicore/seat
+MODEL="$SEAT_DIR/model.gguf"
+BIN="$SEAT_DIR/llama-completion"
+export LD_LIBRARY_PATH="$SEAT_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+if [ ! -x "$BIN" ] || [ ! -f "$MODEL" ]; then
+  echo "SEAT_ERROR: seat runtime or model missing under $SEAT_DIR" >&2
+  exit 1
+fi
+Q="${1:-What is 2+2? Answer with just the number.}"
+THREADS=$(nproc 2>/dev/null || echo 2)
+[ "$THREADS" -gt 4 ] && THREADS=4
+START=$(date +%s%N)
+OUT=$("$BIN" -m "$MODEL" -t "$THREADS" -n 48 --temp 0.2 \
+  --no-display-prompt \
+  -p "<|im_start|>user
+$Q<|im_end|>
+<|im_start|>assistant
+" </dev/null 2>/dev/null)
+RC=$?
+END=$(date +%s%N)
+MS=$(( (END - START) / 1000000 ))
+if [ $RC -ne 0 ] || [ -z "$OUT" ]; then
+  echo "SEAT_ERROR: llama-completion rc=$RC empty-or-failed output" >&2
+  exit 1
+fi
+ANS=$(printf '%s' "$OUT" | sed -e 's/<|im_end|>.*//' -e 's/> EOF by user.*//' | tr '\n' ' ' | sed -e 's/^ *//' -e 's/ *$//')
+echo "SEAT_ANSWER: $ANS"
+echo "SEAT_MS: $MS"

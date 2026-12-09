@@ -1,0 +1,15 @@
+// AI Core (browsermode3): kernel + security auto-update, background.
+// Doctrine 5a: unattended-upgrades installed and configured for
+// security + kernel packages. ACORE's Updates view only DISPLAYS
+// the state export (/var/lib/aicore/kernel-update-state.json).
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Periodic::AutocleanInterval "7";
+Unattended-Upgrade::Origins-Pattern {
+        "origin=Debian,codename=${distro_codename},label=Debian-Security";
+        "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+        "origin=Debian,codename=${distro_codename},label=Debian";
+};
+Unattended-Upgrade::Package-Blacklist {
+};
+Unattended-Upgrade::Automatic-Reboot "false";

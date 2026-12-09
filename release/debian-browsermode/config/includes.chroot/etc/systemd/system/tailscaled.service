@@ -1,0 +1,13 @@
+[Unit]
+Description=Tailscale node agent (browsermode3 payload: official static binaries)
+After=network.target
+
+[Service]
+ExecStart=/usr/sbin/tailscaled --state=/var/lib/tailscale/tailscaled.state --socket=/run/tailscale/tailscaled.sock
+RuntimeDirectory=tailscale
+StateDirectory=tailscale
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

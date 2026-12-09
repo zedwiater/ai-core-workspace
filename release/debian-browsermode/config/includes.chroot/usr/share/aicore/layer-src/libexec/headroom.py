@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""headroom.py — install-time headroom grade -> conservative loopconfig.
+
+Browsermode3, install-time doctrine slice (Zak, 2026-12-09 ~02:59 ET):
+the installer/greeter measures system load headroom and configures
+each loop to what the machine can carry — timelapse instead of video
+when video isn't supportable; queued post-transcription when live
+record+transcribe isn't viable. Writes the CONSERVATIVE initial
+/var/lib/aicore/loopconfig.json (ACORE deep-config home; ACORE owns
+adjustability afterward — this script only writes the initial file,
+and only if none exists, so later edits are never clobbered).
+
+Probes: effective threads + RAM (same cgroup-aware method as
+census.py), load1, a brief CPU timing probe, and a small disk-write
+probe under the state dir. Stdlib only.
+"""
+import json, os, sys, time
+
+STATE = "/var/lib/aicore"
+OUT = os.path.join(STATE, "loopconfig.json")
+
+
+def cpu_threads():
+    logical = os.cpu_count() or 1
+    eff = float(logical)
+    try:
+        raw = open("/sys/fs/cgroup/cpu.max").read().split()
+        if raw[0] != "max":
+            eff = min(eff, int(raw[0]) / int(raw[1]))
+    except Exception:
+        pass
+    return logical, round(eff, 2)
+
+
+def ram_mb():
+    info = {}
+    try:
+        for line in open("/proc/meminfo"):
+            k, v = line.split(":", 1)
+            info[k.strip()] = int(v.split()[0]) // 1024
+    except Exception:
+        pass
+    total = info.get("MemTotal", 0)
+    try:
+        raw = open("/sys/fs/cgroup/memory.max").read().strip()
+        if raw != "max":
+            total = min(total, int(raw) // (1024 * 1024))
+    except Exception:
+        pass
+    return total
+
+
+def cpu_probe_ms():
+    t0 = time.perf_counter()
+    x = 0
+    for i in range(2_000_000):
+        x += i * i
+    return round((time.perf_counter() - t0) * 1000, 1)
+
+
+def disk_probe_mbps():
+    path = os.path.join(STATE, ".headroom-probe.bin")
+    data = b"\0" * (4 * 1024 * 1024)
+    try:
+        t0 = time.perf_counter()
+        with open(path, "wb") as f:
+            for _ in range(4):
+                f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        dt = time.perf_counter() - t0
+        return round(16.0 / max(dt, 0.01), 1)
+    except Exception:
+        return 0.0
+    finally:
+        try:
+            os.unlink(path)
+        except Exception:
+            pass
+
+
+def main():
+    if os.path.exists(OUT):
+        print(f"HEADROOM_SKIP loopconfig exists, not clobbered: {OUT}")
+        return 0
+    logical, eff = cpu_threads()
+    ram = ram_mb()
+    try:
+        load1 = round(os.getloadavg()[0], 2)
+    except Exception:
+        load1 = 0.0
+    probe_ms = cpu_probe_ms()
+    disk_mbps = disk_probe_mbps()
+    # Conservative grading: high needs real parallelism AND memory;
+    # anything at laptop-rig class (4 threads / 8 GiB) grades medium;
+    # below that, low. When in doubt, grade DOWN (conservative).
+    if eff >= 8 and ram >= 12288 and probe_ms <= 900:
+        grade = "high"
+    elif eff >= 4 and ram >= 6144:
+        grade = "medium"
+    else:
+        grade = "low"
+    video_ok = grade == "high"
+    live_tx_ok = grade == "high" and eff >= 8
+    cfg = {
+        "version": 1,
+        "generated": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "generator": "aicore greeter headroom grade (browsermode3); "
+                     "ACORE deep-config plan 2026-12-09 — initial values "
+                     "only, adjustable afterward from loopback webui/CLI",
+        "headroom": {
+            "grade": grade,
+            "logical_threads": logical,
+            "effective_threads": eff,
+            "ram_mb": ram,
+            "load1": load1,
+            "cpu_probe_ms": probe_ms,
+            "disk_write_mbps": disk_mbps,
+            "basis": "conservative: video only at high grade; live "
+                     "transcription only at high grade with >=8 "
+                     "effective threads; otherwise timelapse/queued",
+        },
+        "loops": {
+            "camera": {"mode": "video" if video_ok else "timelapse",
+                       "timelapse_interval_s": 60 if not video_ok else 10,
+                       "adoption": "PENDING-ADOPTION"},
+            "transcription": {"mode": "live" if live_tx_ok else "queued",
+                              "adoption": "PENDING-ADOPTION"},
+            "reality_refresh": {"cadence_s": 300, "adoption": "PENDING-ADOPTION"},
+            "dwell": {"cadence_s": 900 if grade != "high" else 300,
+                      "adoption": "PENDING-ADOPTION"},
+            "rollup": {"cadence_s": 3600, "adoption": "PENDING-ADOPTION"},
+            "dns_evidence": {"cadence_s": 600, "adoption": "PENDING-ADOPTION"},
+            "mirror_refresh": {"cadence_s": 3600, "adoption": "PENDING-ADOPTION"},
+        },
+        "save_rewrite": {
+            "semantic_index_rebuild_cadence_s": 86400,
+            "lifeos_reexport_cadence_s": 86400,
+            "backup_cadence_s": 86400,
+            "delta_fold_cadence_s": 3600,
+            "adoption": "PENDING-ADOPTION",
+        },
+        "tiers": {
+            "quick_timeout_s": 5,
+            "balanced_timeout_s": 30,
+            "deep_timeout_s": 120,
+            "floor_budget_ms": 1000,
+            "adoption": "PENDING-ADOPTION",
+        },
+    }
+    os.makedirs(STATE, exist_ok=True)
+    with open(OUT, "w") as f:
+        json.dump(cfg, f, indent=1)
+    print(f"HEADROOM_OK grade={grade} threads={eff} ram_mb={ram} "
+          f"camera={cfg['loops']['camera']['mode']} "
+          f"transcription={cfg['loops']['transcription']['mode']} -> {OUT}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

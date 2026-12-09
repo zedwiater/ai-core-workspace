@@ -1,0 +1,15 @@
+[Unit]
+Description=AI Core always-seat (bundled small GGUF via llama.cpp, loopback only :11435)
+After=network.target
+
+[Service]
+ExecStart=/usr/share/aicore/seat/llama-server -m /usr/share/aicore/seat/model.gguf --host 127.0.0.1 --port 11435 -t 4 -c 2048
+Environment=LD_LIBRARY_PATH=/usr/share/aicore/seat/lib
+Restart=on-failure
+RestartSec=3
+User=aicore
+Group=aicore
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

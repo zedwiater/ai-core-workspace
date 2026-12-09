@@ -15,10 +15,16 @@ install -m755 "$SRC/libexec/floor.py" /usr/libexec/aicore/floor.py
 install -m755 "$SRC/libexec/dashboard.py" /usr/libexec/aicore/dashboard.py
 install -m755 "$SRC/libexec/census.py" /usr/libexec/aicore/census.py
 install -m755 "$SRC/libexec/greeter.sh" /usr/libexec/aicore/greeter.sh
+install -m755 "$SRC/libexec/headroom.py" /usr/libexec/aicore/headroom.py
+install -m755 "$SRC/libexec/first-boot-test.py" /usr/libexec/aicore/first-boot-test.py
+install -m755 "$SRC/libexec/kernel-update-state.py" /usr/libexec/aicore/kernel-update-state.py
+install -m755 "$SRC/libexec/aicore-seat" /usr/local/bin/aicore-seat
 install -m755 "$SRC/libexec/payload-select.sh" /usr/libexec/aicore/payload-select.sh
-for u in aicore-greeter aicore-census aicore-floor aicore-dashboard; do
+for u in aicore-greeter aicore-census aicore-floor aicore-dashboard aicore-firstboot aicore-seat; do
   install -m644 "$SRC/systemd/$u.service" "/etc/systemd/system/$u.service"
 done
+install -m644 "$SRC/systemd/aicore-kernel-update-state.service" /etc/systemd/system/aicore-kernel-update-state.service
+install -m644 "$SRC/systemd/aicore-kernel-update-state.timer" /etc/systemd/system/aicore-kernel-update-state.timer
 install -m644 "$SRC/polkit/49-aicore.rules" /etc/polkit-1/rules.d/49-aicore.rules
 install -m440 "$SRC/sudoers/aicore" /etc/sudoers.d/aicore
 install -m644 "$SRC/etc-aicore/payload-mode.conf" /etc/aicore/payload-mode.conf

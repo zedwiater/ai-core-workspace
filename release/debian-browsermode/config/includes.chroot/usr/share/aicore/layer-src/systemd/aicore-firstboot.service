@@ -1,0 +1,14 @@
+[Unit]
+Description=AI Core first-boot firing test (install-time doctrine: loops fire and populate, checked)
+After=network.target aicore-greeter.service aicore-dashboard.service
+Wants=aicore-greeter.service aicore-dashboard.service
+ConditionPathExists=!/var/lib/aicore/setup-record.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/libexec/aicore/first-boot-test.py
+RemainAfterExit=yes
+User=root
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,22 @@
+# BROWSERMODE3 2026-12-09 — fixes from Zak's browsermode2 metal verdicts
+# (speakers not found by volume control; no camera options) + the
+# install-time doctrine's first slice. Each package maps to a named fix:
+#   alsa-ucm-conf - ALSA Use Case Manager profiles. Cause class of the
+#     speaker FAIL: the SOF firmware was in-image (browsermode2) and
+#     the SOF card probes, but without UCM profiles the card exposes
+#     no usable sink/profile, so WirePlumber/pavucontrol find no
+#     speaker device. UCM profiles are the missing layer between the
+#     SOF driver and a named sink.
+#   guvcview - THE camera surface (least-bloat pick): a single GTK
+#     V4L2 viewer, no GNOME stack. cheese was rejected: it pulls
+#     gnome-video-effects + the Cheese/GNOME library stack for the
+#     same one job (show the camera). uvcvideo itself is a kernel
+#     module shipped by linux-image-amd64 (verified in the squashfs
+#     at build time, not assumed).
+#   unattended-upgrades - kernel + security auto-update (doctrine 5a),
+#     configured by etc/apt/apt.conf.d/20aicore-unattended in
+#     includes.chroot; state exported for ACORE's Updates view by
+#     libexec/kernel-update-state.py on a daily timer.
+alsa-ucm-conf
+guvcview
+unattended-upgrades

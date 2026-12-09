@@ -16,3 +16,16 @@ moved them PC -> LAB guest as gzip+base64 chunks over the
 vm_helper agent channel (the guest cannot fetch arbitrary host
 ports: the PC's ufw drops them; the agent channel is the working
 door), each file sha256-verified in the guest after decode.
+
+## Browsermode3 payload (2026-12-09)
+
+Seat + tailscale staging happens IN the LAB guest before build.sh:
+the guest downloads model.gguf (HuggingFace) and tailscale_1.106.4
+_amd64.tgz directly (guest internet verified), sha256-checked
+against the values pinned in PAYLOAD.md (the PC downloaded the same
+files first and the hashes were cross-checked identical); llama.cpp
+is built in-guest from the pinned commit (PC binaries need
+GLIBC_2.43 > trixie 2.41) and its binaries+libs are placed under
+config/includes.chroot/usr/share/aicore/seat/. Tailscale binaries
+land in usr/bin + usr/sbin. Per-file hashes are recorded in the
+build record.
