@@ -1,0 +1,4 @@
+#!/bin/sh
+# The script floor, on PATH (rebuild 2026-12-08): the floor CLI
+# reachable from the in-session terminal, not only from tty1.
+exec python3 /usr/libexec/aicore/floor.py "$@"

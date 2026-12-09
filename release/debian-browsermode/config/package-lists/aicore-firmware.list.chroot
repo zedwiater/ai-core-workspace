@@ -1,0 +1,17 @@
+# REBUILD 2026-12-08 - firmware payload (non-free-firmware area).
+# Cause: Zak's metal live boot 2026-12-08 - five firmware -2 lines in
+# one boot log, one cause class: no non-free firmware in the image
+# (record: results/2026-12-08-live-boot-laptop-metal.md). Every package
+# maps to named blobs the laptop's hardware requests by name:
+#   firmware-iwlwifi      - iwlwifi-QuZ-a0-hr-b0-77.ucode (the laptop's
+#                           Intel WiFi card; NO WIFI without it)
+#   firmware-misc-nonfree - i915/kbl_dmc_ver1_04.bin (GPU DMC),
+#                           intel/ibt-19-0-4.sfi (Intel Bluetooth)
+#   firmware-sof-signed   - SOF audio firmware + topology
+#                           (sof-audio-pci-intel-cnl: sof-cnl.ri,
+#                           sof-hda-generic topology)
+#   wireless-regdb        - regulatory.db (CRDA regulatory database)
+firmware-iwlwifi
+firmware-misc-nonfree
+firmware-sof-signed
+wireless-regdb

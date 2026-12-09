@@ -1,3 +1,12 @@
+# AI Core live session services (rebuild 2026-12-08): panel + tray
+# (tint2, carrying the volume readout executor), the network
+# tray applet (nm-applet - WiFi join lives here), and the keybinding
+# daemon for the Chromebook top row (sxhkd: brightness/volume/mute
+# + Ctrl+Alt+T terminal). All backgrounded; none blocks the browser.
+tint2 -c /etc/xdg/tint2/aicore-tint2rc &
+nm-applet &
+sxhkd -c /etc/xdg/aicore/sxhkdrc &
+
 # AI Core browser mode (variant, 2026-12-06): when the loopback
 # dashboard answers, open it in Firefox ESR. Kiosk-LITE: a normal
 # browser window with full chrome (Zak can browse elsewhere) - NOT a

@@ -1,0 +1,12 @@
+// AI Core live session (rebuild 2026-12-08): joining WiFi from the
+// desktop tray must not dead-end on an admin prompt in a live
+// session. The live user is pre-granted NetworkManager control -
+// part of the install-time privilege map, same posture as
+// 49-aicore.rules. Installed systems keep this rule; the hold
+// model (Zak's sudo hand) is unaffected - NM control is not sudo.
+polkit.addRule(function(action, subject) {
+    if (action.id.indexOf("org.freedesktop.NetworkManager") == 0 &&
+        subject.user == "user" && subject.local && subject.active) {
+        return polkit.Result.YES;
+    }
+});

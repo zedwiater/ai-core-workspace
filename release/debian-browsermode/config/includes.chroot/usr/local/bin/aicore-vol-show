@@ -1,0 +1,8 @@
+#!/bin/sh
+# Panel volume readout (rebuild 2026-12-08): one line for the
+# tint2 executor - current sink volume, or MUT. wpctl is
+# WirePlumber's tool; if no sink exists yet it prints "Vol --".
+out=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null) || { echo "Vol --"; exit 0; }
+case "$out" in *MUTED*) echo "Vol MUT";; *)
+  pct=$(printf '%s' "$out" | awk '{printf "%d", $2*100}')
+  echo "Vol ${pct}%";; esac

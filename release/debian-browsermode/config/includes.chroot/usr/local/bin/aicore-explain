@@ -1,0 +1,7 @@
+#!/bin/sh
+# aicore explain, on PATH (rebuild 2026-12-08): the explainer reads
+# the shipped payload (registry + GLOSSARY under /usr/share/aicore)
+# directly - it never calls the web service, by design (spec S4).
+export AICORE_HARNESS_HOME=/usr/share/aicore
+export AICORE_REGISTRY_JSON=/usr/share/aicore/payload/registry.json
+exec python3 /usr/share/aicore/harness/explain.py "$@"

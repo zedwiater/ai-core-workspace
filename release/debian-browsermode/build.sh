@@ -2,6 +2,9 @@
 # Build the Debian 13 track live image. Run inside a Debian build host/guest:
 #   apt-get install -y live-build debootstrap
 #   sh ./build.sh            (detached in the LAB guest: setsid + log)
+# REBUILD 2026-12-08: archive areas gain non-free-firmware (firmware
+# payload only - every firmware package is in the justified firmware
+# list; no non-free software enters the manifest).
 # live-build config: Debian 13 (trixie), amd64, exact manifest in
 # config/package-lists, layer in config/includes.chroot.
 # debian-installer: live flavour (installs the live system, baked-in
@@ -14,7 +17,8 @@ lb config \
   --distribution trixie \
   --architecture amd64 \
   --binary-images iso-hybrid \
-  --archive-areas "main" \
+  --archive-areas "main non-free-firmware" \
+  --parent-archive-areas "main non-free-firmware" \
   --linux-flavours amd64 \
   --bootappend-live "boot=live components quiet" \
   --debian-installer live \

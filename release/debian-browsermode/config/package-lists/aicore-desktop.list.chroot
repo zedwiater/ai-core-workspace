@@ -20,3 +20,45 @@ lightdm
 lightdm-gtk-greeter
 firefox-esr
 fonts-dejavu-core
+
+# REBUILD 2026-12-08 - live-OS feel completion (Zak's metal boot:
+# no panel/tray, no brightness control, no in-session network UI,
+# no terminal in the graphical session). Each addition maps to a
+# registry function / a named gap from that boot:
+#   tint2 - THE panel: taskbar + system tray + built-in battery
+#     applet + launchers in one small package (no second panel,
+#     no separate battery applet needed).
+#   network-manager + network-manager-gnome (nm-applet) - join WiFi
+#     from the desktop tray; the shelf network UI. Coexistence: the
+#     aicore layer never configures networking (it only consumes
+#     it); live-config hands interface management to NM when NM is
+#     installed, and /etc/network/interfaces stays loopback-only,
+#     so NM manages ethernet + wifi. A polkit rule (includes.chroot
+#     etc/polkit-1/rules.d/50-aicore-network.rules) pre-grants the
+#     live user NM control - the install-time privilege map.
+#   pipewire + pipewire-pulse + pipewire-alsa + wireplumber - the
+#     Debian 13 shelf audio stack; SOF firmware (firmware list) has
+#     no userspace without it. alsa-utils - amixer/alsamixer, the
+#     mixer of record in-terminal. pavucontrol - the mixer window
+#     the panel volume readout opens on click (volumeicon, the
+#     first pick, is NOT in trixie - build receipt 2026-12-08;
+#     the panel readout itself is a tint2 executor over wpctl,
+#     usr/local/bin/aicore-vol-show).
+#   brightnessctl - backlight control that answers the Chromebook
+#     top-row keys (udev rule grants the video group; the live user
+#     is in it). sxhkd - the keybinding daemon that binds those
+#     keys (XF86MonBrightness*, XF86Audio*) plus Ctrl+Alt+T for a
+#     terminal - openbox alone cannot bind them without forking
+#     its stock rc.xml; sxhkd config is one plain file
+#     (etc/xdg/aicore/sxhkdrc).
+tint2
+network-manager
+network-manager-gnome
+pipewire
+pipewire-pulse
+pipewire-alsa
+wireplumber
+alsa-utils
+pavucontrol
+brightnessctl
+sxhkd

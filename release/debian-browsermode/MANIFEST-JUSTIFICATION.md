@@ -24,7 +24,28 @@
 | locales, kbd, console-setup | Console legibility at first boot (greeter is a console surface on the CLI segment) |
 | grub-pc, grub-efi-amd64, efibootmgr (installer pool, `aicore-installer-pc.list.binary + aicore-installer-efi.list.binary` — NOT in the chroot manifest) | Install path: bootloader selected by debian-installer per firmware — BIOS installs get grub-pc, UEFI installs get grub-efi-amd64 + efibootmgr, both downloaded by live-build into the ISO pool for offline install. The live system carries NEITHER bootloader: it boots from the ISO's own isolinux/GRUB, and a grub-pc riding the live system broke UEFI installs (grub-installer must purge it from the target; its purge asks a debconf question the non-interactive in-target context cannot answer — prerm exit 10, UEFI-TEST-20261204.md). Pool-only also resolves the Debian 13 grub-pc/grub-efi-amd64 conflict: they never co-reside |
 
-Not here, deliberately: no desktop stack in the active manifest (see
-`config/package-lists/aicore-desktop.list.chroot.optional`), no GPU/AI stack
+## Browser-mode variant additions (2026-12-06, completed 2026-12-08)
+
+| Package | Registry function |
+|---|---|
+| xserver-xorg-core, xinit, openbox, xterm | The graphical session itself (dashboard-as-desktop surface) + the in-session terminal |
+| xserver-xorg-input-libinput | Keyboard/pointer under Xorg (xserver-xorg-core pulls no input driver) |
+| lightdm, lightdm-gtk-greeter | Session start / live autologin |
+| firefox-esr | THE browser - the webui is the main interface; browser mode renders it locally |
+| fonts-dejavu-core | Legible desktop/browser text |
+| firmware-iwlwifi | Network pipe on Intel WiFi hardware: iwlwifi-QuZ-a0-hr-b0-77.ucode (the laptop's card; no blob = no WiFi, metal receipt 2026-12-08) |
+| firmware-misc-nonfree | i915/kbl_dmc_ver1_04.bin (display power states) + intel/ibt-19-0-4.sfi (Bluetooth radio) |
+| firmware-sof-signed | SOF audio firmware + topology (sof-audio-pci-intel-cnl) - sound hardware enablement |
+| wireless-regdb | regulatory.db - the WiFi regulatory database the kernel requests at radio init |
+| tint2 | Desktop session surface: panel, system tray, battery/power indicator, launchers - one package, four named session functions |
+| network-manager, network-manager-gnome | Network pipe's desktop face: join WiFi from the tray (nm-applet); NM manages interfaces the layer only consumes |
+| pipewire, pipewire-pulse, pipewire-alsa, wireplumber | Audio service stack (Debian 13 shelf): SOF firmware's userspace; Pulse/ALSA compatibility for applets |
+| alsa-utils | Mixer of record (amixer/alsamixer) for the audio pipe |
+| pavucontrol | The mixer window (audio pipe's desktop face); the panel volume readout is a tint2 executor over wpctl (volumeicon is not in trixie - build receipt 2026-12-08) |
+| brightnessctl | Backlight control - answers the Chromebook brightness keys (display state write) |
+| sxhkd | Keybinding daemon: binds XF86 brightness/volume/mute keys + Ctrl+Alt+T terminal without forking openbox's stock rc.xml |
+
+Not here, deliberately: no desktop stack in the HEADLESS tree's active
+manifest (the browser-mode variant carries its own desktop list), no GPU/AI stack
 (that is AI Core payload, addendum SS2.5 — bundled or net-puller, never apt's
 choice), no editors/toolchains no registry function calls.
