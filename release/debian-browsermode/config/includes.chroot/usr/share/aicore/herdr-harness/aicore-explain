@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# aicore-explain — the explainer door (spec S4): same block the Herdr
+# config panes show, in any terminal, web service up or down.
+exec python3 "${AICORE_HARNESS_HOME:-$HOME/aicore-harness}/harness/explain.py" "$@"

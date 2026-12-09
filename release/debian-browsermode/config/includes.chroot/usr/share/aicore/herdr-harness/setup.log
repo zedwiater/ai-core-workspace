@@ -1,0 +1,97 @@
+== 1. Herdr binary (the PC's own /usr/bin/herdr is the pin) ==
+/usr/bin/herdr matches the pinned sha256 - using it as-is.
+herdr 0.9.5
+== 2. Herdr house config (already this PC's own - verify only) ==
+c3b8489fc0237aedb5b739dc53e88b0d70dbfa0e5696bd1555819be3da415284  /home/dezritawre/.config/herdr/config.toml
+left untouched - it is the source the other machines copy.
+== 3. Doors on PATH ==
+== 4. CLI segment install (user prefix, no systemd) ==
+AI Core CLI installer — prefix /home/dezritawre/aicore-cli (source /home/dezritawre/ai-core-cli-wt)
+systemd skipped (--no-systemd, non-root, or no systemd dir)
+installed files:
+/home/dezritawre/aicore-cli/cli/cli_index.py
+/home/dezritawre/aicore-cli/cli/dashboard_headless.py
+/home/dezritawre/aicore-cli/cli/floor_runner.py
+/home/dezritawre/aicore-cli/cli/greeter.py
+/home/dezritawre/aicore-cli/core/census.py
+/home/dezritawre/aicore-cli/core/pipes.py
+/home/dezritawre/aicore-cli/core/survey.py
+/home/dezritawre/aicore-cli/core/websearch.py
+/home/dezritawre/aicore-cli/corpus/01-architecture-tiers.md
+/home/dezritawre/aicore-cli/corpus/02-router-and-pipes.md
+/home/dezritawre/aicore-cli/corpus/03-change-safety.md
+/home/dezritawre/aicore-cli/corpus/04-seats-and-models.md
+/home/dezritawre/aicore-cli/corpus/05-failure-lessons.md
+/home/dezritawre/aicore-cli/corpus/06-sops.md
+/home/dezritawre/aicore-cli/corpus/07-house-pipes.md
+/home/dezritawre/aicore-cli/corpus/INDEX.md
+/home/dezritawre/aicore-cli/corpus/README.md
+AI Core CLI install complete.
+== 5. Greeter — census + survey + index on this PC ==
+AI Core CLI greeter — host dezritawre-oma
+Tier formed: resident (GPU seat, pinned)
+# Expectation table — dezritawre-oma (2026-12-08T20:17:10-0500)
+
+CPU: 32 logical / 32.0 effective threads (nominal (cgroup v2 present, no quota visible from inside)); load 8.48
+RAM: 48062 MB effective (nominal); GPUs: [{'vendor': 'AMD', 'vram_gb': 2, 'name': 'AMD GPU (2 GB)'}, {'vendor': 'AMD', 'vram_gb': 7, 'name': 'AMD GPU (7 GB)'}]; disk free 32 GB
+
+**Parallel-task budget:** 4 model tasks at once (conversation seat 1 + 3 task seats); script tasks are not seat-bound.
+Basis: 32.0 effective threads - 1.0 OS reserve - 16.0 conversation seat = 15.0 threads for task seats at 4 threads/seat (estimate)
+
+| Tier | Status | Expectation |
+|---|---|---|
+| conversation | resident (GPU seat, pinned) | conversational (answers feel immediate). Your conversation model is resident — no load wait. |
+| deep | on-demand (announced seat) | deliberate (announced wait, streamed progress). Taking the deep seat now (~46s to load). I'll stream progress while it thinks. |
+| vision | on-demand (announced seat) | conversational (a breath before the answer). The sight organ is taking its seat for a short, capped review (~6s to load). Your conversation is not interrupted. |
+| image generation | on-demand (slow lane, heartbeat) | Minutes per picture on CPU; progress is streamed, there is no silent wait. |
+| audio (listen/speak) | service | Whisper-class listening where present; speech via system tools. Media plumbing (ffmpeg) alone is not a listening service, and the table says so. |
+| knowledge (web) | available (free-tier search script) | Answers at network speed (~1-2s fetches, measured on the low VM); snippets are leads, opening a page is verification. A small local model plus web reach is a capability, not a handicap. |
+| script floor | always available | Deterministic scripts and voice commands carry the load at zero model cost. The floor never goes to zero. |
+
+All tok/s and load figures are estimates, calibrated on the reference install (Zak's home stack) and labeled as such. The conduit announces a seat before it takes it; a silent hang is a bug, never a state.
+
+== 6. Web dashboard bind: loopback only (this deploy copy) ==
+20:from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+83:    ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()
+== 7. Web dashboard start (127.0.0.1:8100) ==
+{
+ "service": "ai-core-cli-dashboard",
+ "host": "dezritawre-oma",
+ "tier_formed": "resident (GPU seat, pinned)",
+ "index_chunks": 50,
+ "index_kind": "lexical-tfidf",
+ "tiers": [
+  {
+   "tier": "conversation",
+   "status": "resident (GPU seat, pinned)"
+  },
+  {
+   "tier": "deep",
+   "status": "on-demand (announced seat)"
+  },
+  {
+   "tier": "vision",
+   "status": "on-demand (announced seat)"
+  },
+  {
+   "tier": "image generation",
+   "status": "on-demand (slow lane, heartbeat)"
+  },
+  {
+   "tier": "audio (listen/speak)",
+   "status": "service"
+  },
+  {
+   "tier": "knowledge (web)",
+   "status": "available (free-tier search script)"
+  },
+  {
+   "tier": "script floor",
+   "status": "always available"
+  }
+ ]
+}
+== 8. Herdr window ==
+AI Core window built in Herdr session 'aicore' (workspace w1).
+Attach with:  herdr --session aicore
+== setup done ==
