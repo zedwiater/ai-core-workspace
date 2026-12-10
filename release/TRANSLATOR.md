@@ -1,57 +1,153 @@
-# TRANSLATOR — Whole release 2026-12-03, in plain language
+# TRANSLATOR — AI Core, whole branch, in plain language
+
+_Refreshed 2026-12-10 for the Phase 7 push (branch
+`cpp-base-20261122`). This file is the translator layer for the whole
+repo: a PLAIN rendering a human can read cold, then a PRECISE index
+mapping each plain claim to the code or record that carries it. An
+outside human or AI can start from either layer and reach the same
+understanding. Terms are used exactly as defined in the stack
+glossary (Receipt, Tier, Floor DNA, Pipe / door, Red pen, Translator
+pass, AI Core as OS base)._
 
 ## Plain layer
 
-AI Core — the system that turns a plain Linux computer into a helpful
-household machine that measures itself honestly, answers the everyday
-questions with fast scripts, and only promises AI conversation where
-the hardware can actually carry it — now ships in four shapes, and all
-four were test-driven in a locked-down virtual machine before landing:
+AI Core turns a plain Linux computer into a household machine that
+measures itself honestly, answers the everyday questions with fast
+scripts, seats a local AI model only where the hardware can carry
+one, and says "I can't" instead of inventing when nothing can answer.
+Since the 2026-12-03 release note, the system grew from four tested
+shapes into a full operating system on two bases, and every claim
+below is tied to a receipt — a test record, a boot log, a hash — not
+to intention.
 
-1. **No screen at all** (the CLI shape): for a spare box in a closet.
-   It greets the machine, writes down what it can and cannot do,
-   answers the predictable questions in a few dozen milliseconds, says
-   "I can't" honestly instead of inventing, and shows a tiny status
-   web page.
-2. **The calm family base** (the Debian shape): the same system on
-   Debian, the stable Linux the Raspberry Pi also belongs to, as a
-   bootable install image with exactly 24 software packages — nothing
-   rides along that no job uses — and the owner's locks visible in the
-   design: the sudo key stays in the owner's hand.
-3. **The home base** (the Arch shape): the same system on the polished
-   Arch setup Zak's own PC runs, legally borrowed under its MIT
-   license with credit kept, with the parts none of AI Core's 104
-   registered jobs ever use flagged for removal — 1,041 of 1,284
-   packages on Zak's PC — as evidence for his red pen, not as an
-   automatic deletion.
-4. **The one file** (the AppImage): download one file, make it
-   runnable, run it — the desktop app plus dashboard, now also
-   carrying the "new house" walkthrough and the carry-along handbook
-   of how the system works, so a future user and their own AI helper
-   can rebuild the useful parts even with no frontier AI to ask.
+**The shapes, as they now stand:**
 
-Three honest gaps are named, not hidden: the dashboard's control
-buttons still reach into a house module holding a private token, so
-that one piece stays home for now; the Debian install image was built
-and inspected but has not yet been booted end-to-end; and the fancy
-desktop shell was not exercised in the headless test machine. All the
-speed and capability numbers are proposals until Zak marks them. And
-this release stays on the local machine: **no push** until the Phase 7
-gate closes — the soak running to 2026-12-09, Zak's own look at the
-live dashboard, and the first real desktop launch.
+1. **No screen at all (the CLI distro).** For a spare box in a
+   closet. It greets the machine, censuses what the hardware can and
+   cannot do, answers the predictable questions in a few dozen
+   milliseconds from scripts alone, fails soft and honest outside
+   that map, and serves a tiny status page. Unchanged since Dec 3
+   and still passing.
 
-## Index — plain claim → segment translator / code
+2. **The calm family base (Debian 13, headless).** The same system
+   as a bootable live/install image. The install chain is now proven
+   end to end — this was the Dec 3 note's biggest open item. A
+   fully unattended, pre-seeded install completes on both BIOS and
+   UEFI machines, and the installed system boots under Secure Boot
+   through Debian's signed shim. The fix that closed it is small and
+   instructive: the two GRUB bootloader flavours fight if they share
+   one package pool, so the installer pool is split in two and the
+   live image itself carries neither.
 
-| Plain claim | Where it is proven / written down |
+3. **The live desktop (Debian browsermode, four generations).** The
+   same Debian image grown into something you can sit down at: a
+   browser showing the dashboard as the desktop. Generation two
+   added the hardware firmware the first laptop boot proved missing
+   (Wi-Fi, graphics, Bluetooth, sound firmware), a real panel and
+   tray, brightness and volume on the laptop's own keys, and the
+   Herdr window (see below) riding inside the image. Generation
+   three added the sound card's profile layer so volume finds real
+   speakers, a camera app, an always-seated small AI model (a
+   half-billion-parameter one — the laptop floor still gets a seat,
+   sized to what the hardware carries), Tailscale set up by default
+   at the greeter, kernel updates that apply themselves in the
+   background, and a first-boot test that fires the system's loops
+   and records whether they actually populated. Generation four put
+   the real dashboard interface in the image, root-caused a sound
+   failure to a kernel flag the builds had been shipping (removed),
+   and made the crawl size a model against the hardware *before*
+   indexing anything. Zak has booted these on his real laptop; the
+   camera passes on metal, and the speaker path on that laptop's
+   exact sound hardware is the one verdict still owed by metal, not
+   by the test rig.
+
+4. **The home base (Arch, full package).** The primary base is now
+   a complete installable OS, not just a layer: an Arch install
+   image that installs to a blank disk and boots into a working AI
+   Core system — dashboard as the first screen, the AI seat active,
+   the SSH door working — verified twice end to end in the test
+   rig. It carries the same layer logic as Debian (census, floor,
+   greeter, headroom grading, first-boot test, kernel-update state,
+   auto-update timers) in its own tree, plus the desktop (greetd,
+   Hyprland, a Quickshell shell) and its own installer. A metal
+   boot is still owed; the rig is the receipt so far, and the
+   record says so.
+
+5. **The window you work in (Herdr harness).** Herdr is the pane
+   host that encases the command-line surfaces: a ten-tab window —
+   Overview, Crawl, Agent Work, Pipes & Loops, Tiers & Seats,
+   Metrics, Telemetry, VMs, Deltas, Gate — reading the system's own
+   live state. It ships inside the Debian image and is seeded into
+   the user's home at first boot by the greeter. It is a window,
+   not the privilege source: the privileges are baked in at install
+   (see the layer, below), and the owner's holds — his sudo hand,
+   his red pen — are locks inside that map, held but visible.
+
+6. **The layer (shared by every shape).** One code lineage does
+   the work everywhere: a census that grades the machine into
+   tiers, a greeter that does intake, a script floor that answers
+   the predictable asks, a reality record refreshed from live state
+   so the system's self-facts cannot go stale, and a dashboard
+   whose network bind now defaults to this machine only (loopback)
+   unless the owner deliberately opens it. Every daily function is
+   installed by a four-part test — backend pipe, state read,
+   receipt, dashboard surface — or it is not called installed.
+
+7. **The engine room (`source/`).** The original AI Core core:
+   the router and loop, the floor, census, models and seats, the
+   pipes, the dwell and learning loops, and the guidance corpus —
+   the stripped, carry-along handbook that lets a future user and
+   their own AI rebuild the useful parts with no frontier AI to
+   ask. The C++ conduit experiment (`cpp-conduit/`) keeps its own
+   translator beside its code.
+
+**Honest gaps, named the same way as in Dec 3:**
+
+- The Arch full package is rig-verified, not yet metal-booted.
+- The Debian speaker fix is rig-verified; that laptop's exact
+  sound path is a metal-only verdict.
+- The interactive (non-pre-seeded) Debian install has not been
+  hand-walked; the proven path is the unattended one.
+- A capable autonomous local AI (the "Scenario 1" seat) is still
+  in development. What ships is the honest floor: scripts, records,
+  web search, and small seated models with a patience gradient —
+  quick answers in seconds, thoughtful ones slower with progress
+  shown. No aptitude parity with a frontier model is claimed.
+- The Docker Sandboxes agent-separation line (each agent in its
+  own microVM, credentials proxied, never raw) is proven on the
+  house systems and documented in the house SOP; it is operational
+  machinery, not part of this repo's tree.
+- There are no ARM (Raspberry Pi) artifacts in this release; every
+  image is x86_64.
+- The spec's numeric thresholds (latencies, tier cut-offs) remain
+  PROPOSED until Zak's red pen settles them.
+
+**The gate:** this push is Phase 7's last condition. The seven-day
+soak completed 2026-12-09 and was closed by Zak's ruling on
+2026-12-10 ("Close counts") — the one dashboard-caused fault inside
+the window (a crash on a malformed Ask payload, fixed the same
+hour) stands on the record and does not restart the clock, by his
+call. The gate itself lives as data in the dashboard
+(`gate.json`, edited through its own change desk), so the gate's
+state is itself a receipt, not a claim in a chat log.
+
+## Precise layer — plain claim → code / record
+
+| Plain claim | Where it lives / where it is proven |
 |---|---|
-| "No screen at all: greeter, honest floor, tiny status page" | `release/cli/TRANSLATOR.md`; code `release/cli/` (greeter.py, floor_runner.py, cli_index.py, dashboard_headless.py, install-cli.sh, 2 units) |
-| "Floor answers in a few dozen milliseconds; index over the handbook" | CLI segment receipts: 18–29 ms; 50 chunks over the 9-file corpus (see `release/RELEASE-20261203.md` §verdicts) |
-| "Calm family base: Debian, 24 packages, owner's locks visible" | `release/debian/TRANSLATOR.md` (covers `release/debian/` + `release/common/`); manifest `release/debian/config/package-lists/aicore.list.chroot`; layer `release/common/aicore-layer/` |
-| "Debian image built; not yet booted" | ISO 412,090,368 B, sha256 ef4dc41946dd37f0f0785ca112ec5aed4f852b7ecdf26a4aa7a9c2d6b6399985; boot smoke NOT run — open item in `release/RELEASE-20261203.md` |
-| "Home base: Arch/Omarchy donor, 7 ideas stolen legally" | `release/arch/TRANSLATOR.md`; `release/arch/STEAL-LIST.md` |
-| "1,041 of 1,284 packages flagged, nothing removed" | `release/arch/strip-classification.csv` (1,284 rows); method + limits in the Arch segment release note |
-| "The one file: app + handbook inside, 296 tests pass" | AppImage segment translator (VM paperwork, release-20261203/appimage/TRANSLATOR.md); artifact `AICore-x86_64.AppImage`, 39,056,576 B, sha256 a01cf8d07d13d320bdbc81ddd2213e42a431c84ee82269d7261104b2af45cf35 — artifact only, no repo changes |
-| "Control buttons stay home (house token module)" | serve.py → control.py → george_lights; open item 1 in `release/RELEASE-20261203.md` |
-| "Fancy desktop shell not exercised in the test machine" | Quickshell leg — open item 3 in `release/RELEASE-20261203.md` |
-| "Numbers are proposals" | Spec §3 thresholds flagged PROPOSED in every segment translator and in `release/RELEASE-20261203.md` |
-| "No push until the gate closes" | Phase 7 gate note in `release/RELEASE-20261203.md` (soak to 2026-12-09 + Zak's look + first launch) |
+| "CLI distro: greeter, honest floor, tiny status page" | `release/cli/` (`greeter.py`, `floor_runner.py`, `cli_index.py`, `dashboard_headless.py`, `install-cli.sh`, 2 systemd units); segment translator `release/cli/TRANSLATOR.md` |
+| "The shared layer: census, floor, greeter, reality record, dashboard" | `release/common/aicore-layer/libexec/` (`census.py`, `floor.py`, `greeter.sh`, `reality.py`, `dashboard.py`); privilege map `release/common/aicore-layer/polkit/49-aicore.rules` + `sudoers/aicore`; units `release/common/aicore-layer/systemd/` |
+| "Dashboard binds loopback by default" | `release/common/aicore-layer/libexec/dashboard.py` — `AICORE_DASHBOARD_BIND`, default `127.0.0.1` (commit `0dd1e3c`); same patch carried in both Debian trees' layer copies |
+| "Debian headless: split installer pool closed the UEFI install" | `release/debian/config/package-lists/aicore-installer-pc.list.binary` + `aicore-installer-efi.list.binary` (commit `3016ea2`); build `release/debian/build.sh`; records in the AIOS release paperwork (`release-20261203/debian/`, workspace) |
+| "Browsermode gen 2: firmware payload + live-OS feel + Herdr/registry/GLOSSARY in-image" | `release/debian-browsermode/config/package-lists/aicore-firmware.list.chroot`; desktop list `aicore-desktop.list.chroot`; payload under `release/debian-browsermode/config/includes.chroot/usr/share/aicore/` (commit `b7f2400`) |
+| "Gen 3: speakers (UCM), camera, headroom grading, first-boot test, kernel auto-update, Tailscale default, always-seat" | Package lists `aicore-browsermode3.list.chroot`; layer libexec `headroom.py`, `first-boot-test.py`, `kernel-update-state.py` (in `release/arch-full/layer-src/libexec/` and the browsermode layer copies); seat unit `aicore-seat.service` (commit `f4723bb`) |
+| "Gen 4: real dashboard UI in-image, audio kernel-flag root cause removed, sizing before indexing, first-screen gate" | Package list `aicore-browsermode4.list.chroot`; browsermode tree at commit `8903ce3` |
+| "Herdr harness: ten tabs on the system's own state, seeded at first boot" | `release/debian-browsermode/config/includes.chroot/usr/share/aicore/herdr-harness/` (harness modules + `aicore-herdr` launcher, commit `9c12a39`); Arch payload registry `release/arch-full/payload/base-registry.json` |
+| "Arch full package: install image, installer, desktop, layer" | `release/arch-full/` — `build.sh`, `profile/`, `install/aicore-install.py`, `desktop/` (greetd/Hyprland/Quickshell), `layer-src/` (commits `3c85b98`, `387315c`) |
+| "Arch track (Dec 3): donor analysis + strip classification, nothing auto-removed" | `release/arch/STEAL-LIST.md`, `release/arch/strip-classification.csv`, guard `release/common/protected-payload.txt` + `strip-classify.py` |
+| "Engine room: router, floor, census, seats, guidance corpus" | `source/core/` (`loop.py`, `floor.py`, `census.py`, `models.py`, `pipes.py`, `quick_actions.py`, …); corpus `source/guidance-corpus/` (also carried in both OS trees) |
+| "C++ conduit experiment" | `cpp-conduit/` with its own `cpp-conduit/TRANSLATOR.md` |
+| "Every failure becomes a delta; self-facts re-derived from live state" | `release/common/aicore-layer/libexec/reality.py` + `aicore-reality.timer`; doctrine in `source/guidance-corpus/05-failure-lessons.md` |
+| "The Phase 7 gate is data, edited through the change desk" | House dashboard `gate.json` + `changes.py` (george-lab, not this repo); generated view `GATE.md`; push condition closed 2026-12-10 with this push's commit recorded there |
+| "Sandbox line is operational, not in this tree" | House SOP `docker-sandboxes-SOP.md` (george-lab); only trace in-repo: `selfmaint/proposals/gloss-config-sandbox-unread.md` |
+| "Numbers are proposals" | Spec §3 thresholds flagged PROPOSED in the segment translators and the release records |
