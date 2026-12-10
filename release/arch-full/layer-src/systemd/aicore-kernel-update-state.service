@@ -3,6 +3,7 @@ Description=AI Core kernel auto-update state export (ACORE Updates view reads it
 After=network.target
 
 [Service]
+UMask=0002
 Type=oneshot
 ExecStart=/usr/bin/python3 /usr/libexec/aicore/kernel-update-state.py
 User=root

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install AI Core to disk
+Comment=Install this AI Core OS onto a disk. The installer names the disk and asks before anything is wiped.
+Exec=foot -e sh -c 'echo "AI Core installer — it WIPES the disk you name. Close this window to cancel."; sudo aicore-install'
+Icon=system-software-install
+Terminal=false
+Categories=System;

@@ -18,10 +18,22 @@ install -m755 "$SRC/libexec/greeter.sh" /usr/libexec/aicore/greeter.sh
 install -m755 "$SRC/libexec/headroom.py" /usr/libexec/aicore/headroom.py
 install -m755 "$SRC/libexec/first-boot-test.py" /usr/libexec/aicore/first-boot-test.py
 install -m755 "$SRC/libexec/kernel-update-state.py" /usr/libexec/aicore/kernel-update-state.py
+install -m755 "$SRC/libexec/collect-image.py" /usr/libexec/aicore/collect-image.py
+install -m755 "$SRC/libexec/local-control.py" /usr/libexec/aicore/local-control.py
+install -m755 "$SRC/libexec/audio-diag.py" /usr/libexec/aicore/audio-diag.py
+install -m755 "$SRC/libexec/index.py" /usr/libexec/aicore/index.py
+install -m755 "$SRC/libexec/aicore-adjust" /usr/local/bin/aicore-adjust
+# the real dashboard UI (dashboard.py serves it from here)
+rm -rf /usr/share/aicore/dashboard-ui
+cp -r "$SRC/dashboard-ui" /usr/share/aicore/dashboard-ui
+# desktop entries: Herdr + Install discoverability on the desktop
+install -d /usr/share/applications
+install -m644 "$SRC/applications/aicore-herdr.desktop" /usr/share/applications/aicore-herdr.desktop
+install -m644 "$SRC/applications/aicore-install.desktop" /usr/share/applications/aicore-install.desktop
 install -m755 "$SRC/libexec/autoupdate.sh" /usr/libexec/aicore/autoupdate.sh
 install -m755 "$SRC/libexec/aicore-seat" /usr/local/bin/aicore-seat
 install -m755 "$SRC/libexec/payload-select.sh" /usr/libexec/aicore/payload-select.sh
-for u in aicore-greeter aicore-census aicore-floor aicore-dashboard aicore-firstboot aicore-seat aicore-kernel-update-state aicore-autoupdate; do
+for u in aicore-greeter aicore-census aicore-floor aicore-dashboard aicore-firstboot aicore-seat aicore-kernel-update-state aicore-autoupdate aicore-control; do
   install -m644 "$SRC/systemd/$u.service" "/etc/systemd/system/$u.service"
 done
 for t in aicore-kernel-update-state aicore-autoupdate; do

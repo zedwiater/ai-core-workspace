@@ -67,3 +67,7 @@ dosfstools
 gptfdisk
 openssh
 sudo
+
+# --- terminal clipboard tooling (the bm5 clipboard item, Wayland
+# form: foot's Ctrl+Shift+C/V plus wl-copy/wl-paste for scripts)
+wl-clipboard

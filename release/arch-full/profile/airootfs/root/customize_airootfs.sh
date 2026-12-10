@@ -38,7 +38,7 @@ install -m755 /usr/share/aicore/install/aicore-install /usr/local/bin/aicore-ins
 systemctl enable NetworkManager sshd greetd tailscaled bluetooth \
   avahi-daemon podman.socket \
   aicore-census aicore-greeter aicore-floor aicore-dashboard \
-  aicore-firstboot aicore-seat \
+  aicore-firstboot aicore-seat aicore-control \
   aicore-autoupdate.timer aicore-kernel-update-state.timer
 
 # greetd owns tty1 (releng's root autologin getty would fight it)

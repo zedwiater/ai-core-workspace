@@ -41,6 +41,9 @@ hl.window_rule({
 })
 
 hl.bind(mod .. " + T", hl.dsp.exec_cmd("foot"))
+-- Herdr door: SUPER+H opens the AI Core Herdr window in a terminal
+-- (aicore-herdr is on PATH; the same door exists as a desktop entry)
+hl.bind(mod .. " + H", hl.dsp.exec_cmd("foot -e aicore-herdr"))
 hl.bind("CTRL + ALT + T", hl.dsp.exec_cmd("foot"))
 hl.bind(mod .. " + Q", hl.dsp.window.close())
 hl.bind(mod .. " + F", hl.dsp.window.fullscreen())

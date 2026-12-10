@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""aicore-adjust — adjust this machine's loop + tier sizing (A4).
+
+PLAIN: the greeter sized this machine's loops conservatively from
+the headroom grade. This is the adjustment door Zak asked for
+inside the OS: it edits /var/lib/aicore/loopconfig.json — camera
+mode (timelapse/video), transcription mode (queued/live), the
+loop cadences, the tier timeouts — and it does it the house way:
+snapshot first (loopconfig.json.bak-<ts>), validate, write, and
+ledger the change to /var/lib/aicore/changes.jsonl (the dashboard's
+Changes tab reads it). Interactive menu with no arguments;
+scriptable: aicore-adjust set <dotted.key> <value> | get | list.
+Stdlib only.
+"""
+import json, os, shutil, sys, time
+
+STATE = "/var/lib/aicore"
+CFG = os.path.join(STATE, "loopconfig.json")
+LEDGER = os.path.join(STATE, "changes.jsonl")
+
+EDITABLE = {
+    "loops.camera.mode": ("timelapse", "video"),
+    "loops.camera.timelapse_interval_s": "int",
+    "loops.transcription.mode": ("queued", "live"),
+    "loops.reality_refresh.cadence_s": "int",
+    "loops.dwell.cadence_s": "int",
+    "loops.rollup.cadence_s": "int",
+    "tiers.quick_timeout_s": "int",
+    "tiers.balanced_timeout_s": "int",
+    "tiers.deep_timeout_s": "int",
+    "tiers.floor_budget_ms": "int",
+}
+
+
+def load():
+    with open(CFG) as f:
+        return json.load(f)
+
+
+def dig(cfg, key, value=None, write=False):
+    cur = cfg
+    parts = key.split(".")
+    for p in parts[:-1]:
+        cur = cur.setdefault(p, {})
+    if write:
+        cur[parts[-1]] = value
+    return cur.get(parts[-1])
+
+
+def save(cfg, key, old, new):
+    bak = f"{CFG}.bak-{time.strftime('%Y%m%d%H%M%S')}"
+    shutil.copy2(CFG, bak)
+    with open(CFG, "w") as f:
+        json.dump(cfg, f, indent=1)
+    # Keep the state group-writable (browsermode5, item 3): the
+    # next writer may be the dashboard or a root unit, and the
+    # desktop user's seat in the aicore group is the mechanism.
+    for p in (CFG, bak):
+        try:
+            os.chmod(p, 0o664)
+        except Exception:
+            pass
+    rec = {"id": "c" + time.strftime("%Y%m%d%H%M%S"),
+           "action": "aicore-adjust", "target": CFG,
+           "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+           "summary": f"{key}: {old!r} -> {new!r}",
+           "status": "applied", "reverted": False,
+           "before_ref": {"bak": bak}, "after_ref": {},
+           "can_revert": False,
+           "helper_note": "snapshot at " + bak}
+    with open(LEDGER, "a") as f:
+        f.write(json.dumps(rec) + "\n")
+    try:
+        os.chmod(LEDGER, 0o664)
+    except Exception:
+        pass
+    print(f"ADJUST_OK {key}: {old!r} -> {new!r} "
+          f"(snapshot {bak}, ledgered {rec['id']})")
+
+
+def set_key(key, raw):
+    if key not in EDITABLE:
+        print(f"not adjustable here: {key}\n"
+              f"adjustable keys: {', '.join(sorted(EDITABLE))}")
+        return 2
+    rule = EDITABLE[key]
+    if rule == "int":
+        try:
+            value = int(raw)
+        except ValueError:
+            print(f"{key} needs an integer, got {raw!r}")
+            return 2
+        if value <= 0:
+            print(f"{key} must be positive")
+            return 2
+    else:
+        if raw not in rule:
+            print(f"{key} must be one of {rule}, got {raw!r}")
+            return 2
+        value = raw
+    cfg = load()
+    old = dig(cfg, key)
+    dig(cfg, key, value, write=True)
+    # an adopted value is no longer pending-adoption
+    grp = key.rsplit(".", 1)[0]
+    node = cfg
+    for p in grp.split("."):
+        node = node.get(p, {})
+    if isinstance(node, dict) and "adoption" in node:
+        node["adoption"] = "ADOPTED (aicore-adjust)"
+    save(cfg, key, old, value)
+    return 0
+
+
+def main():
+    args = sys.argv[1:]
+    if not os.path.exists(CFG):
+        print("loopconfig.json does not exist yet — the greeter "
+              "writes it at first boot (headroom grade).")
+        return 1
+    if not args or args[0] == "list":
+        cfg = load()
+        print("Adjustable loop + tier sizing "
+              "(snapshot + ledger on every change):")
+        for key in sorted(EDITABLE):
+            print(f"  {key} = {dig(cfg, key)!r}")
+        if args:
+            return 0
+        print("\nType a key to change it, or q to quit.")
+        while True:
+            try:
+                key = input("key> ").strip()
+            except EOFError:
+                return 0
+            if key in ("q", "quit", ""):
+                return 0
+            if key not in EDITABLE:
+                print("not adjustable — see the list above")
+                continue
+            val = input(f"new value for {key} "
+                        f"(now {dig(load(), key)!r})> ").strip()
+            set_key(key, val)
+    if args[0] == "get" and len(args) == 2:
+        print(dig(load(), args[1]))
+        return 0
+    if args[0] == "set" and len(args) == 3:
+        return set_key(args[1], args[2])
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except PermissionError:
+        # Never a bare traceback (browsermode5, item 3): the
+        # state dir is group-aicore group-writable and the
+        # desktop user is seated in that group at first boot —
+        # a permission failure here means this session predates
+        # the seat (log out and back in once) or the state was
+        # written by something outside the layer.
+        print("aicore-adjust: permission denied writing "
+              "/var/lib/aicore.\n"
+              "Your account is seated in the 'aicore' group at "
+              "first boot — if this session started before that "
+              "seat landed, log out and back in once and retry. "
+              "If it still fails, check: ls -l /var/lib/aicore "
+              "(the directory should be root:aicore, mode 2775).")
+        raise SystemExit(3)

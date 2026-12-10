@@ -22,6 +22,12 @@ cp /etc/aicore/expectations-template.md "$STATE/expectations.md"
 # --- headroom grade -> conservative initial loopconfig (doctrine 4a)
 python3 /usr/libexec/aicore/headroom.py || echo "headroom: FAILED (loopconfig absent; ACORE surface shows it absent)"
 
+# --- crawl index, built only AFTER sizing (crawl order: census ->
+# headroom/seat sizing -> index), then the collector's first run
+# (dashboard + Herdr panes share its status.json/tabs.json).
+python3 /usr/libexec/aicore/index.py || echo "index: FAILED (search lanes will say so)"
+python3 /usr/libexec/aicore/collect-image.py || echo "collect: FAILED (dashboard collects on its own schedule anyway)"
+
 # --- Herdr harness seeding (doctrine: greeter seeds ~/aicore-harness)
 HARNESS_SRC=/usr/share/aicore/herdr-harness
 if [ -d "$HARNESS_SRC" ]; then
@@ -74,6 +80,30 @@ fi
 python3 /usr/libexec/aicore/kernel-update-state.py || echo "kernel-update-state: export failed (Updates view will show it absent)"
 
 { echo "- package auto-update: aicore-autoupdate.timer (pacman -Syu, background, no auto-reboot); state export at $STATE/kernel-update-state.json"; } >> "$STATE/expectations.md"
+
+
+# --- group permissions (browsermode5 shape, ported): the state
+# dir is root:aicore 2775 (setgid) from install-layer; the writer
+# units run UMask=0002 so their files land group-writable. This
+# pass seats every human user in the aicore group (idempotent)
+# and normalizes the files the adjustment tools write, so
+# aicore-adjust works AS THE DESKTOP USER and the dashboard (the
+# aicore user) can always write its delta stream.
+for HOME_DIR in /home/*; do
+  [ -d "$HOME_DIR" ] || continue
+  U=$(basename "$HOME_DIR")
+  id -nG "$U" 2>/dev/null | tr ' ' '\n' | grep -qx aicore ||
+    usermod -aG aicore "$U" 2>/dev/null || true
+done
+mkdir -p "$STATE/deltas" "$STATE/captures"
+chgrp aicore "$STATE/deltas" "$STATE/captures" 2>/dev/null || true
+chmod 2775 "$STATE/deltas" "$STATE/captures" 2>/dev/null || true
+for f in loopconfig.json changes.jsonl planner.json; do
+  if [ -f "$STATE/$f" ]; then
+    chgrp aicore "$STATE/$f" 2>/dev/null || true
+    chmod 0664 "$STATE/$f" 2>/dev/null || true
+  fi
+done
 
 cat "$STATE/expectations.md"
 echo "GREETER_OK tier=$TIER"

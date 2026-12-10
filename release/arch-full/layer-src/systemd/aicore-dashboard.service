@@ -2,6 +2,7 @@
 Description=AI Core dashboard serve (dashboard-as-desktop prototype surface, :8099)
 After=network.target aicore-greeter.service
 [Service]
+UMask=0002
 ExecStart=/usr/bin/python3 /usr/libexec/aicore/dashboard.py
 Restart=on-failure
 RestartSec=2

@@ -95,6 +95,83 @@ scrub_glossary() {
 }
 scrub_glossary "$STAGE/GLOSSARY.md" "$AI/usr/share/aicore/payload/GLOSSARY.md"
 scrub_glossary "$STAGE/GLOSSARY.md" "$AI/usr/share/aicore/herdr-harness/payload/GLOSSARY.md"
+
+# PROFILE SCRUB (Zak, 2026-12-10: "the builds should be scrubbed
+# of my setup profile and just hook into what it finds during
+# install"): the staged harness is the reference install's own
+# tooling — its code carries that install's narrative (canonical
+# house brain), its pane titles ("AI Core - PC") and its probe
+# paths (~/george-lab/...). None of that ships. The scrub below
+# re-points the harness at THIS node's own state (the collector's
+# /var/lib/aicore/dashboard files, the local gate-state) and
+# rewrites the narrative to base-agnostic defaults; the extended
+# guard after it fails the build if the class survives anywhere
+# in the shipped tree, harness code included.
+H="$AI/usr/share/aicore/herdr-harness"
+python3 - "$H" <<'SCRUBEOF'
+import pathlib, sys
+H = pathlib.Path(sys.argv[1])
+def sub(path, pairs):
+    p = H / path
+    if not p.exists():
+        return
+    t = p.read_text()
+    for a, b in pairs:
+        t = t.replace(a, b)
+    p.write_text(t)
+sub("harness/common.py", [
+    ('DASH = os.path.join(HOME, "george-lab", "dashboard")',
+     'DASH = os.environ.get("AICORE_DASH_DIR", "/var/lib/aicore/dashboard")'),
+    ('os.path.join(DASH, "gate.json")', '"/var/lib/aicore/gate-state.json"'),
+    ('PC ~/george-lab/dashboard/registry.json', "this node's /var/lib/aicore/dashboard/registry.json"),
+    ('PC ~/george-lab/dashboard/gate.json', "this node's /var/lib/aicore/gate-state.json"),
+    ('they are this machine\'s own live files, because this is the canonical\nbox: the dashboard\'s registry.json and gate.json under ~/george-lab,',
+     "they are this machine's own live files: the collector's registry.json\nunder /var/lib/aicore/dashboard and the local gate-state file,"),
+    ('shared paths + loaders for the AI Core harness, PC build',
+     'shared paths + loaders for the AI Core harness'),
+])
+sub("harness/overview.py", [
+    ('This PC is the CANONICAL machine - the house brain. The',
+     'This node is a standalone AI Core machine. The'),
+    ('    seats, the Phase 7 gate, the registry and the full',
+     '    seat, the registry and the full'),
+    ('this PC (~/george-lab/dashboard/gate.json) was', 'this node (/var/lib/aicore/gate-state.json) was'),
+    ('~/george-lab/dashboard/gate.json on this PC (the', '/var/lib/aicore/gate-state.json on this node (the'),
+    ('this house runs live on this same machine, behind', 'this node runs live on this same machine, behind'),
+])
+sub("harness/tab_gate.py", [
+    ('tab_gate.py — the Gate tab, PC view (spec S9.7)', 'tab_gate.py — the Gate tab (spec S9.7)'),
+    ('~/george-lab/dashboard/gate.json directly, at render time, and', '/var/lib/aicore/gate-state.json directly, at render time, and'),
+    ('the Phase 7 gate\'s single source of truth is gate.json', "the Phase 7 gate's single source of truth is the gate-state file"),
+    ('"~/george-lab/dashboard/gate.json on this machine; it "', '"/var/lib/aicore/gate-state.json on this machine; it "'),
+    ('No gate state readable on this PC.', 'No gate state readable on this node.'),
+    ("'PC gate.json'", "'this node's gate-state.json'"),
+])
+sub("harness/tab_vms.py", [
+    ('tab_vms.py — the VMs tab, PC view (spec S9.2)', 'tab_vms.py — the VMs tab (spec S9.2)'),
+    ("this PC's guest registry as vm_helper reports it", "this node's guest registry as vm_helper reports it"),
+    ('VM_HELPER = os.path.join(common.HOME, "george-lab", "loops", "vm_helper.py")',
+     'VM_HELPER = os.environ.get("AICORE_VM_HELPER", "/usr/share/aicore/no-vm-helper-on-this-node")'),
+    ('(the house tool that owns the registry)', '(the lab tool that owns the registry; not shipped on a standalone node — the tab says so when it is absent)'),
+])
+sub("harness/tab_crawl.py", [
+    ('how much of the house the', 'how much of the node the'),
+])
+sub("aicore-herdr", [('--label "AI Core - PC"', '--label "AI Core"')])
+sub("README.md", [
+    ('"AI Core - PC")', '"AI Core")'),
+    ('~/george-lab/dashboard/registry.json', '/var/lib/aicore/dashboard/registry.json'),
+    ('~/george-lab/dashboard/gate.json', '/var/lib/aicore/gate-state.json'),
+])
+# STAMP.json describes the reference install registry fetch; the
+# shipped payload registry is the base registry (swapped in by
+# build.sh), so the stamp would be a false record — remove it.
+(H / "payload/STAMP.json").unlink(missing_ok=True)
+print("HARNESS_SCRUB_OK")
+SCRUBEOF
+# the bin/ copy of the herdr launcher carries the same pane label
+sed -i 's/--label "AI Core - PC"/--label "AI Core"/' "$AI/usr/share/aicore/bin/aicore-herdr" || true
+
 # HARD GUARD: no private identifiers in the shipped payload data or
 # the layer. If this trips, the build stops — it does not ship.
 # Scope note (stated in the build record): the Herdr harness CODE is
@@ -114,6 +191,19 @@ if grep -rI -e 'george-lab' -e 'george_lights' \
      "$AI/usr/share/aicore/payload" "$AI/usr/share/aicore/layer-src" \
      "$AI/usr/share/aicore/desktop" "$AI/usr/share/aicore/install" 2>/dev/null; then
   echo "BUILD_FAIL house reference found in shipped data/layer (above)"
+  exit 1
+fi
+# EXTENDED GUARD (profile-scrub class, 2026-12-10): the reference
+# install's profile must not survive ANYWHERE in the shipped tree
+# — harness code and panes included, not just data surfaces:
+# house paths, the reference install's pane titles and narrative,
+# and the family identifiers above. The installed system hooks
+# into what its own install found (census / setup record /
+# collector state), never a baked profile.
+if grep -rI -e 'george-lab' -e 'AI Core - PC' -e 'CANONICAL machine' \
+     -e 'house brain' -e 'george_lights' \
+     "$AI/usr/share/aicore" 2>/dev/null; then
+  echo "BUILD_FAIL profile residue found in shipped tree (above)"
   exit 1
 fi
 echo "PRIVACY_GUARD_OK"

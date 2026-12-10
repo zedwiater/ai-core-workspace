@@ -130,6 +130,30 @@ def main():
             herdr_dst = TARGET / "usr/bin/herdr"
             shutil.copy2(herdr_src, herdr_dst)
             herdr_dst.chmod(0o755)
+        # --- the staged SSH key survives the install: the live
+        # image's staged authorized_keys (build-time key, staged
+        # under /usr/share/aicore/stage and copied into the target
+        # with the share tree above) becomes the installed aicore
+        # user's key — no hand-seeding after install. sshd is in
+        # the base enable_service list above, so the door is live
+        # on first boot.
+        ssh_key_carried = False
+        if (AICORE_SHARE / "stage" / "authorized_keys").exists():
+            inst.arch_chroot(
+                "sh -c '"
+                "install -d -m700 -o aicore -g aicore "
+                "/home/aicore/.ssh && "
+                "install -m600 -o aicore -g aicore "
+                "/usr/share/aicore/stage/authorized_keys "
+                "/home/aicore/.ssh/authorized_keys"
+                "'")
+            ssh_key_carried = True
+            print("SSH_KEY_CARRIED staged authorized_keys -> "
+                  "installed aicore ~/.ssh/authorized_keys (700/600)")
+        else:
+            print("SSH_KEY_ABSENT no staged authorized_keys on the "
+                  "live image; the installed system keeps the "
+                  "installer's password auth only")
         inst.arch_chroot("sh /usr/share/aicore/layer-src/install-layer.sh")
         # desktop: greetd + the owner's skel configs
         inst.arch_chroot(
@@ -149,20 +173,25 @@ def main():
             "/home/aicore/.config/quickshell/shell.qml && "
             "chown -R aicore:aicore /home/aicore/.config"
             "'")
-        # wrappers onto PATH (floor / explain / herdr session)
+        # wrappers onto PATH (floor / explain / herdr session /
+        # the installer itself, so Install stays discoverable)
         inst.arch_chroot(
             "sh -c '"
             "for w in aicore-floor aicore-explain aicore-herdr; do "
             "install -m755 /usr/share/aicore/bin/$w /usr/local/bin/$w; "
-            "done"
+            "done; "
+            "install -m755 /usr/share/aicore/install/aicore-install "
+            "/usr/local/bin/aicore-install"
             "'")
         inst.enable_service([
             "aicore-census", "aicore-greeter", "aicore-floor",
             "aicore-dashboard", "aicore-firstboot", "aicore-seat",
+            "aicore-control",
             "aicore-autoupdate.timer",
             "aicore-kernel-update-state.timer"])
 
     receipt = {"device": str(dev), "hostname": args.hostname,
+               "ssh_key_carried": ssh_key_carried,
                "packages": len(pkgs), "bootloader": "grub",
                "encryption": "none (image-time decision, see header)",
                "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z")}

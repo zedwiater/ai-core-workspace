@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=AI Core — Herdr
+Comment=Open the AI Core Herdr window: pipes, tiers, metrics, telemetry, agent work
+Exec=foot -e aicore-herdr
+Icon=utilities-terminal
+Terminal=false
+Categories=System;
