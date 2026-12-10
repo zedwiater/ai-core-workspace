@@ -1,0 +1,12 @@
+[Unit]
+Description=AI Core capability census (read-only measurement, spec SS3 input)
+After=network.target
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/libexec/aicore/census.py --out /var/lib/aicore/census
+User=aicore
+Group=aicore
+StateDirectory=aicore
+NoNewPrivileges=yes
+[Install]
+WantedBy=multi-user.target

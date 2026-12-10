@@ -1,0 +1,8 @@
+[Unit]
+Description=AI Core package auto-update (pacman -Syu, background; configured at greeter/installer)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/aicore/autoupdate.sh

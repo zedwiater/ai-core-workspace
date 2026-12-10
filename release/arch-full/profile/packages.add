@@ -1,0 +1,69 @@
+# AI Core full-package additions over the archiso releng base list.
+# One package per line; build.sh merges (dedup) into packages.x86_64.
+# Sources: release/arch/manifest.pacman.txt (Dec-3 layer manifest)
+# translated + the full-package target list (2026-12-09). Every line
+# earns its place: a registry card, a target-list item, or the
+# desktop/install machinery calls it.
+
+# --- runtime floor (manifest)
+python
+python-pip
+sqlite
+git
+rsync
+podman
+
+# --- desktop-as-dashboard (Omarchy donor pattern)
+hyprland
+quickshell
+xdg-desktop-portal-hyprland
+uwsm
+greetd
+foot
+firefox
+ttf-dejavu
+noto-fonts
+mesa
+xdg-user-dirs
+polkit
+
+# --- network / WiFi / tray (the "OS givens" the first Debian try missed)
+networkmanager
+network-manager-applet
+bluez
+bluez-utils
+blueman
+avahi
+tailscale
+iptables
+nftables
+
+# --- firmware + media plumbing (firmware is part of "OS", Dec-8 lesson)
+linux-firmware
+sof-firmware
+alsa-ucm-conf
+alsa-utils
+pipewire
+pipewire-pulse
+pipewire-alsa
+wireplumber
+pavucontrol
+portaudio
+ffmpeg
+guvcview
+brightnessctl
+
+# --- census / state reads (manifest)
+lm_sensors
+smartmontools
+curl
+jq
+
+# --- install chain (archinstall drives aicore-install)
+archinstall
+grub
+efibootmgr
+dosfstools
+gptfdisk
+openssh
+sudo

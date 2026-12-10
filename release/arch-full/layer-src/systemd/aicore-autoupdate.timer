@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily AI Core package auto-update (kernel + packages, background)
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=1800
+
+[Install]
+WantedBy=timers.target

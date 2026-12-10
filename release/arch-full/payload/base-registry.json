@@ -1,0 +1,150 @@
+{
+ "generated": "2026-12-09T22:20:00+0000",
+ "source": "AI Core base registry (arch-full build): the layer's own modules only \u2014 no house registry is shipped on a base-agnostic build",
+ "cards": [
+  {
+   "name": "census.py",
+   "path": "/usr/libexec/aicore/census.py",
+   "group": "AI Core layer \u2014 crawl",
+   "kind": "code",
+   "function": "Install/boot-time capability census: measures effective CPU/RAM/GPU, inventories runtimes and models, derives the parallel-task budget and writes the expectation table (expectations.json/.md) every other surface reads. Read-only; installs nothing.",
+   "door": "",
+   "fix": "Edit /usr/share/aicore/layer-src/libexec/census.py in the source tree and rebuild, or edit the installed copy and restart aicore-census.",
+   "bytes": 16080,
+   "explainer": "the crawl: measures the machine before anything is promised",
+   "sop": null
+  },
+  {
+   "name": "greeter.sh",
+   "path": "/usr/libexec/aicore/greeter.sh",
+   "group": "AI Core layer \u2014 crawl",
+   "kind": "code",
+   "function": "The greeter: census -> tier formation -> expectation table, headroom grade -> conservative loopconfig, Herdr harness seeding into the owner's home, network-tier default record (tailscale default, air-gapped the labeled opt-out), first kernel-update state export.",
+   "door": "",
+   "fix": "",
+   "bytes": 4282,
+   "explainer": "the install greeting: census, tiers, and first configuration in one pass",
+   "sop": null
+  },
+  {
+   "name": "headroom.py",
+   "path": "/usr/libexec/aicore/headroom.py",
+   "group": "AI Core layer \u2014 crawl",
+   "kind": "code",
+   "function": "Headroom grade: probes effective threads, RAM, load, CPU and disk speed, grades the machine conservatively and writes the initial /var/lib/aicore/loopconfig.json (video only at high grade, live transcription only at high grade with >=8 threads; otherwise timelapse/queued). Never clobbers an existing loopconfig.",
+   "door": "",
+   "fix": "",
+   "bytes": 5613,
+   "explainer": "grades loops to what the machine can actually carry",
+   "sop": null
+  },
+  {
+   "name": "first-boot-test.py",
+   "path": "/usr/libexec/aicore/first-boot-test.py",
+   "group": "AI Core layer \u2014 proof",
+   "kind": "code",
+   "function": "Install-time firing test: floor round-trip, node round-trip (loopback dashboard), delta write+readback, seat smoke \u2014 each timed, pass/fail with reasons into /var/lib/aicore/setup-record.json. The user starts on a proven OS, not a hoped-for one.",
+   "door": "",
+   "fix": "",
+   "bytes": 5841,
+   "explainer": "fires every loop once at first boot and keeps the receipts",
+   "sop": null
+  },
+  {
+   "name": "floor.py",
+   "path": "/usr/libexec/aicore/floor.py",
+   "group": "AI Core layer \u2014 floor",
+   "kind": "code",
+   "function": "The script floor: deterministic asks (time, date, hostname, disk, uptime) answered locally with no model, plus honest soft-fail outside the map. The floor never goes to zero.",
+   "door": "",
+   "fix": "",
+   "bytes": 2129,
+   "explainer": "deterministic answers at zero model cost",
+   "sop": null
+  },
+  {
+   "name": "dashboard.py",
+   "path": "/usr/libexec/aicore/dashboard.py",
+   "group": "AI Core layer \u2014 surfaces",
+   "kind": "code",
+   "function": "The loopback dashboard (stdlib-only): GET / frame, /api/state state read, /api/control control-backend state. Bind defaults to 127.0.0.1 (AICORE_DASHBOARD_BIND overrides deliberately). Control backend is NOT installed on this base \u2014 /api/control answers the structured not-installed state; no house module is imported or referenced.",
+   "door": "",
+   "fix": "",
+   "bytes": 3618,
+   "explainer": "the webui: state reads on loopback, control honestly absent on a no-house base",
+   "sop": null
+  },
+  {
+   "name": "kernel-update-state.py",
+   "path": "/usr/libexec/aicore/kernel-update-state.py",
+   "group": "AI Core layer \u2014 updates",
+   "kind": "code",
+   "function": "Kernel auto-update state export: the only writer of /var/lib/aicore/kernel-update-state.json {enabled, last_check, last_applied, pending_kernel, errors}. The Updates view displays it; it never drives updates.",
+   "door": "",
+   "fix": "",
+   "bytes": 3641,
+   "explainer": "the updates state read: enabled? last applied? kernel pending?",
+   "sop": null
+  },
+  {
+   "name": "autoupdate.sh",
+   "path": "/usr/libexec/aicore/autoupdate.sh",
+   "group": "AI Core layer \u2014 updates",
+   "kind": "code",
+   "function": "The Arch auto-update door (aicore-autoupdate.timer, daily): full pacman -Syu in the background, no auto-reboot; a pending kernel is reported through the state export. Configured at the greeter/installer.",
+   "door": "",
+   "fix": "",
+   "bytes": 984,
+   "explainer": "background package+kernel updates, reported, never forced-rebooted",
+   "sop": null
+  },
+  {
+   "name": "aicore-seat",
+   "path": "/usr/local/bin/aicore-seat",
+   "group": "AI Core layer \u2014 seat",
+   "kind": "code",
+   "function": "The always-seat: answers one question from the bundled small GGUF weights (Qwen2.5-0.5B-Instruct Q4_K_M) via the bundled llama.cpp runtime, fully on-machine. aicore-seat.service also serves it on 127.0.0.1:11435 only. Sized to the CPU floor \u2014 every install seats at least this model.",
+   "door": "",
+   "fix": "",
+   "bytes": 0,
+   "explainer": "a small model is always seated, loopback only",
+   "sop": null
+  },
+  {
+   "name": "aicore-install.py",
+   "path": "/usr/share/aicore/install/aicore-install.py",
+   "group": "AI Core layer \u2014 install",
+   "kind": "code",
+   "function": "The unattended installer: drives archinstall's API to partition, pacstrap the full package set, create the owner user, install GRUB, then copies the layer+payloads in and runs install-layer.sh in the chroot. Wipes only the named disk, only with --yes.",
+   "door": "",
+   "fix": "",
+   "bytes": 0,
+   "explainer": "ISO -> installed OS, scripted end to end",
+   "sop": null
+  },
+  {
+   "name": "herdr",
+   "path": "/usr/bin/herdr",
+   "group": "AI Core layer \u2014 surfaces",
+   "kind": "code",
+   "function": "Herdr (pinned build, Apache-2.0): the pane host of the modded AI Core CLI window (the S9 harness seeded by the greeter into ~/aicore-harness). Strip-protected payload: never classifiable as bloat (protected-payload.txt).",
+   "door": "",
+   "fix": "",
+   "bytes": 0,
+   "explainer": "the CLI window's host process",
+   "sop": null
+  },
+  {
+   "name": "shell.qml",
+   "path": "/usr/share/aicore/desktop/quickshell/shell.qml",
+   "group": "AI Core layer \u2014 desktop",
+   "kind": "code",
+   "function": "The Quickshell bar: AI Core mark, status-notifier tray (network/bluetooth applets dock here), battery, clock \u2014 one long-running shell process around the dashboard window (Omarchy donor pattern).",
+   "door": "",
+   "fix": "",
+   "bytes": 0,
+   "explainer": "the desktop shell: bar + tray around the dashboard",
+   "sop": null
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+# greetd — AI Core autologin (kiosk shape: the OS greets the owner
+# itself; there is no login ceremony on a personal machine).
+# Both sessions point at the desktop so the machine boots INTO the
+# dashboard desktop on every boot, live or installed. To require a
+# password prompt instead, replace default_session's command with a
+# greeter (e.g. agreety --cmd Hyprland) — one file, owner's choice,
+# modifiable from the CLI like everything else in this layer.
+[terminal]
+vt = 1
+
+[default_session]
+command = "Hyprland"
+user = "aicore"
+
+[initial_session]
+command = "Hyprland"
+user = "aicore"

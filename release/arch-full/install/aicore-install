@@ -1,0 +1,6 @@
+#!/bin/sh
+# aicore-install — unattended install of this live system onto a disk.
+# Thin wrapper over the archinstall-driven installer; see
+# aicore-install.py for the safety rules (it WIPES the named disk;
+# --yes is required on purpose).
+exec /usr/bin/python3 /usr/share/aicore/install/aicore-install.py "$@"

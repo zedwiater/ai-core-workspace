@@ -1,0 +1,7 @@
+# staged payload + build products: binaries are staged per build
+# (stage-payload.sh), never committed (the tracks' convention).
+stage/
+profile-built/
+work/
+out/
+*.iso
