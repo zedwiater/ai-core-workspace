@@ -1,0 +1,32 @@
+# BROWSERMODE5 2026-12-10 — the BM4 full-scope fix list. Every
+# package maps to a graded FAIL in BM4-FULL-SCOPE-TEST-20261210:
+#   alacritty - item 5: the default terminal. The Herdr/Adjust/
+#     Ask doors ran under xterm -e, whose exit closed the window
+#     (flash-close, M8/7.6); Alacritty is the modern default and
+#     its copy/paste is Ctrl+Shift+C / Ctrl+Shift+V everywhere.
+#   xclip + xsel - item 5 / 5.4 FAIL: the image shipped NO
+#     clipboard tooling at all, so there was no working copy
+#     path at the exact moment the Tailscale auth URL needed
+#     copying (M7). Both tiny; both scriptable.
+#   vim - 7.6 FAIL: vim.desktop shipped but only vim-tiny was
+#     installed — a dead menu entry. The real vim makes the
+#     shipped entry true.
+#   ace-of-penguins - item 10 / 7.3 FAIL: "gaming ready" had
+#     zero games. A tiny X11 card/puzzle set (solitaire,
+#     minesweeper-class games) with menu entries of its own.
+#   bsdgames - item 10 / 7.3: the classic text game shelf
+#     (adventure, tetris-class, backgammon...) — kilobytes,
+#     terminal-native, menu-visible via its own entries where
+#     shipped.
+#   gnome-sudoku - item 10 / 7.3: one recognisable modern
+#     desktop game; pulls the GTK4 stack once, shared with
+#     nothing else heavy. (If its closure balloons the image
+#     in the build log, it is the first cut — the two small
+#     sets above carry the item on their own.)
+alacritty
+xclip
+xsel
+vim
+ace-of-penguins
+bsdgames
+gnome-sudoku

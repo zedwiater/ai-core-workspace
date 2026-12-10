@@ -1,14 +1,17 @@
 #!/bin/sh
-# aicore-microvm-setup — the agent microVM door (browsermode4, D15).
-# PLAIN: AI Core's agent separation runs on Docker Sandboxes (sbx):
-# one microVM per agent, a credential proxy, a per-sandbox network
-# allowlist, one shared folder. Setting it up needs two things that
-# are the USER's steps by design — downloading the tool and signing
-# in with the user's own Docker account. This launcher presents
-# those instructions on screen (never a silent absence), records
-# that they were presented in the setup record's terms
-# (/var/lib/aicore/microvm.json), and runs the download only when
-# the user says go in this terminal.
+# aicore-microvm-setup — the agent microVM door (browsermode5
+# rewrite of the instructions in plain first-time-user language;
+# BM4 full-scope M9 graded the old text "incomprehensible" — it
+# leaned on insider references a new user cannot resolve).
+#
+# PLAIN: AI Core can run each AI agent inside its own small
+# locked workspace (a "microVM" — a tiny computer inside this
+# computer, made by a free tool called Docker Sandboxes). This
+# launcher explains it in plain words, records that the
+# explanation was shown, and — only if the user says yes —
+# downloads the free tool that makes the workspaces. The
+# account sign-up is the user's own step and is never done
+# automatically.
 set -u
 REC=/var/lib/aicore/microvm.json
 mkdir -p /var/lib/aicore 2>/dev/null || true
@@ -16,35 +19,52 @@ python3 - <<'PYEOF' 2>/dev/null || true
 import json, time
 rec = {"presented": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
        "state": "instructions-presented",
-       "note": "Docker Sandboxes (sbx): the sign-in is the user's "
+       "note": "Docker Sandboxes: the sign-in is the user's "
                "own step; nothing was installed or signed in "
                "automatically."}
 open("/var/lib/aicore/microvm.json", "w").write(json.dumps(rec, indent=1))
 PYEOF
 cat <<'EOF'
-AI Core — agent microVM (Docker Sandboxes)
-==========================================
-Why: agents on this machine run inside a microVM each — their own
-filesystem scope, credentials proxied (real keys never enter the
-sandbox), and a network allowlist. That separation is architectural,
-not a promise in a config file.
+AI Core — give your agents their own locked workspaces
+======================================================
 
-Your two steps (by design, they are yours):
-  1. Install the tool (needs network):
-       curl -fsSL https://get.docker.com | sh        (Docker Engine)
-       then install sbx per Docker Sandboxes docs
-       (docs.docker.com/ai/sandboxes)
-  2. Sign in with YOUR Docker account when sbx asks
-       sbx login
-     — the sign-in is per-machine and cannot be done for you.
+WHAT IS THIS?
+  AI Core can let AI agents do work on this machine. To keep
+  that safe, each agent can be given its own small locked
+  workspace — picture a tiny separate computer that lives
+  inside this one. Inside its workspace an agent:
 
-After that, the house-shaped kits run as:
-       sbx run <kit>   (see the guidance corpus, doc 01/04)
+    * can only see the ONE folder you choose to share with it
+      (your other files simply aren't there);
+    * never holds your real passwords or keys — when it needs
+      one, a checkpoint hands it through for that one use;
+    * can only visit websites on a list you approve.
+
+  The workspaces are made by a free tool called Docker
+  Sandboxes. You don't need this to use AI Core — it's an
+  extra layer of safety for letting agents work unattended.
+
+YOUR TWO STEPS (they have to be yours — one is a download,
+the other is your own personal account):
+
+  Step 1 — install the free tool (needs the internet):
+      answer "y" below and this window runs the download
+      for you, from Docker's official site.
+
+  Step 2 — create a free Docker account and sign in:
+      after step 1, run:   sbx login
+      It opens a browser page where you make the account.
+      Only you can do this — it's your account, and each
+      machine signs in for itself.
+
+  After that, this window's job is done: the AI Core window
+  (Herdr, in the taskbar) has a "VMs" tab that shows your
+  workspaces, and agents you run will use them.
 
 EOF
-printf "Run step 1's download now? [y/N] "
+printf "Do step 1 now — download and install Docker? [y/N] "
 read -r ans
 case "$ans" in
   y|Y) curl -fsSL https://get.docker.com | sh ;;
-  *) echo "Skipped — this launcher stays in the menu; nothing was installed." ;;
+  *) echo "No problem — nothing was installed. This stays in the menu if you want it later." ;;
 esac

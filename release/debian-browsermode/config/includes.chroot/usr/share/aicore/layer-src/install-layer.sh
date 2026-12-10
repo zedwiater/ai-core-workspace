@@ -9,7 +9,21 @@ SRC=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 # system user/group (the OS-design principal, spec SS1)
 getent group aicore >/dev/null || groupadd --system aicore
 id aicore >/dev/null 2>&1 || useradd --system --gid aicore --home-dir /var/lib/aicore --shell /usr/sbin/nologin aicore
-install -d -o aicore -g aicore /var/lib/aicore
+# State dir (browsermode5, BM4 fix item 3): root:aicore, mode
+# 2775 — setgid so every file created here lands in group
+# aicore, group-writable so the DESKTOP user (seated in the
+# aicore group by aicore-autologin / the greeter) can write the
+# state the adjustment tools exist to adjust. BM4 shipped this
+# root-owned and aicore-adjust crashed for the desktop user.
+install -d -o root -g aicore -m 2775 /var/lib/aicore
+# The live user joins the aicore group by name at bake-in (the
+# account itself is created by live-config at boot; group
+# membership by name resolves then). Installed users are added
+# by aicore-autologin.service before their first session.
+if getent group aicore | grep -q "aicore:"; then
+  grep -q "^aicore:.*\buser\b" /etc/group ||
+    sed -i '/^aicore:/ s/$/,user/' /etc/group || true
+fi
 install -d /usr/libexec/aicore /etc/aicore /usr/share/aicore
 install -m755 "$SRC/libexec/floor.py" /usr/libexec/aicore/floor.py
 install -m755 "$SRC/libexec/dashboard.py" /usr/libexec/aicore/dashboard.py
@@ -22,10 +36,12 @@ install -m755 "$SRC/libexec/collect-image.py" /usr/libexec/aicore/collect-image.
 install -m755 "$SRC/libexec/index.py" /usr/libexec/aicore/index.py
 install -m755 "$SRC/libexec/audio-diag.py" /usr/libexec/aicore/audio-diag.py
 install -m755 "$SRC/libexec/live-loops.py" /usr/libexec/aicore/live-loops.py
+install -m755 "$SRC/libexec/local-control.py" /usr/libexec/aicore/local-control.py
+install -m755 "$SRC/libexec/autologin-setup.sh" /usr/libexec/aicore/autologin-setup.sh
 install -m755 "$SRC/libexec/aicore-adjust" /usr/local/bin/aicore-adjust
 install -m755 "$SRC/libexec/aicore-seat" /usr/local/bin/aicore-seat
 install -m755 "$SRC/libexec/payload-select.sh" /usr/libexec/aicore/payload-select.sh
-for u in aicore-greeter aicore-census aicore-floor aicore-dashboard aicore-firstboot aicore-seat aicore-live-loops; do
+for u in aicore-greeter aicore-census aicore-floor aicore-dashboard aicore-firstboot aicore-seat aicore-live-loops aicore-autologin aicore-control; do
   install -m644 "$SRC/systemd/$u.service" "/etc/systemd/system/$u.service"
 done
 install -m644 "$SRC/systemd/aicore-kernel-update-state.service" /etc/systemd/system/aicore-kernel-update-state.service

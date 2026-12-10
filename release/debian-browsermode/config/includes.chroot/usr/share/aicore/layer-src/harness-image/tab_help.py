@@ -59,8 +59,15 @@ THE DOORS (any terminal)
       http://127.0.0.1:8099
 
 YOUR STEPS THAT STAY YOURS
-  Tailscale:  tailscale up   (auth is your account step; the
-              greeter already installed + enabled the service)
+  Tailscale:  sudo tailscale up --ssh   (auth is your account
+              step; the greeter already installed + enabled the
+              service; --ssh also enables Tailscale SSH)
+  SSH in:     put your public key in ~/.ssh/authorized_keys
+              (the file is staged, waiting) — this machine is
+              key-only by design.
+  API key:    the dashboard's API tab — paste a frontier
+              provider key there and the deep tier uses it;
+              the local seat stays the floor.
   MicroVM:    aicore-microvm-setup  (Docker sign-in is yours)
   Install:    the "Install AI Core" icon installs this OS to
               disk from the live session.

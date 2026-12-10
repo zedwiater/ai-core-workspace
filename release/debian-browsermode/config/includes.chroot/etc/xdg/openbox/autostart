@@ -22,7 +22,7 @@ pcmanfm --desktop &
 # START-HERE, first login only (its own flag file).
 ( if [ -f "$HOME/AICORE-START-HERE.txt" ] && [ ! -f "$HOME/.config/aicore/start-here-seen" ]; then
     mkdir -p "$HOME/.config/aicore"
-    xterm -title "AI Core — Start Here" -e less "$HOME/AICORE-START-HERE.txt" &
+    alacritty --title "AI Core — Start Here" -e less "$HOME/AICORE-START-HERE.txt" &
     touch "$HOME/.config/aicore/start-here-seen"
   fi ) &
 

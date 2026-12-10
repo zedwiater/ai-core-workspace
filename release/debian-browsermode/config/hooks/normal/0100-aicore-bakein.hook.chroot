@@ -7,8 +7,19 @@ sh ./install-layer.sh
 systemctl enable aicore-census.service aicore-greeter.service \
                  aicore-floor.service aicore-dashboard.service \
                  aicore-firstboot.service aicore-seat.service \
-                 aicore-live-loops.service \
+                 aicore-live-loops.service aicore-autologin.service \
+                 aicore-control.service \
                  aicore-kernel-update-state.timer tailscaled.service
+# SSH door (browsermode5, BM4 fix item 1): sshd runs so the owner
+# can reach their own machine; the shipped sshd drop-in makes it
+# KEY-ONLY (no password door on a downloaded OS).
+systemctl enable ssh.service || true
+# The staged authorized_keys path keeps strict SSH permissions.
+if [ -d /etc/skel/.ssh ]; then
+  chmod 700 /etc/skel/.ssh
+  [ -f /etc/skel/.ssh/authorized_keys ] && \
+    chmod 600 /etc/skel/.ssh/authorized_keys
+fi
 /usr/libexec/aicore/payload-select.sh
 # Same normalization for the includes.chroot trees that never
 # pass through install-layer.sh (browsermode4 build B).

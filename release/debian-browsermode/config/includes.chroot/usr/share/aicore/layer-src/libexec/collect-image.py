@@ -84,7 +84,18 @@ def delta_stats():
             lines = open(path).read().strip().splitlines()
         except Exception:
             continue
-        total += len([ln for ln in lines if ln.strip()])
+        for ln in lines:
+            if not ln.strip():
+                continue
+            # Asks ride the delta stream (browsermode5) but they
+            # are conversations, not failures — the failure
+            # total must not count them.
+            try:
+                if json.loads(ln).get("kind") == "ask":
+                    continue
+            except Exception:
+                pass
+            total += 1
         for ln in lines[-3:]:
             try:
                 last.append(json.loads(ln))

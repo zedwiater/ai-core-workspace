@@ -63,7 +63,7 @@ if [ ! -f "$STATE/network-tier.json" ]; then
   python3 - <<'PYEOF' || true
 import json, time
 rec = {"mode": "tailscale", "state": "pending-auth",
-       "note": "Default tier (arch-full greeter). One user step remains: run `tailscale up` and authenticate with your account. Opt out by choosing mode air-gapped (no overlay network).",
+       "note": "Default tier (arch-full greeter). One user step remains: run `sudo tailscale up --ssh` and authenticate with your account (--ssh also turns on Tailscale SSH). Opt out by choosing mode air-gapped (no overlay network).",
        "recorded": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
 open("/var/lib/aicore/network-tier.json", "w").write(json.dumps(rec, indent=1))
 print("network-tier: default tailscale recorded (pending-auth)")

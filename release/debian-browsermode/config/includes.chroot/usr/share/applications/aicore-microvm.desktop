@@ -2,7 +2,7 @@
 Type=Application
 Name=Set Up the Agent MicroVM
 Comment=Docker Sandboxes setup — instructions first; the sign-in is your step
-Exec=xterm -e aicore-microvm-setup
+Exec=alacritty -e aicore-microvm-setup
 Icon=security-high
 Terminal=false
 Categories=System;

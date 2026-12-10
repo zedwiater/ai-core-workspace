@@ -12,6 +12,21 @@
 # layout exists it is closed and rebuilt whole, and the run says so.
 set -uo pipefail
 
+# Browsermode5 (BM4 fix item 5): attach in the FOREGROUND (exec)
+# instead of printing the attach command and exiting — inside a
+# terminal door the old behavior closed the window instantly.
+# --no-attach keeps the print-only behavior for scripts.
+NO_ATTACH=0
+[ "${1:-}" = "--no-attach" ] && NO_ATTACH=1
+attach_now() {
+  if [ "$NO_ATTACH" = "1" ]; then
+    echo "Attach with:  herdr --session $SESSION"
+    exit 0
+  fi
+  echo "Attaching — the session keeps running in the background when you detach."
+  exec "$HERDR" --session "$SESSION"
+}
+
 SESSION="${AICORE_HERDR_SESSION:-aicore}"
 HHOME="${AICORE_HARNESS_HOME:-$HOME/aicore-harness}"
 H="$HHOME/harness"
@@ -72,8 +87,7 @@ print(len(want & labels))
 ")
   if [ "$HAVE_TABS" = "7" ]; then
     echo "AI Core window already built in Herdr session '$SESSION'."
-    echo "Attach with:  herdr --session $SESSION"
-    exit 0
+    attach_now
   fi
   echo "aicore-herdr: an older partial AI Core layout exists (workspace $WSID) - closing it and rebuilding the full nine-tab layout."
   "$HERDR" --session "$SESSION" workspace close "$WSID" >/dev/null 2>&1 || {
@@ -137,4 +151,4 @@ mk_tab "Gate" tab_gate.py
 "$HERDR" --session "$SESSION" tab focus "$TAB1" >/dev/null 2>&1 || true
 
 echo "AI Core window built in Herdr session '$SESSION' (workspace $WS)."
-echo "Attach with:  herdr --session $SESSION"
+attach_now

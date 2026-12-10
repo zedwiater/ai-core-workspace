@@ -3,6 +3,7 @@ Description=AI Core greeter / first-run (census -> tier formation -> expectation
 After=network.target aicore-census.service
 Wants=aicore-census.service
 [Service]
+UMask=0002
 Type=oneshot
 ExecStart=/usr/libexec/aicore/greeter.sh
 RemainAfterExit=yes

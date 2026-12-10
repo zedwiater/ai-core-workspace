@@ -11,13 +11,17 @@ let actData = null, actMsg = "", actBusy = false;
 let ctlData = null, ctlMsg = "", ctlBusy = false, ctlPrepared = [];
 let perData = null, perMsg = "", perBusy = false;
 let gateData = null, gateMsg = "", gateBusy = false, gateEditId = null;
+let apiData = null, apiMsg = "", apiBusy = false, apiKeyDraft = "";
+let setupData = null, setupMsg = "";
+let planData = null, planMsg = "", planBusy = false;
+let localData = null, localMsg = "", localBusy = false;
 
 const TABS = [
   ["overview", "Overview"], ["pipes", "Pipes & Loops"], ["router", "Router"],
   ["seats", "Seats & Brain"], ["deltas", "Deltas"], ["files", "Files"],
   ["frigate", "Frigate"], ["home", "Home / HA"], ["tiers", "Tiers & Organs"],
   ["usage", "Usage"], ["build", "Build"], ["gate", "Phase 7 Gate"], ["sops", "SOPs"], ["rules", "Rules"],
-  ["actions", "Actions"], ["control", "Control"], ["personalize", "Personalize"], ["ask", "Ask"], ["explainer", "Explainer"],
+  ["actions", "Actions"], ["control", "Control"], ["setup", "Setup"], ["planner", "Planner"], ["api", "API"], ["personalize", "Personalize"], ["ask", "Ask"], ["explainer", "Explainer"],
   ["changes", "Changes"]
 ];
 
@@ -103,13 +107,13 @@ function vOverview() {
     fr ? "<p><b>" + Object.keys(fr.cameras || {}).length + " cameras</b> reporting · version " +
       esc(fr.version || "?") + "</p><p class='kv'>Event records in the database: <b>" +
       esc((T.frigate_db || {}).total != null ? T.frigate_db.total : "?") + "</b></p>"
-    : "<p class='kv'>Frigate stats did not answer this cycle.</p>");
+    : "<p class='kv'>Frigate is not configured on this node.</p>");
   const ha = S.ha;
   html += card("Home Assistant",
     ha ? "<p><b>" + esc(ha.total) + " entities</b></p><p class='kv'>Calendars: <b>" +
       ((T.ha_extra || {}).calendars || []).length + "</b> · People tracked: <b>" +
       ((T.ha_extra || {}).people || []).length + "</b></p>"
-    : "<p class='kv'>HA did not answer this cycle.</p>");
+    : "<p class='kv'>Home Assistant is not configured on this node (it lives on the house PC).</p>");
   html += card("This PC",
     "<p class='kv'>Load: <b>" + esc((h.loadavg || []).join(", ")) + "</b><br>Memory used: <b>" +
     esc(h.mem_used_pct != null ? h.mem_used_pct + "%" : "?") + "</b><br>Uptime: <b>" +
@@ -380,7 +384,18 @@ function vFiles() {
 function vFrigate() {
   const f = T.frigate_db || {}, live = S.frigate || {};
   let html = "<h2>Frigate</h2>" + srcLine("frigate-pc/config/frigate.db (read-only — the same record segsearch uses) + live stats");
-  html += '<a class="biglink" href="https://' + location.hostname + ':8971" target="_blank" rel="noopener">Open the full Frigate interface</a>';
+  /* Browsermode5 (BM4 M5): the :8971 door pointed at THIS host —
+     dead on every standalone node, where nothing can ever listen
+     there. Show the door only when a Frigate is actually
+     configured/reporting on this machine; otherwise say so. */
+  const configured = !!((live && (live.cameras || live.version)) || f.total != null);
+  if (configured) {
+    html += '<a class="biglink" href="https://' + location.hostname + ':8971" target="_blank" rel="noopener">Open the full Frigate interface</a>';
+  } else {
+    html += card("Not configured on this node",
+      "<p class='kv'>Frigate (the camera recorder) is not set up on this machine, so there is no Frigate interface to open here. On the house PC this tab shows that machine's Frigate. This label replaces a link that used to point at this machine's own :8971 — a door nothing can ever answer on a standalone node.</p>",
+      badge("no dead door"));
+  }
   html += '<div class="grid">' +
     card("Event records", "<p style='font-size:30px;margin:4px 0'><b>" + esc(f.total != null ? f.total : "?") +
       "</b></p><p class='kv'>Version: <b>" + esc(live.version || "?") + "</b></p>") +
@@ -403,7 +418,19 @@ function vFrigate() {
 function vHome() {
   const ha = S.ha || {}, x = T.ha_extra || {};
   let html = "<h2>Home / Home Assistant</h2>" + srcLine("HA API from the PC (token stays server-side; it is never sent to this page)");
-  html += '<a class="biglink" href="http://' + location.hostname + ':8123" target="_blank" rel="noopener">Open Home Assistant</a>';
+  /* Browsermode5 conformance (Zak 2026-12-10): doors for absent
+     capabilities are labeled as expansion, never presented as
+     live. Home Assistant lives on the house PC; on a node with
+     no HA reporting, the :8123 door would point at this machine
+     itself — dead by construction. Show it only when HA data
+     is actually present. */
+  if (ha && ha.total != null) {
+    html += '<a class="biglink" href="http://' + location.hostname + ':8123" target="_blank" rel="noopener">Open Home Assistant</a>';
+  } else {
+    html += card("Not configured on this node",
+      "<p class='kv'>Home Assistant is not set up on this machine — it runs on the house PC. This tab is an expansion surface: if you point this node at a Home Assistant, its entities land here. Until then there is no HA door to open, and this label stands where a dead link used to be.</p>",
+      badge("expansion, not live"));
+  }
   html += '<div class="grid">' + card("Entities",
     "<p style='font-size:30px;margin:4px 0'><b>" + esc(ha.total != null ? ha.total : "?") + "</b></p>" +
     Object.entries(ha.by_domain || {}).sort((a, b) => b[1] - a[1]).slice(0, 10)
@@ -1050,12 +1077,12 @@ function semCard(r, head) {
 
 function vAsk() {
   let html = "<h2>Ask — one search bar</h2>" +
-    srcLine("one bar, four lanes: router catches (phrase_router, deterministic) · house index (semantic_index.py: basis deltas · failure ledger · uncovered asks · change ledger · registry, every hit carrying its engram, glossary and table links) · web (ai-core-census/websearch.py, DuckDuckGo lite, keyless) · the local model grounded on the house records · chat below: deep_ask buffer → deep seat :11434 · quick tier :8091");
-  html += "<p>Aptitude, honestly: the <b>deep seat</b> is the local 9B — good conversation and " +
-    "house facts from held records, not frontier-class. The <b>quick tier</b> is a 3B — shallow " +
-    "and fast. Every reply is labeled with the tier that actually answered, and the one bar's " +
-    "model lane wears its confidence on its face: <b>high — from house records</b>, " +
-    "<b>grounded — model synthesis</b>, or <b>model words — no house record</b>.</p>";
+    srcLine("one bar, this machine's lanes: the crawl index (this machine's census, registry, glossary and guidance — built after model sizing) · the local seat's chat below · the DuckDuckGo web lane (keyless) · a frontier provider when you set a key on the API tab");
+  html += "<p>Aptitude, honestly: the <b>local seat</b> is this machine's bundled small model — " +
+    "quick on simple questions and this machine's own facts, not frontier-class. A <b>Deep</b> ask, " +
+    "or a question the seat declines, escalates to your API-tab provider when a key is set; otherwise " +
+    "the web lane answers with sources. A refusal is never dressed as an answer, and every reply is " +
+    "labeled with the brain that actually answered.</p>";
   html += '<div id="askSeat"><p class="kv">Checking the seats…</p></div>';
   html += "<h3>One search bar</h3>";
   html += '<div class="askrow"><input type="text" id="oneInput" placeholder="Search the house, the web, and ask the model — one bar" value="' +
@@ -1155,7 +1182,9 @@ function vAsk() {
     "</div>").join("") + "</div>";
   html += '<div class="askrow"><input type="text" id="askInput" placeholder="Ask George something…" value="' +
     esc(askDraft) + '"' + (askBusy ? " disabled" : "") + '><button type="button" data-ask-send' +
-    (askBusy ? " disabled" : "") + ">Ask</button></div>";
+    (askBusy ? " disabled" : "") + ">Ask</button>" +
+    '<button type="button" data-dictate' + (askBusy ? " disabled" : "") + ">" +
+    (dictOn ? "■ Stop & transcribe" : "🎙 Dictate") + "</button></div>";
   html += "<p class='kv'>This tab only talks. It never runs actions, writes files, or calls the " +
     "action pipes — actions live on the Actions tab, which runs them over George's own pipes.</p>";
   return html;
@@ -1393,6 +1422,8 @@ function vControl() {
   const dis = ctlBusy ? " disabled" : "";
   const D = ctlData.devices || {};
 
+  html += localSection();
+
   html += "<h3>Talk to the house</h3><div class='grid'>";
   html += card("Ask George",
     "<p class='kv'>Conversation and questions live on the Ask tab — the one search bar (router catches, house memory, web, local model).</p>" +
@@ -1477,13 +1508,329 @@ function vControl() {
   return html;
 }
 
+
+/* ---------------- This machine — local control (browsermode5) ----------------
+   The direct control board for THIS node (BM4 item 9 / M10):
+   speakers, microphone, camera and the seat/loop units, acting
+   on this machine through the local-control helper. House
+   control further down stays the honest propose-only list. */
+async function refreshLocal() {
+  try {
+    const r = await fetch("/api/local/state", { cache: "no-store" }).then(x => x.json());
+    if (r.ok) localData = r;
+  } catch (err) { /* keep last good render */ }
+  if (activeTab === "control") render();
+}
+
+async function localRun(payload, label) {
+  if (localBusy) return;
+  localBusy = true;
+  localMsg = "Running: " + label + "…";
+  render();
+  try {
+    const r = await fetch("/api/local/control", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then(x => x.json());
+    localMsg = r.ok ? ("Done — " + (r.summary || label) + " (ledgered on the Changes tab)")
+                    : ("Refused / failed: " + (r.error || "unknown"));
+    if (r.ok) changesList = null;
+  } catch (err) {
+    localMsg = "The local-control backend did not answer (" + err + ").";
+  }
+  localBusy = false;
+  refreshLocal();
+  render();
+}
+
+function localSection() {
+  const dis = localBusy ? " disabled" : "";
+  let html = "<h3>This machine — speakers, mic, camera, units</h3>";
+  if (localMsg) html += '<div class="alert"><h4>Local control</h4><p>' + esc(localMsg) + "</p></div>";
+  if (!localData) {
+    html += "<p class='kv'>Loading this machine's device state…</p>";
+    return html;
+  }
+  const sp = localData.speakers || {}, mic = localData.mic || {},
+        cam = localData.camera || {};
+  html += "<div class='grid'>";
+  let spb = "";
+  if (sp.dummy_only) {
+    spb += "<p class='kv'>Only a <b>dummy output</b> is present — no speaker device answered on this machine. The Setup tab's audio verdict says it in plain language, and audio-state.json carries the diagnostic record.</p>";
+  } else {
+    spb += "<p class='kv'>Speaker: <b>" + esc(sp.sink_name || "default sink") + "</b>" +
+      (sp.volume != null ? " · volume <b>" + Math.round(sp.volume * 100) + "%</b>" : "") +
+      (sp.muted ? " · <b>muted</b>" : "") + "</p>";
+  }
+  spb += '<div class="askrow"><input type="text" id="localVol" placeholder="Volume % (0–100)" style="max-width:200px">' +
+         '<button type="button" data-local-vol' + dis + ">Set volume</button></div>" +
+         '<p><button type="button" class="askbtn" data-local-mute' + dis + ">" +
+         (sp.muted ? "Unmute speakers" : "Mute speakers") + "</button> " +
+         '<button type="button" class="askbtn" data-local-tone' + dis + ">Play test tone</button></p>";
+  html += card("Speakers", spb);
+  html += card("Microphone",
+    "<p class='kv'>State: <b>" + (mic.muted ? "muted" : "live") + "</b></p>" +
+    '<p><button type="button" class="askbtn" data-local-micmute' + dis + ">" +
+    (mic.muted ? "Unmute microphone" : "Mute microphone") + "</button></p>");
+  const hasCam = (cam.devices || []).length > 0;
+  html += card("Camera",
+    hasCam
+      ? "<p class='kv'>Device: <b>" + esc(cam.devices.join(", ")) + "</b><br>Snapshots land in <b>" + esc(cam.captures_dir || "") + "</b>.</p>" +
+        '<p><button type="button" class="askbtn" data-local-snap' + dis + ">Take a snapshot</button></p>"
+      : "<p class='kv'>No camera device on this machine right now (no /dev/video*). When one is plugged in, its snapshot button appears here.</p>");
+  html += card("Units on this machine",
+    "<p class='kv'>Restart the always-seat or the live loops — the two units a dashboard restart can fix. Anything else stays a terminal job.</p>" +
+    '<p><button type="button" class="askbtn" data-local-restart="aicore-seat.service"' + dis + ">Restart the seat</button> " +
+    '<button type="button" class="askbtn" data-local-restart="aicore-live-loops.service"' + dis + ">Restart the loops</button></p>");
+  html += "</div>";
+  return html;
+}
+
+/* ---------------- Setup (browsermode5, BM4 M11) ---------------- */
+async function refreshSetup() {
+  try {
+    const r = await fetch("/api/setup", { cache: "no-store" }).then(x => x.json());
+    if (r.ok) setupData = r;
+  } catch (err) { /* keep last good render */ }
+  if (activeTab === "setup") render();
+}
+
+function vSetup() {
+  let html = "<h2>Setup — where things live on this machine</h2>" +
+    srcLine("/var/lib/aicore/*.json, read live by the dashboard backend (/api/setup)");
+  html += "<p>Every path, record and verdict the first-boot setup produced — the surface BM4 found missing (paths used to live only inside state files). Nothing here is a copy: the dashboard reads the same files the tools write.</p>";
+  if (!setupData) { html += "<p class='kv'>Loading setup state…</p>"; return html; }
+  const D = setupData, P = D.paths || {};
+  html += "<div class='grid'>";
+  html += card("Audio verdict", "<p>" + esc(D.audio_verdict || "") + "</p>",
+    badge(D.audio && D.audio.named_sink ? "speakers work" : "see the verdict", !(D.audio && D.audio.named_sink)));
+  const sr = D.setup_record || {};
+  html += card("First-boot test record",
+    "<p class='kv'>Overall: <b>" + (sr.overall_pass == null ? "not run yet" : (sr.overall_pass ? "PASS" : "FAIL — see the rows")) + "</b></p>" +
+    (sr.checks || []).map(c => "<p class='kv'>" + (c.pass ? "✓" : "✗") + " " + esc(c.name) + "</p>").join(""),
+    badge("setup-record.json"));
+  html += card("Network tier",
+    "<p class='kv'>Mode: <b>" + esc((D.network_tier || {}).mode || "?") + "</b> · state: <b>" + esc((D.network_tier || {}).state || "?") + "</b></p><p class='kv'>" + esc((D.network_tier || {}).note || "") + "</p>");
+  html += card("Kernel auto-update",
+    "<p class='kv'>Enabled: <b>" + esc((D.kernel_update || {}).enabled != null ? String((D.kernel_update || {}).enabled) : "?") + "</b> · pending kernel: <b>" + esc((D.kernel_update || {}).pending_kernel || "none") + "</b></p>");
+  html += card("Frontier API",
+    "<p class='kv'>Provider: <b>" + esc((D.api || {}).provider || "none set") + "</b> · key: <b>" + ((D.api || {}).key_present ? "set (stored 0600)" : "not set") + "</b></p>" +
+    '<p><button type="button" class="askbtn" data-tab="api">Open the API tab</button></p>');
+  html += "</div><h3>Paths</h3><table><tr><th>What</th><th>Where</th></tr>" +
+    Object.entries(P).map(([k, v]) => "<tr><td>" + esc(k.replace(/_/g, " ")) + "</td><td class='kv'>" + esc(v) + "</td></tr>").join("") +
+    "</table>";
+  html += "<p class='kv'>Loop sizing lives in loopconfig.json — change it with <b>aicore-adjust</b> in a terminal (it snapshots first and ledgers every change), or from the Herdr window's Help &amp; Adjust tab. Setup choices made at the greeter stay adjustable afterwards; nothing here is one-way.</p>";
+  return html;
+}
+
+/* ---------------- Planner — calendar + reminders (browsermode5, BM4 item 10) ---------------- */
+async function refreshPlanner() {
+  try {
+    const r = await fetch("/api/planner", { cache: "no-store" }).then(x => x.json());
+    if (r.ok) planData = r;
+  } catch (err) { /* keep last good render */ }
+  if (activeTab === "planner") render();
+}
+
+async function planAct(payload, label) {
+  if (planBusy) return;
+  planBusy = true;
+  planMsg = label + "…";
+  render();
+  try {
+    const r = await fetch("/api/planner", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then(x => x.json());
+    if (r.ok) { planData = r; planMsg = "Saved — this machine's planner only; nothing leaves this box."; }
+    else planMsg = "Refused: " + (r.error || "unknown");
+  } catch (err) {
+    planMsg = "The planner backend did not answer (" + err + ").";
+  }
+  planBusy = false;
+  render();
+}
+
+function vPlanner() {
+  let html = "<h2>Planner — this machine's calendar + reminders</h2>" +
+    srcLine("/var/lib/aicore/planner.json via /api/planner — local only");
+  html += "<p>A simple local calendar and reminder list that live on this machine. (Your household calendars ride your usual accounts and connectors — this one is the node's own, and it works with the network unplugged.)</p>";
+  if (planMsg) html += '<div class="alert"><h4>Planner</h4><p>' + esc(planMsg) + "</p></div>";
+  if (!planData) { html += "<p class='kv'>Loading the planner…</p>"; return html; }
+  const dis = planBusy ? " disabled" : "";
+  const evs = (planData.events || []).slice().sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+  const rems = (planData.reminders || []).slice().sort((a, b) => (a.due || "").localeCompare(b.due || ""));
+  const now = new Date();
+  const ym = now.toISOString().slice(0, 7);
+  const byDay = {};
+  for (const e of evs) (byDay[e.date] = byDay[e.date] || []).push(e.title);
+  const y = now.getFullYear(), m = now.getMonth();
+  const first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate();
+  let grid = "<table><tr><th>Su</th><th>Mo</th><th>Tu</th><th>We</th><th>Th</th><th>Fr</th><th>Sa</th></tr><tr>";
+  for (let i = 0; i < first; i++) grid += "<td></td>";
+  for (let d = 1; d <= days; d++) {
+    const key = ym + "-" + String(d).padStart(2, "0");
+    const has = byDay[key];
+    grid += "<td" + (has ? " style='background:var(--panel)'" : "") + "><b>" + d + "</b>" +
+      (has ? "<br><span class='kv'>" + has.map(esc).join("<br>") + "</span>" : "") + "</td>";
+    if ((first + d) % 7 === 0 && d < days) grid += "</tr><tr>";
+  }
+  grid += "</tr></table>";
+  html += "<h3>" + now.toLocaleString(undefined, { month: "long", year: "numeric" }) + "</h3>" + grid;
+  html += "<h3>Events</h3>";
+  if (!evs.length) html += "<p class='kv'>No events yet — add one below.</p>";
+  for (const e of evs) {
+    html += card(e.date + " — " + e.title,
+      (e.note ? "<p class='kv'>" + esc(e.note) + "</p>" : "") +
+      '<p><button type="button" class="askbtn" data-plan-del="' + esc(e.id) + '"' + dis + ">Delete</button></p>");
+  }
+  html += '<div class="askrow"><input type="date" id="planEvDate"><input type="text" id="planEvTitle" placeholder="Event title"><button type="button" data-plan-ev' + dis + ">Add event</button></div>";
+  html += "<h3>Reminders</h3>";
+  if (!rems.length) html += "<p class='kv'>No reminders yet.</p>";
+  const nowIso = now.toISOString().slice(0, 16);
+  for (const r of rems) {
+    const due = r.due && r.due <= nowIso && !r.done;
+    html += card(r.text,
+      "<p class='kv'>Due: <b>" + esc(r.due || "whenever") + "</b>" + (r.done ? " · done" : (due ? " · <b>DUE NOW</b>" : "")) + "</p>" +
+      '<p>' + (r.done ? "" : '<button type="button" class="askbtn" data-plan-done="' + esc(r.id) + '"' + dis + ">Mark done</button> ") +
+      '<button type="button" class="askbtn" data-plan-del="' + esc(r.id) + '"' + dis + ">Delete</button></p>",
+      badge(r.done ? "done" : (due ? "due" : "pending"), due));
+  }
+  html += '<div class="askrow"><input type="text" id="planRemText" placeholder="Remind me to…"><input type="datetime-local" id="planRemDue"><button type="button" data-plan-rem' + dis + ">Add reminder</button></div>";
+  return html;
+}
+
+/* ---------------- API — frontier provider key (browsermode5, BM4 item 2) ---------------- */
+async function refreshApi() {
+  try {
+    const r = await fetch("/api/apiconfig", { cache: "no-store" }).then(x => x.json());
+    if (r.ok) apiData = r;
+  } catch (err) { /* keep last good render */ }
+  if (activeTab === "api") render();
+}
+
+async function apiSave() {
+  if (apiBusy) return;
+  const prov = (document.getElementById("apiProv") || {}).value || "";
+  const model = (document.getElementById("apiModel") || {}).value || "";
+  apiBusy = true;
+  apiMsg = "Saving…";
+  render();
+  try {
+    const r = await fetch("/api/apiconfig", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider: prov, model, key: apiKeyDraft })
+    }).then(x => x.json());
+    apiMsg = r.ok ? "Saved. The deep tier now escalates to " + prov + " for hard questions; the local seat stays the floor. The key itself is never shown again — only that it is set."
+                  : "Refused: " + (r.error || "unknown");
+    if (r.ok) { apiKeyDraft = ""; apiData = null; }
+  } catch (err) {
+    apiMsg = "The API backend did not answer (" + err + ").";
+  }
+  apiBusy = false;
+  refreshApi();
+  render();
+}
+
+async function apiClear() {
+  if (apiBusy || !apiData) return;
+  apiBusy = true;
+  apiMsg = "Removing the key…";
+  render();
+  try {
+    const r = await fetch("/api/apiconfig", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider: apiData.provider || "anthropic", clear: true })
+    }).then(x => x.json());
+    apiMsg = r.ok ? "Key removed. Asks stay on this machine (local seat + web fallback) until you set a new one."
+                  : "Refused: " + (r.error || "unknown");
+    if (r.ok) apiData = null;
+  } catch (err) {
+    apiMsg = "The API backend did not answer (" + err + ").";
+  }
+  apiBusy = false;
+  refreshApi();
+  render();
+}
+
+function vApi() {
+  let html = "<h2>API — a frontier key, when you want one</h2>" +
+    srcLine("/var/lib/aicore/api-config.json (mode 0600) via /api/apiconfig — the key is write-only from this page");
+  html += "<p>The local model on this machine answers first and stays the floor — it works with no key and no network. If you paste a <b>frontier provider key</b> here, the <b>deep tier</b> escalates hard questions to that provider, and answers say which brain answered. The key is stored <b>on this machine only</b>, in a file only the dashboard service can read (mode 0600); this page can set or remove it but can never read it back.</p>";
+  if (apiMsg) html += '<div class="alert"><h4>API desk</h4><p>' + esc(apiMsg) + "</p></div>";
+  if (!apiData) { html += "<p class='kv'>Loading API state…</p>"; return html; }
+  const dis = apiBusy ? " disabled" : "";
+  const provs = apiData.providers || {};
+  html += "<div class='grid'>";
+  html += card("Current state",
+    "<p class='kv'>Provider: <b>" + esc(apiData.provider || "none") + "</b><br>Key: <b>" +
+    (apiData.key_present ? "set — deep tier escalates when asked" : "not set — everything stays local") + "</b>" +
+    (apiData.model ? "<br>Model: <b>" + esc(apiData.model) + "</b>" : "") + "</p>");
+  let form = '<p><label>Provider<br><select id="apiProv">' +
+    Object.entries(provs).map(([k, v]) =>
+      '<option value="' + esc(k) + '"' + (apiData.provider === k ? " selected" : "") + ">" +
+      esc(v.label) + " (default model: " + esc(v.model) + ")</option>").join("") +
+    "</select></label></p>" +
+    '<p><label>Model (optional — blank uses the provider default)<br>' +
+    '<input type="text" id="apiModel" placeholder="provider default" value="' + esc(apiData.model || "") + '"></label></p>' +
+    '<p><label>API key<br><input type="password" id="apiKey" placeholder="' +
+    (apiData.key_present ? "a key is set — paste to replace it" : "paste your key") +
+    '" autocomplete="off"></label></p>' +
+    '<p><button type="button" class="askbtn" data-api-save' + dis + ">Save key</button>" +
+    (apiData.key_present ? ' <button type="button" class="askbtn" data-api-clear' + dis + ">Remove key</button>" : "") + "</p>" +
+    "<p class='kv'>Saving with the key box empty keeps the key already stored for that provider.</p>";
+  html += card("Set a provider key", form);
+  html += "</div>";
+  html += "<p class='kv'>How the router treats it: quick asks stay on the local seat; a Deep ask — or a question the seat declines — goes to your provider; if that fails too, the web fallback answers with sources. Every reply is labeled with the brain that actually answered.</p>";
+  return html;
+}
+
+/* ---------------- Dictation (browsermode5, BM4 item 10) ---------------- */
+let dictRec = null, dictChunks = [], dictOn = false;
+async function dictateToggle() {
+  if (dictOn && dictRec) { dictRec.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    dictChunks = [];
+    dictRec = new MediaRecorder(stream);
+    dictRec.ondataavailable = e => { if (e.data.size) dictChunks.push(e.data); };
+    dictRec.onstop = async () => {
+      dictOn = false;
+      stream.getTracks().forEach(t => t.stop());
+      const blob = new Blob(dictChunks, { type: "audio/webm" });
+      const b64 = await new Promise(res => {
+        const fr = new FileReader();
+        fr.onload = () => res(String(fr.result).split(",")[1]);
+        fr.readAsDataURL(blob);
+      });
+      try {
+        const r = await fetch("/api/dictate", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ audio_b64: b64 })
+        }).then(x => x.json());
+        if (r.ok && r.text) { askDraft = r.text; }
+        else askLog.push({ who: "George", text: r.error || "Dictation did not answer.", notes: [] });
+      } catch (err) {
+        askLog.push({ who: "George", text: "Dictation backend did not answer (" + err + ").", notes: [] });
+      }
+      render();
+    };
+    dictRec.start();
+    dictOn = true;
+    render();
+  } catch (err) {
+    askLog.push({ who: "George", text: "The microphone did not open (" + err + ").", notes: [] });
+    render();
+  }
+}
+
 /* ---------------- Dispatch + boot ---------------- */
 const VIEWS = {
   overview: vOverview, pipes: vPipes, router: vRouter, seats: vSeats,
   deltas: vDeltas, files: vFiles, frigate: vFrigate, home: vHome,
   tiers: vTiers, usage: vUsage, build: vBuild, sops: vSops, rules: vRules,
   actions: vActions, control: vControl, personalize: vPersonalize, ask: vAsk, explainer: vExplainer, gate: vGate,
-  changes: vChanges
+  changes: vChanges, api: vApi, setup: vSetup, planner: vPlanner
 };
 
 function render() {
@@ -1548,8 +1895,14 @@ function render() {
   if (activeTab === "changes" && !changesList) refreshChanges();
   if (activeTab === "actions" && !actData) refreshActions();
   if (activeTab === "control" && !ctlData) refreshControl();
+  if (activeTab === "control" && !localData) refreshLocal();
   if (activeTab === "personalize" && !perData) refreshPersonalize();
   if (activeTab === "gate" && !gateData) refreshGate();
+  if (activeTab === "api" && !apiData) refreshApi();
+  if (activeTab === "setup" && !setupData) refreshSetup();
+  if (activeTab === "planner" && !planData) refreshPlanner();
+  const ak = document.getElementById("apiKey");
+  if (ak) ak.addEventListener("input", () => { apiKeyDraft = ak.value; });
 }
 
 document.addEventListener("click", (e) => {
@@ -1573,6 +1926,28 @@ document.addEventListener("click", (e) => {
   const at = e.target.closest("[data-ask-tier]");
   if (at) { askTier = at.dataset.askTier; render(); return; }
   if (e.target.closest("[data-ask-send]")) { askSend(); return; }
+  if (e.target.closest("[data-dictate]")) { dictateToggle(); return; }
+  if (e.target.closest("[data-api-save]")) { apiSave(); return; }
+  if (e.target.closest("[data-api-clear]")) { apiClear(); return; }
+  const lv = e.target.closest("[data-local-vol]");
+  if (lv) { const inp = document.getElementById("localVol");
+    localRun({ action: "set_volume", value: inp ? inp.value : "" }, "set speaker volume"); return; }
+  if (e.target.closest("[data-local-mute]")) { localRun({ action: "toggle_mute", target: "sink" }, "toggle speaker mute"); return; }
+  if (e.target.closest("[data-local-micmute]")) { localRun({ action: "toggle_mute", target: "source" }, "toggle microphone mute"); return; }
+  if (e.target.closest("[data-local-tone]")) { localRun({ action: "test_tone" }, "play the test tone"); return; }
+  if (e.target.closest("[data-local-snap]")) { localRun({ action: "camera_snapshot" }, "take a camera snapshot"); return; }
+  const lr = e.target.closest("[data-local-restart]");
+  if (lr) { localRun({ action: "service_restart", unit: lr.dataset.localRestart }, "restart " + lr.dataset.localRestart); return; }
+  if (e.target.closest("[data-plan-ev]")) {
+    const d = document.getElementById("planEvDate"), t = document.getElementById("planEvTitle");
+    planAct({ action: "add_event", date: d ? d.value : "", title: t ? t.value : "" }, "Adding the event"); return; }
+  if (e.target.closest("[data-plan-rem]")) {
+    const t = document.getElementById("planRemText"), d = document.getElementById("planRemDue");
+    planAct({ action: "add_reminder", text: t ? t.value : "", due: d ? d.value.replace("T", " ") : "" }, "Adding the reminder"); return; }
+  const pd = e.target.closest("[data-plan-done]");
+  if (pd) { planAct({ action: "done_reminder", id: pd.dataset.planDone }, "Marking the reminder done"); return; }
+  const px = e.target.closest("[data-plan-del]");
+  if (px) { planAct({ action: "delete", id: px.dataset.planDel }, "Deleting"); return; }
   if (e.target.closest("[data-one-btn]")) { oneGo(); return; }
   if (e.target.closest("[data-search-btn]")) { searchGo(); return; }
   if (e.target.closest("[data-sem-btn]")) { semGo(); return; }
@@ -1900,7 +2275,7 @@ function vPersonalize() {
 
   html += "<h3>Not knobs — read-only, with the reason</h3><div class='grid'>";
   const held = [
-    ["Model, providers, auth", "Which brain answers is seat machinery (seats.json + the seat paths), and credentials are never a dashboard surface. Personalization SOP §1."],
+    ["Model, providers, auth", "Which brain answers: the local seat is the floor and always answers first. A frontier provider key lives on the API tab — pick a provider, paste your key; it is stored on this machine only (mode 0600), shown back only as present/absent, and the deep tier escalates to it when it is there. (Browsermode5: this replaced the old 'credentials are never a dashboard surface' refusal — that was house-PC policy, wrong for an OS its owner configures.)"],
     ["Toolsets, command allowlist, approvals", "The capability surface — what George is allowed to do at all. Zak's red pen, changed at the source. Personalization SOP §1."],
     ["Memory char limits (2200 / 1375)", "These keys ARE the memory contract the editors above enforce. Raising a cap to fit an over-long file would falsify the contract. Personalization SOP §2."],
     ["Gateway, terminal, plugins config", "Transport and execution environment — structural, not tuning. Personalization SOP §1."],

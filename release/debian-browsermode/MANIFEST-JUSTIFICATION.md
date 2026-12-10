@@ -61,3 +61,17 @@ Debian package: it is staged payload (official .deb, see
 STAGE-PAYLOAD.md) with a web-vault fallback launcher. feh was
 considered for the wallpaper and rejected — pcmanfm already
 carries the desktop (one tool per job).
+
+## Browsermode5 additions (2026-12-10, the BM4 full-scope fix list)
+
+New list `aicore-browsermode5.list.chroot` — each package answers
+a graded FAIL in BM4-FULL-SCOPE-TEST-20261210.md:
+
+| Package | Registry function |
+|---|---|
+| alacritty | The default terminal (item 5): the Herdr/Adjust/Ask doors' host; Ctrl+Shift+C/V copy/paste by default. Replaces xterm at the doors (xterm stays installed as a fallback) |
+| xclip, xsel | Clipboard tooling for scripts and the terminal (item 5 / 5.4 FAIL — the image shipped none, and the Tailscale auth URL could not be copied, M7) |
+| vim | Makes the shipped vim.desktop entry true (7.6 FAIL: only vim-tiny was installed) |
+| ace-of-penguins | Games surface (item 10 / 7.3 FAIL): a small X11 card/puzzle set with its own menu entries |
+| bsdgames | Games surface: the classic text-game shelf, kilobytes |
+| gnome-sudoku | Games surface: one recognisable modern desktop game |

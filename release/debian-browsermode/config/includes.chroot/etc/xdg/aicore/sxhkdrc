@@ -1,4 +1,7 @@
-# AI Core live session keys (rebuild 2026-12-08). The Chromebook
+# AI Core live session keys (rebuild 2026-12-08).
+# Terminal is Alacritty (browsermode5): copy/paste is
+# Ctrl+Shift+C / Ctrl+Shift+V everywhere, and xclip/
+# xsel are in the image for scripts. The Chromebook
 # top row sends the XF86 keysyms below; brightnessctl answers them
 # (its udev rule grants the video group, the live user is in it).
 # Volume keys drive WirePlumber's wpctl (PipeWire native).
@@ -13,8 +16,8 @@ XF86AudioLowerVolume
 XF86AudioMute
 	wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
 ctrl + alt + t
-	xterm
+	alacritty
 Print
 	flameshot gui
 ctrl + alt + h
-	xterm -e aicore-herdr
+	alacritty -e aicore-herdr

@@ -9,7 +9,7 @@ SRC=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 # system user/group (the OS-design principal, spec SS1)
 getent group aicore >/dev/null || groupadd --system aicore
 id aicore >/dev/null 2>&1 || useradd --system --gid aicore --home-dir /var/lib/aicore --shell /usr/bin/nologin aicore
-install -d -o aicore -g aicore /var/lib/aicore
+install -d -o root -g aicore -m 2775 /var/lib/aicore
 install -d /usr/libexec/aicore /etc/aicore /usr/share/aicore
 install -m755 "$SRC/libexec/floor.py" /usr/libexec/aicore/floor.py
 install -m755 "$SRC/libexec/dashboard.py" /usr/libexec/aicore/dashboard.py

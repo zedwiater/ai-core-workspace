@@ -171,6 +171,132 @@ def check_microvm():
                       "launcher MISSING"}
 
 
+def check_adjust_permissions():
+    # Browsermode5, item 3: the desktop user must be able to
+    # write the state aicore-adjust exists to adjust. Proven
+    # structurally here (dir root:aicore 2775, loopconfig in
+    # group aicore + group-writable, a human user seated in the
+    # group); the persona test proves it live as the user.
+    import grp, pwd, stat as statmod
+    cfg = os.path.join(STATE, "loopconfig.json")
+    bits = []
+    ok = True
+    try:
+        st = os.stat(STATE)
+        gname = grp.getgrgid(st.st_gid).gr_name
+        if gname != "aicore" or not (st.st_mode & statmod.S_IWGRP):
+            ok = False
+            bits.append(f"state dir group={gname} "
+                        f"mode={oct(st.st_mode & 0o7777)}")
+        else:
+            bits.append("state dir root:aicore group-writable")
+    except Exception as e:
+        ok = False
+        bits.append(f"state dir unreadable: {e}")
+    if os.path.exists(cfg):
+        try:
+            st = os.stat(cfg)
+            gname = grp.getgrgid(st.st_gid).gr_name
+            if gname != "aicore" or not (st.st_mode & statmod.S_IWGRP):
+                ok = False
+                bits.append(f"loopconfig group={gname} "
+                            f"mode={oct(st.st_mode & 0o7777)}")
+            else:
+                bits.append("loopconfig group-writable")
+        except Exception as e:
+            ok = False
+            bits.append(f"loopconfig unreadable: {e}")
+    seated = []
+    for pw in pwd.getpwall():
+        if pw.pw_uid >= 1000 and pw.pw_dir.startswith("/home/"):
+            try:
+                groups = [g.gr_name for g in grp.getgrall()
+                          if pw.pw_name in g.gr_mem]
+            except Exception:
+                groups = []
+            if "aicore" in groups:
+                seated.append(pw.pw_name)
+    if seated:
+        bits.append("users seated in aicore group: " +
+                    ", ".join(seated))
+    else:
+        ok = False
+        bits.append("no human user is in the aicore group yet")
+    return {"name": "adjust_permissions", "pass": bool(ok), "ms": 0,
+            "detail": "; ".join(bits)}
+
+
+def check_ssh_door():
+    # Browsermode5, item 1: key-only sshd + a staged
+    # authorized_keys in a human home.
+    import glob as globmod
+    bits = []
+    ok = True
+    conf = ""
+    try:
+        conf = open("/etc/ssh/sshd_config.d/60-aicore.conf").read()
+    except Exception:
+        pass
+    if "PasswordAuthentication no" in conf:
+        bits.append("sshd key-only drop-in present")
+    else:
+        ok = False
+        bits.append("sshd key-only drop-in MISSING")
+    staged = [p for p in globmod.glob("/home/*/.ssh/authorized_keys")]
+    if staged:
+        bits.append("authorized_keys staged: " + ", ".join(staged))
+    else:
+        ok = False
+        bits.append("no staged authorized_keys in any home")
+    return {"name": "ssh_door", "pass": bool(ok), "ms": 0,
+            "detail": "; ".join(bits)}
+
+
+def check_hardware_conformance():
+    # Zak's ruling (2026-12-10): initialization like a normal
+    # OS — detect the actual hardware first, conform drivers to
+    # IT, only then set loops/tiers/paths against it. This check
+    # is the battery's first stage for that reason: for every
+    # PCI device in the classes the loops depend on (audio,
+    # display, network), record the device and the driver the
+    # kernel actually bound to it. A present device with NO
+    # driver bound is a conformance failure — the machine's
+    # hardware was seen but not served — and it is named here
+    # rather than discovered later as a dead loop.
+    import glob as g
+    classes = {"0x04": "audio", "0x03": "display", "0x02": "network"}
+    found, unbound = [], []
+    for dev in sorted(g.glob("/sys/bus/pci/devices/*")):
+        try:
+            cls = open(os.path.join(dev, "class")).read().strip()
+            ven = open(os.path.join(dev, "vendor")).read().strip()
+            did = open(os.path.join(dev, "device")).read().strip()
+        except Exception:
+            continue
+        kind = classes.get(cls[:4])
+        if not kind:
+            continue
+        drv = ""
+        try:
+            drv = os.path.basename(
+                os.readlink(os.path.join(dev, "driver")))
+        except Exception:
+            drv = ""
+        rec = f"{kind} {ven}:{did} driver={drv or 'NONE'}"
+        found.append(rec)
+        if not drv:
+            unbound.append(rec)
+    ok = bool(found) and not unbound
+    return {"name": "hardware_conformance", "pass": bool(ok),
+            "ms": 0,
+            "detail": ("detected + driver-bound: " +
+                       "; ".join(found) if found else
+                       "no audio/display/network PCI devices "
+                       "detected") +
+                      ("; UNBOUND: " + "; ".join(unbound)
+                       if unbound else "")}
+
+
 def check_live_loops():
     p = os.path.join(STATE, "live-loops", "storage.json")
     for _ in range(10):  # the service starts in parallel; give it a
@@ -193,9 +319,11 @@ def check_live_loops():
 def main():
     os.makedirs(STATE, exist_ok=True)
     checks = []
-    for fn in (check_floor, check_node, check_delta, check_seat,
+    for fn in (check_hardware_conformance,
+               check_floor, check_node, check_delta, check_seat,
                check_audio, check_camera, check_peripherals,
-               check_microvm, check_live_loops):
+               check_microvm, check_live_loops,
+               check_adjust_permissions, check_ssh_door):
         try:
             checks.append(fn())
         except Exception as e:

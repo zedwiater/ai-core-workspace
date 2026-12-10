@@ -11,12 +11,14 @@ echo "Tailscale is installed and running (the default network tier)."
 echo "What remains is YOUR account sign-in — by design, no image"
 echo "can do it for you. To sign in, run:"
 echo ""
-echo "    sudo tailscale up"
+echo "    sudo tailscale up --ssh"
 echo ""
 echo "and approve this machine in the browser window that opens."
+echo "(--ssh also turns on Tailscale SSH, so you can reach"
+echo " this machine from your other computers on the tailnet.)"
 printf "Run it now? [y/N] "
 read -r ans
 case "$ans" in
-  y|Y) sudo tailscale up ;;
-  *) echo "Skipped — run 'sudo tailscale up' any time." ;;
+  y|Y) sudo tailscale up --ssh ;;
+  *) echo "Skipped — run 'sudo tailscale up --ssh' any time." ;;
 esac

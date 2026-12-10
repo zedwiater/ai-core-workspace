@@ -134,10 +134,72 @@ def main():
              if ln.lower().startswith("card ")]
     ucm = sorted(os.path.basename(p) for p in
                  glob.glob("/usr/share/alsa/ucm2/Intel/*"))[:30]
+    # --- conformance (Zak's ruling, 2026-12-10): key the audio
+    # story off the DETECTED hardware, not the design machine's
+    # assumptions. Name the codec this machine actually has and
+    # the UCM profile (if any) that matches IT — e.g. the x360
+    # class presents sof-rt5682; a generic "SOF present" claim
+    # is how browsermode2 shipped a Dummy Output.
+    detected_codec = ""
+    try:
+        for codec_path in sorted(
+                glob.glob("/proc/asound/card*/codec#*")):
+            for ln in open(codec_path).read().splitlines():
+                if ln.lower().startswith("codec:"):
+                    detected_codec = ln.split(":", 1)[1].strip()
+                    break
+            if detected_codec:
+                break
+    except Exception:
+        pass
+    card_long_names = []
+    try:
+        for ln in open("/proc/asound/cards").read().splitlines():
+            if "]:" in ln:
+                card_long_names.append(
+                    ln.split("]:", 1)[1].strip())
+    except Exception:
+        pass
+    machine_driver = ""
+    for ln in sof_lines:
+        m = re.search(r"\b(sof[-_][a-z0-9_-]+|snd[-_]sof[-_][a-z0-9_-]+)\b",
+                      ln, re.I)
+        if m:
+            machine_driver = m.group(1)
+            break
+    probe_bits = set()
+    for src in (detected_codec, machine_driver,
+                " ".join(card_long_names)):
+        for tok in re.findall(r"[a-z]{2,}\d{3,}[a-z0-9]*|\brt\d{4}\b|"
+                              r"\bmax\d{4,}\b|\bsof[-_][a-z0-9]+\b",
+                              (src or "").lower()):
+            probe_bits.add(tok.replace("_", "-"))
+    ucm_matches = []
+    if probe_bits:
+        try:
+            for base, _dirs, files in os.walk("/usr/share/alsa/ucm2"):
+                for name in files:
+                    low = name.lower()
+                    if any(b in low for b in probe_bits):
+                        ucm_matches.append(
+                            os.path.join(base, name)
+                            .replace("/usr/share/alsa/ucm2/", ""))
+                for d in list(_dirs):
+                    if any(b in d.lower() for b in probe_bits):
+                        ucm_matches.append(
+                            os.path.join(base, d)
+                            .replace("/usr/share/alsa/ucm2/", "")
+                            + "/")
+        except Exception:
+            pass
     state = {
         "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "cards": cards,
         "card_present": bool(cards),
+        "detected_codec": detected_codec,
+        "card_long_names": card_long_names,
+        "machine_driver": machine_driver,
+        "ucm_profile_matches": sorted(set(ucm_matches))[:20],
         "capture_devices": [ln for ln in arecord.splitlines()
                             if ln.lower().startswith("card ")],
         "sof_log_tail": sof_lines,

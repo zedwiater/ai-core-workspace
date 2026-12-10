@@ -2,7 +2,7 @@
 Type=Application
 Name=Adjust Loops & Tiers
 Comment=Change this machine's loop and tier sizing (snapshot-first, ledgered)
-Exec=xterm -e aicore-adjust
+Exec=alacritty -e aicore-adjust
 Icon=preferences-system
 Terminal=false
 Categories=Settings;

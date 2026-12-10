@@ -74,6 +74,47 @@ open("/var/lib/aicore/census/survey.json", "w").write(json.dumps(rec, indent=1))
 print("survey: written /var/lib/aicore/census/survey.json")
 PYEOF
 
+# --- (1b) DRIVER CONFORMANCE (Zak's ruling, 2026-12-10) --------
+# Initialization like a normal OS: detect the hardware (census,
+# above), conform drivers to THAT hardware, and only then set
+# loops/tiers/paths against it. This stage records, for the
+# device classes the loops depend on, which driver the kernel
+# actually bound — before any loop config exists. A device with
+# no driver bound is named in the record (and in the first-boot
+# battery's hardware_conformance check), never silently
+# assumed away.
+python3 - <<'PYEOF' || true
+import glob, json, os, time
+classes = {"0x04": "audio", "0x03": "display", "0x02": "network"}
+found, unbound = [], []
+for dev in sorted(glob.glob("/sys/bus/pci/devices/*")):
+    try:
+        cls = open(os.path.join(dev, "class")).read().strip()
+        ven = open(os.path.join(dev, "vendor")).read().strip()
+        did = open(os.path.join(dev, "device")).read().strip()
+    except Exception:
+        continue
+    kind = classes.get(cls[:4])
+    if not kind:
+        continue
+    try:
+        drv = os.path.basename(os.readlink(os.path.join(dev, "driver")))
+    except Exception:
+        drv = ""
+    rec = {"class": kind, "id": f"{ven}:{did}", "driver": drv or None}
+    found.append(rec)
+    if not drv:
+        unbound.append(rec)
+out = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+       "order": "census (detect) -> conformance (drivers bound to "
+                "the detected hardware) -> sizing/loops/paths",
+       "devices": found, "unbound": unbound}
+open("/var/lib/aicore/census/conformance.json", "w").write(
+    json.dumps(out, indent=1))
+print(f"conformance: {len(found)} devices driver-bound, "
+      f"{len(unbound)} unbound")
+PYEOF
+
 # --- (2) headroom grade + MODEL SIZING (before any index) ---------
 python3 /usr/libexec/aicore/headroom.py || echo "headroom: FAILED (loopconfig absent; dashboard shows it absent)"
 
@@ -137,7 +178,7 @@ try:
 except Exception:
     pass
 rec = {"mode": "tailscale", "state": state,
-       "note": "Default tier (Dec 9 ruling): tailscale is installed and its service enabled automatically at install. One user step remains: run `tailscale up` and authenticate with your account. Opt out by choosing mode air-gapped (no overlay network).",
+       "note": "Default tier (Dec 9 ruling): tailscale is installed and its service enabled automatically at install. One user step remains: run `sudo tailscale up --ssh` and authenticate with your account (--ssh also turns on Tailscale SSH, so you can reach this machine over your tailnet). Opt out by choosing mode air-gapped (no overlay network).",
        "recorded": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
 open("/var/lib/aicore/network-tier.json", "w").write(json.dumps(rec, indent=1))
 print(f"network-tier: tailscale default recorded ({state})")
@@ -155,10 +196,19 @@ This machine booted AI Core OS. Three things are YOUR steps, by
 design — everything else already ran:
 
 1. TAILSCALE — installed and running, waiting on your account:
-   open a terminal (Ctrl+Alt+T) and run:  tailscale up
-2. AGENT MICROVM — Docker Sandboxes setup is yours (Docker
-   sign-in): menu -> AI Core -> Set up the agent microVM.
-3. SUDO — stays your hand. Nothing here sends or publishes.
+   open a terminal (Ctrl+Alt+T) and run:  sudo tailscale up --ssh
+   (--ssh also lets you reach this machine over your tailnet.)
+2. AGENT MICROVM — optional, and yours to start (it asks for a
+   free Docker account): menu -> Set Up the Agent MicroVM.
+3. SSH — this machine accepts key-only SSH. Your key file is
+   already staged: paste your public key into
+   ~/.ssh/authorized_keys (the file explains itself), then
+   ssh in from your other computer.
+4. FRONTIER API (optional) — the local model answers on its
+   own; if you want a big cloud model for hard questions, open
+   the dashboard's API tab and paste your provider key. It is
+   stored on this machine only.
+5. SUDO — stays your hand. Nothing here sends or publishes.
 
 Already done for you at first boot: the crawl (hardware ->
 model sizing -> index), the headroom-graded loop setup, the
@@ -195,6 +245,30 @@ open("/var/lib/aicore/gate-state.json", "w").write(json.dumps(rec, indent=1))
 print("gate-state: initial written")
 PYEOF
 fi
+
+# --- (4g) state permissions + group seats (browsermode5, item 3)
+# The state dir is root:aicore 2775 (setgid) from install-layer;
+# the writer units run UMask=0002 so their files land group-
+# writable. This pass seats every human user in the aicore group
+# (idempotent; aicore-autologin.service does the same before the
+# display manager on installed boots) and normalizes the files
+# the adjustment tools write, so aicore-adjust works AS THE
+# DESKTOP USER — proven that way in the browsermode5 test.
+for HOME_DIR in /home/*; do
+  [ -d "$HOME_DIR" ] || continue
+  U=$(basename "$HOME_DIR")
+  id -nG "$U" 2>/dev/null | tr ' ' '\n' | grep -qx aicore ||
+    usermod -aG aicore "$U" 2>/dev/null || true
+done
+mkdir -p "$STATE/deltas" "$STATE/captures"
+chgrp aicore "$STATE/deltas" "$STATE/captures" 2>/dev/null || true
+chmod 2775 "$STATE/deltas" "$STATE/captures" 2>/dev/null || true
+for f in loopconfig.json changes.jsonl planner.json; do
+  if [ -f "$STATE/$f" ]; then
+    chgrp aicore "$STATE/$f" 2>/dev/null || true
+    chmod 0664 "$STATE/$f" 2>/dev/null || true
+  fi
+done
 
 { echo ""; echo "## Crawl order (browsermode4)"; echo "- census -> headroom + model sizing (seat-choice.json) -> index (index.json) -> harness/collector/network/kernel-state. Model size is searched against hardware BEFORE indexing (Zak's correction, 2026-12-10)."; } >> "$STATE/expectations.md"
 

@@ -1,0 +1,13 @@
+[Unit]
+Description=AI Core installed first screen (autologin -> the machine's real user; browsermode5)
+Before=display-manager.service lightdm.service
+Wants=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/aicore/autologin-setup.sh
+RemainAfterExit=yes
+User=root
+
+[Install]
+WantedBy=multi-user.target

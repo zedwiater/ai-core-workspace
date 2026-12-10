@@ -52,6 +52,14 @@ def save(cfg, key, old, new):
     shutil.copy2(CFG, bak)
     with open(CFG, "w") as f:
         json.dump(cfg, f, indent=1)
+    # Keep the state group-writable (browsermode5, item 3): the
+    # next writer may be the dashboard or a root unit, and the
+    # desktop user's seat in the aicore group is the mechanism.
+    for p in (CFG, bak):
+        try:
+            os.chmod(p, 0o664)
+        except Exception:
+            pass
     rec = {"id": "c" + time.strftime("%Y%m%d%H%M%S"),
            "action": "aicore-adjust", "target": CFG,
            "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
@@ -62,6 +70,10 @@ def save(cfg, key, old, new):
            "helper_note": "snapshot at " + bak}
     with open(LEDGER, "a") as f:
         f.write(json.dumps(rec) + "\n")
+    try:
+        os.chmod(LEDGER, 0o664)
+    except Exception:
+        pass
     print(f"ADJUST_OK {key}: {old!r} -> {new!r} "
           f"(snapshot {bak}, ledgered {rec['id']})")
 
@@ -138,4 +150,20 @@ def main():
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except PermissionError:
+        # Never a bare traceback (browsermode5, item 3): the
+        # state dir is group-aicore group-writable and the
+        # desktop user is seated in that group at first boot —
+        # a permission failure here means this session predates
+        # the seat (log out and back in once) or the state was
+        # written by something outside the layer.
+        print("aicore-adjust: permission denied writing "
+              "/var/lib/aicore.\n"
+              "Your account is seated in the 'aicore' group at "
+              "first boot — if this session started before that "
+              "seat landed, log out and back in once and retry. "
+              "If it still fails, check: ls -l /var/lib/aicore "
+              "(the directory should be root:aicore, mode 2775).")
+        raise SystemExit(3)

@@ -5,6 +5,7 @@ Wants=aicore-greeter.service aicore-dashboard.service
 ConditionPathExists=!/var/lib/aicore/setup-record.json
 
 [Service]
+UMask=0002
 Type=oneshot
 ExecStart=/usr/bin/python3 /usr/libexec/aicore/first-boot-test.py
 RemainAfterExit=yes

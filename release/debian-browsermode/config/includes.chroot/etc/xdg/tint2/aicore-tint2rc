@@ -39,7 +39,7 @@ launcher_item_app = /usr/share/applications/aicore-menu.desktop
 launcher_item_app = /usr/share/applications/firefox-esr.desktop
 launcher_item_app = /usr/share/applications/pcmanfm.desktop
 launcher_item_app = /usr/share/applications/aicore-herdr.desktop
-launcher_item_app = /usr/share/applications/xterm.desktop
+launcher_item_app = /usr/share/applications/Alacritty.desktop
 
 taskbar_mode = single_desktop
 taskbar_hide_if_empty = 0
@@ -84,7 +84,7 @@ clock_font = Inter 13
 clock_padding = 8 2
 clock_background_id = 0
 clock_font_color = #ffffff 100
-clock_lclick_command = xterm
+clock_lclick_command = alacritty
 
 battery = 1
 battery_low_status = 15
@@ -148,7 +148,7 @@ execp_cache_icon = 0
 execp_continuous = 0
 execp_markup = 0
 execp_tooltip = The always-seat on this machine — click: ask it in a terminal
-execp_lclick_command = xterm -e aicore-ask
+execp_lclick_command = alacritty -e aicore-ask
 execp_rclick_command =
 execp_mclick_command =
 execp_uwheel_command =

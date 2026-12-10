@@ -1,0 +1,17 @@
+# AI Core terminal (browsermode5) — Alacritty.
+# Copy/paste is the universal pair, built into Alacritty's
+# defaults and stated here so nobody has to discover it:
+#   Ctrl+Shift+C  copy        Ctrl+Shift+V  paste
+# (xclip and xsel are also in the image for scripts.)
+[font]
+normal = { family = "JetBrains Mono" }
+size = 14.0
+
+[window]
+padding = { x = 8, y = 8 }
+
+[keyboard]
+bindings = [
+  { key = "C", mods = "Control|Shift", action = "Copy" },
+  { key = "V", mods = "Control|Shift", action = "Paste" },
+]
