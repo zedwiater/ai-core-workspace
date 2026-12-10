@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# aicore-herdr — build (or find) the AI Core Herdr window on this PC.
+# aicore-herdr — build (or find) the AI Core Herdr window on THIS
+# machine (in-image variant, browsermode4).
 #
 # PLAIN: opens the named Herdr session "aicore" and, if the AI Core
 # workspace is not there yet, builds it: an Overview tab running the
-# persistent status stream (greeting at its head), plus the nine tabs
-# of spec S9.2/S9.7 — Crawl, Agent Work, Pipes & Loops, Tiers & Seats,
-# Metrics, Telemetry, VMs, Deltas, Gate — over this PC's own live
-# sources (this machine is the canonical node: live files, no mirror
-# stamps). Safe to re-run: if the full layout exists it changes
+# persistent status stream (greeting at its head), plus the tabs of
+# spec S9.2/S9.7 — Crawl, Agent Work, Pipes & Loops, Tiers & Seats,
+# Metrics, Telemetry, VMs, Deltas, Gate — and Help & Adjust, all
+# over THIS machine's own live sources (/var/lib/aicore + live
+# probes; the in-image harness build reads no other machine's
+# paths). Safe to re-run: if the full layout exists it changes
 # nothing and just prints the attach command; if an older partial
 # layout exists it is closed and rebuilt whole, and the run says so.
 set -uo pipefail
@@ -61,7 +63,7 @@ for w in d.get('result', {}).get('workspaces', []):
 if [ -n "$WSID" ]; then
   HAVE_TABS=$("$HERDR" --session "$SESSION" tab list 2>/dev/null | WSID="$WSID" python3 -c "
 import json, os, sys
-want = {'Crawl', 'Agent Work', 'Metrics', 'Telemetry', 'VMs', 'Deltas', 'Gate'}
+want = {'Crawl', 'Agent Work', 'Metrics', 'Telemetry', 'VMs', 'Deltas', 'Gate', 'Help & Adjust'}
 try:
     d = json.load(sys.stdin)
 except Exception:
@@ -70,12 +72,12 @@ labels = {t.get('label') for t in d.get('result', {}).get('tabs', [])
           if t.get('workspace_id') == os.environ.get('WSID', '')}
 print(len(want & labels))
 ")
-  if [ "$HAVE_TABS" = "7" ]; then
+  if [ "$HAVE_TABS" = "8" ]; then
     echo "AI Core window already built in Herdr session '$SESSION'."
     echo "Attach with:  herdr --session $SESSION"
     exit 0
   fi
-  echo "aicore-herdr: an older partial AI Core layout exists (workspace $WSID) - closing it and rebuilding the full nine-tab layout."
+  echo "aicore-herdr: an older partial AI Core layout exists (workspace $WSID) - closing it and rebuilding the full layout."
   "$HERDR" --session "$SESSION" workspace close "$WSID" >/dev/null 2>&1 || {
     echo "aicore-herdr: could not close the partial workspace $WSID." >&2
     exit 1
@@ -99,7 +101,7 @@ for path in sys.argv[1:]:
 " "$@"; }
 
 WS_JSON=$("$HERDR" --session "$SESSION" workspace create \
-  --label "AI Core - PC" --cwd "$HOME" --no-focus) || {
+  --label "AI Core" --cwd "$HOME" --no-focus) || {
   echo "aicore-herdr: workspace create failed" >&2; exit 1; }
 WS=$(echo "$WS_JSON" | dig workspace.workspace_id workspace.id)
 TAB1=$(echo "$WS_JSON" | dig tab.tab_id tab.id)
@@ -132,6 +134,7 @@ mk_tab "Telemetry" tab_telemetry.py
 mk_tab "VMs" tab_vms.py
 mk_tab "Deltas" tab_deltas.py
 mk_tab "Gate" tab_gate.py
+mk_tab "Help & Adjust" tab_help.py
 
 "$HERDR" --session "$SESSION" workspace focus "$WS" >/dev/null 2>&1 || true
 "$HERDR" --session "$SESSION" tab focus "$TAB1" >/dev/null 2>&1 || true

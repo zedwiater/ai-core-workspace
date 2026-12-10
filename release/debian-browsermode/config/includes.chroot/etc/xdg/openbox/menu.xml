@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AI Core start menu (browsermode4, B8): the same menu the
+     panel's Menu button (jgmenu) mirrors from .desktop files.
+     Right-click on the desktop shows it too. -->
+<openbox_menu xmlns="http://openbox.org/"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://openbox.org/
+                file:///usr/share/openbox/menu.xsd">
+
+<menu id="root-menu" label="AI Core">
+  <item label="Dashboard (web)">
+    <action name="Execute"><execute>firefox-esr http://127.0.0.1:8099</execute></action>
+  </item>
+  <item label="AI Core window (Herdr / CLI)">
+    <action name="Execute"><execute>xterm -e aicore-herdr</execute></action>
+  </item>
+  <item label="Ask the seat">
+    <action name="Execute"><execute>xterm -e aicore-ask</execute></action>
+  </item>
+  <item label="Help &amp; Adjust (in Herdr)">
+    <action name="Execute"><execute>xterm -e aicore-herdr</execute></action>
+  </item>
+  <separator />
+  <item label="Install AI Core to disk">
+    <action name="Execute"><execute>su-to-root -X -c /usr/sbin/debian-installer-launcher</execute></action>
+  </item>
+  <separator />
+  <item label="Files">
+    <action name="Execute"><execute>pcmanfm</execute></action>
+  </item>
+  <item label="Camera">
+    <action name="Execute"><execute>guvcview</execute></action>
+  </item>
+  <item label="Media player">
+    <action name="Execute"><execute>mpv --player-operation-mode=pseudo-gui</execute></action>
+  </item>
+  <item label="OBS Studio">
+    <action name="Execute"><execute>obs</execute></action>
+  </item>
+  <item label="Screenshot">
+    <action name="Execute"><execute>flameshot gui</execute></action>
+  </item>
+  <item label="Bitwarden">
+    <action name="Execute"><execute>aicore-bitwarden</execute></action>
+  </item>
+  <separator />
+  <menu id="settings-menu" label="Settings">
+    <item label="Sound (mixer)">
+      <action name="Execute"><execute>pavucontrol</execute></action>
+    </item>
+    <item label="Brightness…">
+      <action name="Execute"><execute>aicore-bright-ui</execute></action>
+    </item>
+    <item label="Network connections">
+      <action name="Execute"><execute>nm-connection-editor</execute></action>
+    </item>
+    <item label="Bluetooth">
+      <action name="Execute"><execute>blueman-manager</execute></action>
+    </item>
+    <item label="Adjust loops &amp; tiers">
+      <action name="Execute"><execute>xterm -e aicore-adjust</execute></action>
+    </item>
+    <item label="Set up the agent microVM">
+      <action name="Execute"><execute>xterm -e aicore-microvm-setup</execute></action>
+    </item>
+    <item label="Tailscale sign-in (your step)">
+      <action name="Execute"><execute>xterm -e tailscale-up-hint</execute></action>
+    </item>
+  </menu>
+  <item label="Terminal">
+    <action name="Execute"><execute>xterm</execute></action>
+  </item>
+  <separator />
+  <item label="Reconfigure">
+    <action name="Reconfigure" />
+  </item>
+  <item label="Restart">
+    <action name="Restart" />
+  </item>
+  <item label="Exit">
+    <action name="Exit" />
+  </item>
+</menu>
+
+</openbox_menu>

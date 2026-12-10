@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=AI Core Dashboard
+Comment=This machine's dashboard — seat, loops, setup record, Ask
+Exec=firefox-esr http://127.0.0.1:8099
+Icon=web-browser
+Terminal=false
+Categories=Network;

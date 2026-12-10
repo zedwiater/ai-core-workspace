@@ -1,0 +1,9 @@
+#!/bin/sh
+# Panel seat readout (browsermode4): "Seat on" when the always-seat
+# answers its health probe, "Seat off" when it doesn't — the same
+# probe the Overview pane uses, so the surfaces never disagree.
+if curl -s -m 2 -o /dev/null http://127.0.0.1:11435/health 2>/dev/null; then
+  echo "Seat on"
+else
+  echo "Seat off"
+fi

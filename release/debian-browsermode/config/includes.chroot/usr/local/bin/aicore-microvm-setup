@@ -1,0 +1,50 @@
+#!/bin/sh
+# aicore-microvm-setup — the agent microVM door (browsermode4, D15).
+# PLAIN: AI Core's agent separation runs on Docker Sandboxes (sbx):
+# one microVM per agent, a credential proxy, a per-sandbox network
+# allowlist, one shared folder. Setting it up needs two things that
+# are the USER's steps by design — downloading the tool and signing
+# in with the user's own Docker account. This launcher presents
+# those instructions on screen (never a silent absence), records
+# that they were presented in the setup record's terms
+# (/var/lib/aicore/microvm.json), and runs the download only when
+# the user says go in this terminal.
+set -u
+REC=/var/lib/aicore/microvm.json
+mkdir -p /var/lib/aicore 2>/dev/null || true
+python3 - <<'PYEOF' 2>/dev/null || true
+import json, time
+rec = {"presented": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+       "state": "instructions-presented",
+       "note": "Docker Sandboxes (sbx): the sign-in is the user's "
+               "own step; nothing was installed or signed in "
+               "automatically."}
+open("/var/lib/aicore/microvm.json", "w").write(json.dumps(rec, indent=1))
+PYEOF
+cat <<'EOF'
+AI Core — agent microVM (Docker Sandboxes)
+==========================================
+Why: agents on this machine run inside a microVM each — their own
+filesystem scope, credentials proxied (real keys never enter the
+sandbox), and a network allowlist. That separation is architectural,
+not a promise in a config file.
+
+Your two steps (by design, they are yours):
+  1. Install the tool (needs network):
+       curl -fsSL https://get.docker.com | sh        (Docker Engine)
+       then install sbx per Docker Sandboxes docs
+       (docs.docker.com/ai/sandboxes)
+  2. Sign in with YOUR Docker account when sbx asks
+       sbx login
+     — the sign-in is per-machine and cannot be done for you.
+
+After that, the house-shaped kits run as:
+       sbx run <kit>   (see the guidance corpus, doc 01/04)
+
+EOF
+printf "Run step 1's download now? [y/N] "
+read -r ans
+case "$ans" in
+  y|Y) curl -fsSL https://get.docker.com | sh ;;
+  *) echo "Skipped — this launcher stays in the menu; nothing was installed." ;;
+esac

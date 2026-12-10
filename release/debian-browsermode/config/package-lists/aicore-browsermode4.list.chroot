@@ -1,0 +1,47 @@
+# BROWSERMODE4 2026-12-10 — from Zak's browsermode3 METAL verdicts.
+# Every package maps to a named item in the build brief:
+#   debian-installer-launcher - B6: a visible Install option in the
+#     live session (its own "Install Debian" entry + our desktop /
+#     menu icon) launching the debian-installer already in the image.
+#   bluez + blueman - B7: Bluetooth working with a tray control
+#     (blueman-applet in the tray, blueman-manager in the menu).
+#     firmware-misc-nonfree already carries the Intel BT blobs.
+#   jgmenu - B8: the start menu (panel launcher + menu content over
+#     .desktop files), wave-themed in skel.
+#   pcmanfm - C9 + desktop icons/wallpaper: the file manager
+#     (pinned in the panel), and its desktop layer carries the
+#     Desktop icons + the wave wallpaper.
+#   mpv - C9: the media player (light, plays what the live loops
+#     and the camera record).
+#   obs-studio - C10: OBS, named by Zak. Big Qt/ffmpeg closure —
+#     accepted on his word, recorded in the build record's weight
+#     accounting.
+#   flameshot - C10: screenshot ability, bound to Print.
+#   yad - A5: the brightness slider dialog (a real control wired
+#     to brightnessctl from the panel executor).
+#   fswebcam - D14: timelapse stills for the live camera loop.
+#   pulseaudio-utils - A1: pactl for the audio diagnostic's sink
+#     enumeration (wpctl covers WirePlumber; pactl is the second
+#     witness).
+#   pciutils - A1 (build C): lspci was missing in the rig when the
+#     audio diagnosis needed the controller's own identity; the
+#     diagnostic and any human at the terminal both want it.
+#   fonts-inter + fonts-jetbrains-mono - A2/A3: the font stack —
+#     Inter for UI (dashboard-matched), JetBrains Mono for the
+#     terminal/Herdr. DejaVu stays as fallback.
+#   feh - NOT included: pcmanfm carries the wallpaper (one tool
+#     per job).
+debian-installer-launcher
+bluez
+blueman
+jgmenu
+pcmanfm
+mpv
+obs-studio
+flameshot
+yad
+fswebcam
+pulseaudio-utils
+fonts-inter
+fonts-jetbrains-mono
+pciutils

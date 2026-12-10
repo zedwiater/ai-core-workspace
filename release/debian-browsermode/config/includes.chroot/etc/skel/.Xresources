@@ -1,0 +1,11 @@
+! AI Core text sizing (browsermode4, A2): readable at laptop
+! distance — 120 DPI text rendering, big terminal font.
+Xft.dpi: 120
+Xft.antialias: true
+Xft.hinting: true
+Xft.hintstyle: hintslight
+XTerm*faceName: JetBrains Mono
+XTerm*faceSize: 15
+XTerm*background: #0b1e2e
+XTerm*foreground: #eaf6fa
+XTerm*scrollBar: false

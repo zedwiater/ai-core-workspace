@@ -18,9 +18,14 @@ install -m755 "$SRC/libexec/greeter.sh" /usr/libexec/aicore/greeter.sh
 install -m755 "$SRC/libexec/headroom.py" /usr/libexec/aicore/headroom.py
 install -m755 "$SRC/libexec/first-boot-test.py" /usr/libexec/aicore/first-boot-test.py
 install -m755 "$SRC/libexec/kernel-update-state.py" /usr/libexec/aicore/kernel-update-state.py
+install -m755 "$SRC/libexec/collect-image.py" /usr/libexec/aicore/collect-image.py
+install -m755 "$SRC/libexec/index.py" /usr/libexec/aicore/index.py
+install -m755 "$SRC/libexec/audio-diag.py" /usr/libexec/aicore/audio-diag.py
+install -m755 "$SRC/libexec/live-loops.py" /usr/libexec/aicore/live-loops.py
+install -m755 "$SRC/libexec/aicore-adjust" /usr/local/bin/aicore-adjust
 install -m755 "$SRC/libexec/aicore-seat" /usr/local/bin/aicore-seat
 install -m755 "$SRC/libexec/payload-select.sh" /usr/libexec/aicore/payload-select.sh
-for u in aicore-greeter aicore-census aicore-floor aicore-dashboard aicore-firstboot aicore-seat; do
+for u in aicore-greeter aicore-census aicore-floor aicore-dashboard aicore-firstboot aicore-seat aicore-live-loops; do
   install -m644 "$SRC/systemd/$u.service" "/etc/systemd/system/$u.service"
 done
 install -m644 "$SRC/systemd/aicore-kernel-update-state.service" /etc/systemd/system/aicore-kernel-update-state.service
@@ -29,6 +34,14 @@ install -m644 "$SRC/polkit/49-aicore.rules" /etc/polkit-1/rules.d/49-aicore.rule
 install -m440 "$SRC/sudoers/aicore" /etc/sudoers.d/aicore
 install -m644 "$SRC/etc-aicore/payload-mode.conf" /etc/aicore/payload-mode.conf
 install -m644 "$SRC/etc-aicore/expectations-template.md" /etc/aicore/expectations-template.md
+if [ -d "$SRC/dashboard-ui" ]; then
+  rm -rf /usr/share/aicore/dashboard-ui
+  cp -r "$SRC/dashboard-ui" /usr/share/aicore/dashboard-ui
+fi
+if [ -d "$SRC/harness-image" ]; then
+  rm -rf /usr/share/aicore/harness-image
+  cp -r "$SRC/harness-image" /usr/share/aicore/harness-image
+fi
 if [ -d "$SRC/guidance-corpus" ]; then
   rm -rf /usr/share/aicore/guidance-corpus
   cp -r "$SRC/guidance-corpus" /usr/share/aicore/guidance-corpus

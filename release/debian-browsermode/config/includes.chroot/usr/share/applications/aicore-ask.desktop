@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Ask the Seat
+Comment=Ask this machine's bundled small model a question
+Exec=xterm -e aicore-ask
+Icon=help-contents
+Terminal=false
+Categories=Utility;

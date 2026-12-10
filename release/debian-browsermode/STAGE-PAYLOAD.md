@@ -29,3 +29,15 @@ GLIBC_2.43 > trixie 2.41) and its binaries+libs are placed under
 config/includes.chroot/usr/share/aicore/seat/. Tailscale binaries
 land in usr/bin + usr/sbin. Per-file hashes are recorded in the
 build record.
+
+## Browsermode4 payload (2026-12-10)
+
+Bitwarden desktop (C10 — named by Zak, not in Debian): in the LAB
+guest before build.sh, download the official Linux .deb from
+Bitwarden (https://vault.bitwarden.com/download/?app=desktop&
+platform=linux&variant=deb), record its sha256 in the build
+record, and place it at
+config/includes.chroot/opt/bitwarden/bitwarden.deb. The chroot
+hook 0200-bitwarden installs it with apt dep resolution; if the
+payload is absent the hook says BITWARDEN_ABSENT and the image
+carries the web-vault launcher instead (named gap, never silent).

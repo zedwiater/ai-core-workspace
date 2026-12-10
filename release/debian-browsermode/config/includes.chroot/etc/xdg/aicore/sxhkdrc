@@ -14,3 +14,7 @@ XF86AudioMute
 	wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
 ctrl + alt + t
 	xterm
+Print
+	flameshot gui
+ctrl + alt + h
+	xterm -e aicore-herdr

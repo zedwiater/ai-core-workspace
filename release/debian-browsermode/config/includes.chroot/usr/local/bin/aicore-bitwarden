@@ -1,0 +1,8 @@
+#!/bin/sh
+# Bitwarden door (browsermode4, C10): the desktop app when the
+# payload installed it; the official web vault otherwise — never
+# a dead menu entry.
+if command -v bitwarden >/dev/null 2>&1; then
+  exec bitwarden "$@"
+fi
+exec firefox-esr https://vault.bitwarden.com

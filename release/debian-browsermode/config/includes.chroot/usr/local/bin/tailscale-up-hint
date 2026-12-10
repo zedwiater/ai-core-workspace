@@ -1,0 +1,22 @@
+#!/bin/sh
+# tailscale-up-hint — the one user step for the default network
+# tier (browsermode4, C11): tailscale is installed and its service
+# enabled automatically; the account auth is the user's own step.
+set -u
+echo "Tailscale — your one step"
+echo "=========================="
+tailscale status 2>/dev/null | head -5
+echo ""
+echo "Tailscale is installed and running (the default network tier)."
+echo "What remains is YOUR account sign-in — by design, no image"
+echo "can do it for you. To sign in, run:"
+echo ""
+echo "    sudo tailscale up"
+echo ""
+echo "and approve this machine in the browser window that opens."
+printf "Run it now? [y/N] "
+read -r ans
+case "$ans" in
+  y|Y) sudo tailscale up ;;
+  *) echo "Skipped — run 'sudo tailscale up' any time." ;;
+esac

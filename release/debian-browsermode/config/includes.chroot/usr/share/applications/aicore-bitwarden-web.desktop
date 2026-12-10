@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Bitwarden (web vault)
+Comment=Bitwarden web vault — the fallback if the desktop app payload is absent
+Exec=firefox-esr https://vault.bitwarden.com
+Icon=web-browser
+Terminal=false
+Categories=Utility;

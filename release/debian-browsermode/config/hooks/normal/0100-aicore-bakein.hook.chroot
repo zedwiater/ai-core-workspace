@@ -7,6 +7,13 @@ sh ./install-layer.sh
 systemctl enable aicore-census.service aicore-greeter.service \
                  aicore-floor.service aicore-dashboard.service \
                  aicore-firstboot.service aicore-seat.service \
+                 aicore-live-loops.service \
                  aicore-kernel-update-state.timer tailscaled.service
 /usr/libexec/aicore/payload-select.sh
+# Same normalization for the includes.chroot trees that never
+# pass through install-layer.sh (browsermode4 build B).
+for t in /etc/xdg/tint2 /usr/share/applications /usr/share/themes \
+         /usr/lib/firefox-esr/distribution /etc/xdg/openbox; do
+  [ -d "$t" ] && chmod -R a+rX "$t" || true
+done
 echo "BAKEIN_OK"

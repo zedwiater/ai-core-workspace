@@ -1,0 +1,5 @@
+#!/bin/sh
+# aicore-audio-diag — user-facing door to the audio diagnostic
+# (browsermode4, A1): runs libexec/audio-diag.py in THIS session
+# (wpctl/pactl need the session bus) and prints the verdict.
+exec python3 /usr/libexec/aicore/audio-diag.py "$@"

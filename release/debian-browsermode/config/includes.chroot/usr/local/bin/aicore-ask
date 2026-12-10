@@ -1,0 +1,15 @@
+#!/bin/sh
+# aicore-ask — terminal door to the always-seat (browsermode4).
+# PLAIN: a small read/ask loop over aicore-seat. Quick questions
+# land in seconds; thoughtful ones take longer (the patience
+# gradient) — the prompt says so once, honestly, up front.
+set -u
+echo "Ask the seat (this machine's bundled small model)."
+echo "Simple questions: seconds. Thoughtful ones: longer — it is a"
+echo "small model thinking on CPU. Empty line or Ctrl+C to leave."
+while true; do
+  printf "\n> "
+  IFS= read -r q || break
+  [ -n "$q" ] || break
+  aicore-seat "$q" || echo "(the seat did not answer — check: systemctl status aicore-seat.service)"
+done

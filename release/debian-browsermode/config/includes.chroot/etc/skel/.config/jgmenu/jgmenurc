@@ -1,0 +1,16 @@
+# AI Core start menu (browsermode4, B8): jgmenu over the system's
+# .desktop files, wave palette, readable text.
+font = Inter 14
+icon_size = 28
+menu_width = 340
+menu_padding_top = 10
+menu_padding_right = 10
+menu_padding_bottom = 10
+menu_padding_left = 10
+color_menu_bg = #0b1e2e 100
+color_menu_border = #1e4258 100
+color_norm_bg = #0b1e2e 100
+color_norm_fg = #eaf6fa 100
+color_sel_bg = #2dd4bf 100
+color_sel_fg = #04241f 100
+color_sep_fg = #1e4258 100

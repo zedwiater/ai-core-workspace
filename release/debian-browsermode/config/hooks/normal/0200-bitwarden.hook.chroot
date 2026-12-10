@@ -1,0 +1,15 @@
+#!/bin/sh
+# Bitwarden desktop (browsermode4, C10): the official .deb is
+# staged as payload under /opt/bitwarden (not in Debian — see
+# STAGE-PAYLOAD.md) and installed here, in the chroot, where apt
+# can resolve its library deps. If the payload is absent the hook
+# says so and the build carries the web-vault launcher instead —
+# named in the build record either way, never silent.
+set -e
+if [ -f /opt/bitwarden/bitwarden.deb ]; then
+  dpkg -i /opt/bitwarden/bitwarden.deb || apt-get install -f -y
+  rm -f /usr/share/applications/aicore-bitwarden-web.desktop
+  echo "BITWARDEN_OK $(dpkg-query -W -f='${Version}' bitwarden 2>/dev/null || echo unknown)"
+else
+  echo "BITWARDEN_ABSENT payload not staged; web-vault launcher only"
+fi

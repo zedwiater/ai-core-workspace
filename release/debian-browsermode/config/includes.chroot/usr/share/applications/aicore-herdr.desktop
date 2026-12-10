@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=AI Core Window (Herdr)
+Comment=The AI Core CLI window — overview, pipes, tiers, help & adjust
+Exec=xterm -e aicore-herdr
+Icon=utilities-terminal
+Terminal=false
+Categories=System;

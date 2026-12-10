@@ -151,9 +151,42 @@ def main():
     os.makedirs(STATE, exist_ok=True)
     with open(OUT, "w") as f:
         json.dump(cfg, f, indent=1)
+    # --- seat sizing (browsermode4, D13 crawl order): model size is
+    # searched against hardware/headroom HERE, before any indexing.
+    # Candidate classes are Q4 GGUF footprints (weights + KV cache +
+    # runtime, conservative); the largest class this machine can
+    # carry is recorded, alongside the class actually bundled in
+    # this image — the two are stated separately, never conflated.
+    classes = [
+        ("0.5B floor", 1024),
+        ("1.5B small", 2048),
+        ("3-4B balanced", 4096),
+        ("7-9B deep", 10240),
+    ]
+    usable = max(0, ram - 2048)  # OS + desktop reserve, conservative
+    viable = [name for name, need in classes if usable >= need]
+    seat = {
+        "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "order": "model sizing BEFORE index (crawl order, Zak "
+                 "2026-12-10)",
+        "measured": {"effective_threads": eff, "ram_mb": ram,
+                     "grade": grade, "usable_for_seat_mb": usable},
+        "largest_viable_class": viable[-1] if viable else "none",
+        "bundled_in_this_image": "0.5B floor (Qwen2.5-0.5B-Instruct "
+                                 "Q4_K_M, /usr/share/aicore/seat)",
+        "note": "The bundled seat is the floor class by design "
+                "(always-seat rule: every install seats a model). "
+                "On an installed system the net-puller payload mode "
+                "can fetch a larger viable class; the live image "
+                "carries the floor class only — stated, not hidden.",
+    }
+    with open(os.path.join(STATE, "seat-choice.json"), "w") as f:
+        json.dump(seat, f, indent=1)
     print(f"HEADROOM_OK grade={grade} threads={eff} ram_mb={ram} "
           f"camera={cfg['loops']['camera']['mode']} "
           f"transcription={cfg['loops']['transcription']['mode']} -> {OUT}")
+    print(f"SEAT_CHOICE largest_viable={seat['largest_viable_class']} "
+          f"bundled=floor -> {STATE}/seat-choice.json")
     return 0
 
 

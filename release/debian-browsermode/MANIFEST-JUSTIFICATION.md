@@ -49,3 +49,15 @@ Not here, deliberately: no desktop stack in the HEADLESS tree's active
 manifest (the browser-mode variant carries its own desktop list), no GPU/AI stack
 (that is AI Core payload, addendum SS2.5 — bundled or net-puller, never apt's
 choice), no editors/toolchains no registry function calls.
+
+## Browsermode4 additions (2026-12-10, from the browsermode3 metal verdicts)
+
+New list `aicore-browsermode4.list.chroot` — each package's named
+item is in that file's header comments (installer launcher B6,
+bluez/blueman B7, jgmenu B8, pcmanfm C9, mpv C9, obs-studio C10,
+flameshot C10, yad A5, fswebcam D14, pulseaudio-utils A1,
+fonts-inter + fonts-jetbrains-mono A2/A3). Bitwarden is NOT a
+Debian package: it is staged payload (official .deb, see
+STAGE-PAYLOAD.md) with a web-vault fallback launcher. feh was
+considered for the wallpaper and rejected — pcmanfm already
+carries the desktop (one tool per job).

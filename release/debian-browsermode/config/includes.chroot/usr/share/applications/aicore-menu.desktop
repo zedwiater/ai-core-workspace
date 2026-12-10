@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=AI Core Menu
+Comment=Start menu — apps, install, settings
+Exec=jgmenu_run
+Icon=start-here
+Terminal=false
+Categories=System;

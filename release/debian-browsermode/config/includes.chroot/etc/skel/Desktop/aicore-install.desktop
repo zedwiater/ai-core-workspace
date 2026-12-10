@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install AI Core
+Comment=Install AI Core OS to this machine's disk (the live session's installer)
+Exec=su-to-root -X -c /usr/sbin/debian-installer-launcher
+Icon=system-software-install
+Terminal=false
+Categories=System;

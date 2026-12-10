@@ -15,6 +15,21 @@ never a fabricated pass):
                         and read it back byte-identical
   seat_smoke       aicore-seat answers one simple question from
                    weights; answer + timing recorded
+Browsermode4 additions:
+  audio_diagnostic audio-diag.py ran and recorded the card/sof/UCM
+                   facts (the session-side sink verdict lives in
+                   audio-state.json and refreshes at login)
+  camera_surface   guvcview present + uvcvideo module present; the
+                   /dev/video* reality is recorded either way
+  peripherals      the install peripheral census (B6): USB, video,
+                   audio, bluetooth — lands in the record's
+                   "peripherals" section, pass = census written
+  microvm_instructions  the Docker Sandboxes launcher + its
+                   instructions exist (D15: presented, not silent)
+  live_loops       the live-loops service has written its storage
+                   record (D14: temp loops run in live mode too)
+The run also writes gate-state.json from these checks — this
+machine's local gate conditions (the Gate tab's source).
 Stdlib only. Always exits 0 — the record is the deliverable, and a
 failed check must not wedge first boot.
 """
@@ -105,10 +120,82 @@ def check_seat():
                       f"rc={rc} out_tail={out.strip()[-300:]!r}"}
 
 
+def check_audio():
+    rc, out, ms = run(["/usr/bin/python3",
+                       "/usr/libexec/aicore/audio-diag.py"], timeout=60)
+    st = {}
+    try:
+        with open(os.path.join(STATE, "audio-state.json")) as f:
+            st = json.load(f)
+    except Exception:
+        pass
+    ok = rc == 0 and bool(st)
+    return {"name": "audio_diagnostic", "pass": bool(ok), "ms": ms,
+            "detail": f"cards={st.get('cards', [])} "
+                      f"named_sink={st.get('named_sink')} "
+                      f"verdict={st.get('verdict', '?')}"[:300]}
+
+
+def check_camera():
+    import glob as g
+    mods = g.glob("/lib/modules/*/kernel/drivers/media/usb/uvc/"
+                  "uvcvideo.ko*")
+    devs = sorted(g.glob("/dev/video*"))
+    ok = os.path.exists("/usr/bin/guvcview") and bool(mods)
+    return {"name": "camera_surface", "pass": bool(ok), "ms": 0,
+            "detail": f"guvcview={'yes' if os.path.exists('/usr/bin/guvcview') else 'NO'} "
+                      f"uvcvideo_module={'yes' if mods else 'NO'} "
+                      f"video_devices={devs or 'none on this boot'}"}
+
+
+def check_peripherals():
+    rc, out, ms = run(["lsusb"], timeout=20)
+    usb = [ln for ln in out.splitlines() if ln.strip()]
+    import glob as g
+    bt = g.glob("/sys/class/bluetooth/hci*")
+    peri = {"usb": usb,
+            "video": sorted(g.glob("/dev/video*")),
+            "bluetooth_controllers": [os.path.basename(b) for b in bt]}
+    return {"name": "peripherals", "pass": True, "ms": ms,
+            "detail": f"usb={len(usb)} video={peri['video']} "
+                      f"bt={peri['bluetooth_controllers']}",
+            "peripherals": peri}
+
+
+def check_microvm():
+    ok = os.path.exists("/usr/local/bin/aicore-microvm-setup")
+    return {"name": "microvm_instructions", "pass": bool(ok), "ms": 0,
+            "detail": "Docker Sandboxes launcher present; setup + "
+                      "sign-in are the user's steps, presented by "
+                      "the launcher (D15)" if ok else
+                      "launcher MISSING"}
+
+
+def check_live_loops():
+    p = os.path.join(STATE, "live-loops", "storage.json")
+    for _ in range(10):  # the service starts in parallel; give it a
+        if os.path.exists(p):  # short, bounded chance to write
+            break
+        time.sleep(2)
+    ok = os.path.exists(p)
+    detail = ""
+    if ok:
+        try:
+            with open(p) as f:
+                detail = json.load(f).get("note", "")
+        except Exception:
+            pass
+    return {"name": "live_loops", "pass": bool(ok), "ms": 0,
+            "detail": detail or "live-loops storage record absent "
+                                "(service may still be starting)"}
+
+
 def main():
     os.makedirs(STATE, exist_ok=True)
     checks = []
-    for fn in (check_floor, check_node, check_delta, check_seat):
+    for fn in (check_floor, check_node, check_delta, check_seat,
+               check_audio, check_camera, check_peripherals,
+               check_microvm, check_live_loops):
         try:
             checks.append(fn())
         except Exception as e:
@@ -118,8 +205,27 @@ def main():
               "host": os.uname().nodename,
               "overall_pass": all(c["pass"] for c in checks),
               "checks": checks}
+    for c in checks:
+        if "peripherals" in c:
+            record["peripherals"] = c.pop("peripherals")
     with open(RECORD, "w") as f:
         json.dump(record, f, indent=1)
+    # gate-state.json — this machine's local gate conditions, from
+    # these very checks (the Gate tab + dashboard read it).
+    conds = []
+    for i, c in enumerate(checks, 1):
+        conds.append({"n": i,
+                      "state": "met" if c["pass"] else "pending",
+                      "title": f"First-boot check: {c['name']}",
+                      "evidence": f"{c['detail']} ({c['ms']} ms)"})
+    conds.append({"n": len(conds) + 1, "state": "not_started",
+                  "title": "Phase 7 gate — lives on the house PC",
+                  "evidence": "the repo-push gate is the house PC's "
+                              "gate.json; this standalone node keeps "
+                              "no copy and invents none"})
+    gate = {"updated": record["ts"], "conditions": conds}
+    with open(os.path.join(STATE, "gate-state.json"), "w") as f:
+        json.dump(gate, f, indent=1)
     exp = os.path.join(STATE, "expectations.md")
     try:
         with open(exp, "a") as f:
