@@ -42,6 +42,22 @@ sed -i \
   -e 's/^iso_application=.*/iso_application="AI Core OS (Arch track, full package)"/' \
   "$PROF/profiledef.sh"
 
+# AI Core payload executables: mkarchiso copies the profile airootfs
+# with cp -af --no-preserve=ownership,mode, so binaries build.sh placed
+# there land 644 in the squashfs unless file_permissions restores them
+# (measured on the 2026.12.10 image: /usr/bin/herdr and the seat's
+# llama-* binaries lost their exec bit; aicore-seat crash-looped
+# 203/EXEC). Every other profile-placed script is re-installed -m755
+# by the chroot customize/install-layer steps, so only these need it.
+cat >> "$PROF/profiledef.sh" <<'PERMEOF'
+file_permissions+=(
+  ["/usr/bin/herdr"]="0:0:755"
+  ["/usr/share/aicore/seat/llama-server"]="0:0:755"
+  ["/usr/share/aicore/seat/llama-completion"]="0:0:755"
+  ["/usr/share/aicore/seat/llama-cli"]="0:0:755"
+)
+PERMEOF
+
 AI="$PROF/airootfs"
 # layer + desktop + install machinery (canonical sources from git)
 mkdir -p "$AI/usr/share/aicore"

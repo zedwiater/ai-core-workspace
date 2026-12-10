@@ -26,7 +26,11 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("quickshell")
     hl.exec_cmd("nm-applet --indicator")
     hl.exec_cmd("blueman-applet")
-    hl.exec_cmd("sleep 2 && firefox --new-window http://127.0.0.1:8099")
+    -- wait until the dashboard answers before first paint: a fixed
+    -- sleep raced it on cold boot and Firefox parked on its
+    -- "Unable to connect" page forever (measured on the 2026.12.10
+    -- image). Poll /api/state (proven 200) for up to ~300 s (measured: the dashboard took ~109 s to answer on the shared rig boot of 2026-12-10, outlasting a 90 s cap).
+    hl.exec_cmd("sh -c 'for i in $(seq 1 300); do curl -sf -o /dev/null http://127.0.0.1:8099/api/state && break; sleep 1; done; firefox --new-window http://127.0.0.1:8099'")
 end)
 
 -- the dashboard window owns the desktop

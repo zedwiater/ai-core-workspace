@@ -119,24 +119,43 @@ def main():
         if dst_share.exists():
             shutil.rmtree(dst_share)
         shutil.copytree(AICORE_SHARE, dst_share)
+        # herdr rides at /usr/bin on the live image (staged payload,
+        # outside /usr/share/aicore): carry the binary into the target
+        # or the installed system's Herdr window has no engine
+        # (measured on the 2026-12-10 install-chain retest:
+        # NO_HERDR_ON_PATH on a system installed by the fixed
+        # installer, while the live image's herdr worked).
+        herdr_src = Path("/usr/bin/herdr")
+        if herdr_src.exists():
+            herdr_dst = TARGET / "usr/bin/herdr"
+            shutil.copy2(herdr_src, herdr_dst)
+            herdr_dst.chmod(0o755)
         inst.arch_chroot("sh /usr/share/aicore/layer-src/install-layer.sh")
         # desktop: greetd + the owner's skel configs
         inst.arch_chroot(
             "install -Dm644 /usr/share/aicore/desktop/greetd-config.toml "
             "/etc/greetd/config.toml")
+        # arch_chroot execs without a shell: compound strings must be
+        # wrapped in sh -c or the shell metacharacters arrive as
+        # literal operands (measured: the && chain crashed the
+        # installer at exactly this step).
         inst.arch_chroot(
+            "sh -c '"
             "install -Dm644 /usr/share/aicore/desktop/hyprland.lua "
             "/home/aicore/.config/hypr/hyprland.lua && "
             "install -Dm644 /usr/share/aicore/desktop/hyprland.conf "
             "/home/aicore/.config/hypr/hyprland.conf && "
             "install -Dm644 /usr/share/aicore/desktop/quickshell/shell.qml "
             "/home/aicore/.config/quickshell/shell.qml && "
-            "chown -R aicore:aicore /home/aicore/.config")
+            "chown -R aicore:aicore /home/aicore/.config"
+            "'")
         # wrappers onto PATH (floor / explain / herdr session)
         inst.arch_chroot(
+            "sh -c '"
             "for w in aicore-floor aicore-explain aicore-herdr; do "
             "install -m755 /usr/share/aicore/bin/$w /usr/local/bin/$w; "
-            "done")
+            "done"
+            "'")
         inst.enable_service([
             "aicore-census", "aicore-greeter", "aicore-floor",
             "aicore-dashboard", "aicore-firstboot", "aicore-seat",
