@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """first-boot-test.py — install-time firing test (browsermode3).
 
-Install-time doctrine (Zak, 2026-12-09): the system is TESTED during
+Install-time doctrine (design ruling, 2026-12-09): the system is TESTED during
 install/first boot — the configured loops/processes actually FIRE
 and are checked to populate timely under idle flow. Results land in
 /var/lib/aicore/setup-record.json (per-loop pass/fail) and a
@@ -149,16 +149,31 @@ def check_camera():
 
 
 def check_peripherals():
-    rc, out, ms = run(["lsusb"], timeout=20)
-    usb = [ln for ln in out.splitlines() if ln.strip()]
+    # D12: the probe tool itself may be absent (usbutils is in
+    # the bm6 package list, but the check must never record a
+    # raw exception string as the setup record's fact) — an
+    # unavailable probe is a recorded capability, not an error.
+    import shutil as _sh
+    if _sh.which("lsusb"):
+        rc, out, ms = run(["lsusb"], timeout=20)
+        usb = [ln for ln in out.splitlines() if ln.strip()]
+        usb_note = None
+    else:
+        usb, ms = [], 0
+        usb_note = ("lsusb unavailable (usbutils not installed) "
+                    "— USB inventory recorded as a capability "
+                    "gap, not probed")
     import glob as g
     bt = g.glob("/sys/class/bluetooth/hci*")
     peri = {"usb": usb,
             "video": sorted(g.glob("/dev/video*")),
             "bluetooth_controllers": [os.path.basename(b) for b in bt]}
+    if usb_note:
+        peri["usb_probe"] = usb_note
     return {"name": "peripherals", "pass": True, "ms": ms,
             "detail": f"usb={len(usb)} video={peri['video']} "
-                      f"bt={peri['bluetooth_controllers']}",
+                      f"bt={peri['bluetooth_controllers']}" +
+                      (f" ({usb_note})" if usb_note else ""),
             "peripherals": peri}
 
 
@@ -253,7 +268,7 @@ def check_ssh_door():
 
 
 def check_hardware_conformance():
-    # Zak's ruling (2026-12-10): initialization like a normal
+    # the owner's ruling (2026-12-10): initialization like a normal
     # OS — detect the actual hardware first, conform drivers to
     # IT, only then set loops/tiers/paths against it. This check
     # is the battery's first stage for that reason: for every
@@ -316,6 +331,219 @@ def check_live_loops():
                                 "(service may still be starting)"}
 
 
+def _load_mod(name, path):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(name, path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def check_stt_selftest():
+    # D1: the offline dictation engine must transcribe the
+    # shipped sample with NO key and no network.
+    try:
+        stt = _load_mod("aicore_stt", "/usr/libexec/aicore/stt.py")
+        eng = stt.engine()
+        if not eng:
+            return {"name": "stt_selftest", "pass": False, "ms": 0,
+                    "detail": "no offline STT engine configured "
+                              "(stt.json absent or payload "
+                              "missing) — D1 not landed"}
+        sample = eng.get("sample") or "/usr/share/aicore/stt/sample-jfk.wav"
+        text, ms, label = stt.transcribe(sample)
+        ok = bool(text) and "ask not" in text.lower()
+        return {"name": "stt_selftest", "pass": ok, "ms": ms,
+                "detail": f"engine={label} sample transcript: "
+                          f"{(text or '')[:90]!r}"}
+    except Exception as e:
+        return {"name": "stt_selftest", "pass": False, "ms": 0,
+                "detail": f"harness error: {type(e).__name__}: {e}"}
+
+
+def check_transcription_drain():
+    # D3: a queued segment must come OUT of the queue as a
+    # transcript — enqueue a copy of the sample, run one worker
+    # pass, and read the transcript delta back.
+    try:
+        stt = _load_mod("aicore_stt2", "/usr/libexec/aicore/stt.py")
+        eng = stt.engine()
+        if not eng:
+            return {"name": "transcription_drain", "pass": False,
+                    "ms": 0, "detail": "no offline STT engine — "
+                                       "the queue cannot drain"}
+        sample = eng.get("sample") or "/usr/share/aicore/stt/sample-jfk.wav"
+        qdir = os.path.join(STATE, "transcription-queue")
+        os.makedirs(qdir, exist_ok=True)
+        dst = os.path.join(qdir, "battery-selftest.wav")
+        import shutil as _sh
+        _sh.copyfile(sample, dst)
+        # The worker deliberately skips files younger than 5s
+        # (they may still be recording); a battery copy is
+        # complete by construction — age it past the guard.
+        old = time.time() - 60
+        os.utime(dst, (old, old))
+        rc, out, ms = run([sys.executable,
+                           "/usr/libexec/aicore/transcribe-worker.py",
+                           "--once"], timeout=180)
+        sidecar = dst + ".txt"
+        tlog = os.path.join(STATE, "deltas", "transcripts.jsonl")
+        found = ""
+        if os.path.exists(tlog):
+            for ln in open(tlog).read().splitlines()[-50:]:
+                try:
+                    rec = json.loads(ln)
+                except Exception:
+                    continue
+                if "battery-selftest" in str(rec.get("segment", "")):
+                    found = rec.get("text", "")
+        ok = os.path.exists(sidecar) and "ask not" in found.lower()
+        return {"name": "transcription_drain", "pass": bool(ok),
+                "ms": ms,
+                "detail": f"queued segment -> transcript delta: "
+                          f"{found[:90]!r} (sidecar "
+                          f"{'written' if os.path.exists(sidecar) else 'MISSING'})"}
+    except Exception as e:
+        return {"name": "transcription_drain", "pass": False,
+                "ms": 0,
+                "detail": f"harness error: {type(e).__name__}: {e}"}
+
+
+def check_cpp_conduit_seat():
+    # D4: the .cpp conduit is a runnable artifact in-image:
+    # binary + source present, the seat table probes, the seat
+    # answers on its port, and a launch receipt exists.
+    import urllib.request as u
+    src = os.path.exists("/usr/share/aicore/cpp-seats/conduit_control.cpp")
+    binary = os.path.exists("/usr/share/aicore/cpp-seats/conduit_control")
+    table = os.path.join(STATE, "cpp-seats", "seats.json")
+    receipts = os.path.join(STATE, "cpp-seats", "seat_receipts.jsonl")
+    health = False
+    for _ in range(15):
+        try:
+            with u.urlopen("http://127.0.0.1:11436/health",
+                           timeout=3) as r:
+                health = r.status == 200
+            if health:
+                break
+        except Exception:
+            time.sleep(2)
+    ok = src and binary and os.path.exists(table) and health
+    return {"name": "cpp_conduit_seat", "pass": bool(ok), "ms": 0,
+            "detail": f"source={'yes' if src else 'NO'} "
+                      f"binary={'yes' if binary else 'NO'} "
+                      f"table={'yes' if os.path.exists(table) else 'NO'} "
+                      f"seat_health_11436={'yes' if health else 'NO'} "
+                      f"launch_receipt={'yes' if os.path.exists(receipts) else 'pending'}"}
+
+
+def check_gpu_conformance():
+    # D5 / T-D1: conformance.json must carry the graded GPU
+    # paths and a stated selection. (A GPU pass itself needs
+    # GPU hardware; the rig's honest outcome is cpu-basic
+    # selected with the accelerator paths graded + named.)
+    # The greeter writes the record under census/; the flat
+    # path is the fallback.
+    p = os.path.join(STATE, "census", "conformance.json")
+    if not os.path.exists(p):
+        p = os.path.join(STATE, "conformance.json")
+    try:
+        with open(p) as f:
+            conf = json.load(f)
+        raw = conf.get("gpu_paths") or {}
+        if isinstance(raw, list):
+            paths = {e.get("path"): e for e in raw
+                     if isinstance(e, dict)}
+        else:
+            paths = raw
+        sel = conf.get("selected_gpu_path")
+        ok = all(k in paths for k in ("rocm", "nvidia",
+                                      "cpu-basic")) and bool(sel)
+        grades = ", ".join(f"{k}={v.get('state') or v.get('grade')}"
+                           for k, v in sorted(paths.items()))
+        return {"name": "gpu_conformance", "pass": bool(ok),
+                "ms": 0,
+                "detail": f"selected={sel} ({grades})"}
+    except Exception as e:
+        return {"name": "gpu_conformance", "pass": False, "ms": 0,
+                "detail": f"conformance.json unreadable: {e}"}
+
+
+def _wait_http(url, tries=40, delay=3, want=None):
+    import urllib.request as u
+    last = None
+    for _ in range(tries):
+        try:
+            req = u.Request(url, method="GET")
+            with u.urlopen(req, timeout=4) as r:
+                last = r.status
+        except Exception as e:
+            code = getattr(e, "code", None)
+            if code is not None:
+                last = code
+        if last is not None:
+            if want is None:
+                return last  # any HTTP answer = up
+            if last == want:
+                return last
+            # A non-wanted HTTP answer (e.g. Frigate's 500
+            # while its first start settles) is a STARTING
+            # state, not the verdict — keep polling.
+        time.sleep(delay)
+    return last
+
+
+def check_frigate_active():
+    # Expansion spec: Frigate ships installed and ACTIVE on
+    # the node. First start includes the one-time docker load,
+    # so the check waits (bounded) for the API.
+    code = _wait_http("http://127.0.0.1:5000/api/version",
+                      tries=80, delay=3, want=200)
+    ok = code == 200
+    return {"name": "frigate_active", "pass": bool(ok), "ms": 0,
+            "detail": "local Frigate API answers on :5000 "
+                      f"(version endpoint -> {code})" if ok else
+                      "local Frigate API did not answer on :5000 "
+                      f"(last={code}) — aicore-frigate.service / "
+                      "docker state is the receipt to read"}
+
+
+def check_model_payload_chain():
+    # The owner's correction (2026-12-10): aptitude -> chosen
+    # model -> hash verified -> seated, receipted by the
+    # netpuller stage. A bundled/fallback mode passes only WITH
+    # its reason recorded — silence fails.
+    try:
+        mp = json.load(open("/var/lib/aicore/payload-stage/"
+                            "model-payload.json"))
+        if mp.get("mode") == "net-puller":
+            ok = mp.get("sha256_verified") is True \
+                and os.path.exists(mp.get("seated") or "")
+            det = "netpuller: %s seated, hash verified" % \
+                (mp.get("chosen") or {}).get("name")
+        else:
+            ok = bool(mp.get("reason")) \
+                and mp.get("seated") == "floor"
+            det = "%s: %s" % (mp.get("mode"), mp.get("reason"))
+        return {"name": "model_payload_chain", "pass": bool(ok),
+                "ms": 0, "detail": det[:200]}
+    except Exception as e:
+        return {"name": "model_payload_chain", "pass": False,
+                "ms": 0, "detail": str(e)[:160]}
+
+
+def check_ha_active():
+    code = _wait_http("http://127.0.0.1:8123/", tries=40, delay=3)
+    ok = code is not None
+    return {"name": "ha_active", "pass": bool(ok), "ms": 0,
+            "detail": "local Home Assistant answers on :8123 "
+                      f"(-> {code}; onboarding is the owner's)"
+                      if ok else
+                      "local Home Assistant did not answer on "
+                      ":8123 — aicore-ha.service is the receipt "
+                      "to read"}
+
+
 def main():
     os.makedirs(STATE, exist_ok=True)
     checks = []
@@ -323,7 +551,11 @@ def main():
                check_floor, check_node, check_delta, check_seat,
                check_audio, check_camera, check_peripherals,
                check_microvm, check_live_loops,
-               check_adjust_permissions, check_ssh_door):
+               check_adjust_permissions, check_ssh_door,
+               check_stt_selftest, check_transcription_drain,
+               check_cpp_conduit_seat, check_gpu_conformance,
+               check_model_payload_chain,
+               check_frigate_active, check_ha_active):
         try:
             checks.append(fn())
         except Exception as e:
@@ -347,9 +579,9 @@ def main():
                       "title": f"First-boot check: {c['name']}",
                       "evidence": f"{c['detail']} ({c['ms']} ms)"})
     conds.append({"n": len(conds) + 1, "state": "not_started",
-                  "title": "Phase 7 gate — lives on the house PC",
-                  "evidence": "the repo-push gate is the house PC's "
-                              "gate.json; this standalone node keeps "
+                  "title": "Phase 7 gate — an upstream project gate",
+                  "evidence": "the repo-push gate is decided upstream "
+                              "of this node; this standalone node keeps "
                               "no copy and invents none"})
     gate = {"updated": record["ts"], "conditions": conds}
     with open(os.path.join(STATE, "gate-state.json"), "w") as f:

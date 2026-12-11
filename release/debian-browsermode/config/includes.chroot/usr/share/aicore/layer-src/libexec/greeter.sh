@@ -1,6 +1,6 @@
 #!/bin/sh
 # aicore greeter / first-run (Layer 2).
-# Browsermode4 stage order — THE CRAWL ORDER (Zak's correction,
+# Browsermode4 stage order — THE CRAWL ORDER (the owner's correction,
 # 2026-12-10): (1) census of the hardware, (2) headroom grade +
 # MODEL SIZING searched against that hardware (seat-choice.json),
 # (3) the crawl INDEX built only after sizing (index.py), (4) the
@@ -11,7 +11,7 @@ set -eu
 STATE=/var/lib/aicore
 mkdir -p "$STATE"
 echo "AI Core greeter — Debian track (base-agnostic layer)"
-echo "Threshold numbers are PROPOSED (spec SS3), Zak's red pen pending."
+echo "Threshold numbers are PROPOSED (spec SS3), the owner's red pen pending."
 
 # --- (1) census ---------------------------------------------------
 python3 /usr/libexec/aicore/census.py --out "$STATE/census" || echo "census: FAILED (floor still answers; expectation table says so)"
@@ -74,7 +74,7 @@ open("/var/lib/aicore/census/survey.json", "w").write(json.dumps(rec, indent=1))
 print("survey: written /var/lib/aicore/census/survey.json")
 PYEOF
 
-# --- (1b) DRIVER CONFORMANCE (Zak's ruling, 2026-12-10) --------
+# --- (1b) DRIVER CONFORMANCE (the owner's ruling, 2026-12-10) --------
 # Initialization like a normal OS: detect the hardware (census,
 # above), conform drivers to THAT hardware, and only then set
 # loops/tiers/paths against it. This stage records, for the
@@ -83,40 +83,138 @@ PYEOF
 # no driver bound is named in the record (and in the first-boot
 # battery's hardware_conformance check), never silently
 # assumed away.
-python3 - <<'PYEOF' || true
-import glob, json, os, time
-classes = {"0x04": "audio", "0x03": "display", "0x02": "network"}
-found, unbound = [], []
-for dev in sorted(glob.glob("/sys/bus/pci/devices/*")):
-    try:
-        cls = open(os.path.join(dev, "class")).read().strip()
-        ven = open(os.path.join(dev, "vendor")).read().strip()
-        did = open(os.path.join(dev, "device")).read().strip()
-    except Exception:
-        continue
-    kind = classes.get(cls[:4])
-    if not kind:
-        continue
-    try:
-        drv = os.path.basename(os.readlink(os.path.join(dev, "driver")))
-    except Exception:
-        drv = ""
-    rec = {"class": kind, "id": f"{ven}:{did}", "driver": drv or None}
-    found.append(rec)
-    if not drv:
-        unbound.append(rec)
-out = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-       "order": "census (detect) -> conformance (drivers bound to "
-                "the detected hardware) -> sizing/loops/paths",
-       "devices": found, "unbound": unbound}
-open("/var/lib/aicore/census/conformance.json", "w").write(
-    json.dumps(out, indent=1))
-print(f"conformance: {len(found)} devices driver-bound, "
-      f"{len(unbound)} unbound")
-PYEOF
+python3 /usr/libexec/aicore/conformance.py || echo "conformance: FAILED (the first-boot battery names it)"
 
 # --- (2) headroom grade + MODEL SIZING (before any index) ---------
 python3 /usr/libexec/aicore/headroom.py || echo "headroom: FAILED (loopconfig absent; dashboard shows it absent)"
+
+# --- (2b) .cpp SEAT TABLE + STT CONFIG (browsermode6, D4/D1) -----
+# The .cpp conduit (conduit_control) reads its seat table at
+# runtime — nothing about this machine is hardcoded in it. The
+# greeter writes the table for THIS machine from the staged
+# template: the bundled floor model, driven by the in-image
+# llama-server, on its own port, woken with the in-image packet +
+# the payload GLOSSARY (the conduit composes them and records
+# both hashes in its seat receipts). Written once; the owner's
+# later edits are never clobbered.
+python3 - <<'PYEOF' || true
+import json, os, shutil, socket, time
+STATE = "/var/lib/aicore"
+CPP = os.path.join(STATE, "cpp-seats")
+os.makedirs(os.path.join(CPP, "home"), exist_ok=True)
+# The conduit resolves the seat packet relative to its home
+# (/var/lib/aicore/cpp-seats); the packet ships in the image
+# at /usr/share/aicore/cpp-seats/. Copy it into the home —
+# without it the conduit FIT-FAILs ("packet missing/empty")
+# and the .cpp seat never starts (browsermode6 rig finding,
+# 2026-12-11). Idempotent; an owner's edited packet is kept.
+_packet_src = "/usr/share/aicore/cpp-seats/packet-aicore-seat.md"
+_packet_dst = os.path.join(CPP, "packet-aicore-seat.md")
+if os.path.exists(_packet_src) and not os.path.exists(_packet_dst):
+    shutil.copyfile(_packet_src, _packet_dst)
+    print("cpp-seats: launch packet placed in the conduit home")
+table_path = os.path.join(CPP, "seats.json")
+if not os.path.exists(table_path):
+    seat = {"bin": "/usr/share/aicore/seat/llama-server",
+            "command_override": None,
+            "ctx_configured": 2048, "ctx_effective": 2048,
+            "ctx_note": "matches aicore-seat.service's -c 2048",
+            "flags": ["--host", "127.0.0.1", "--alias",
+                      "aicore-seat-cpp", "--temp", "0.3",
+                      "--n-gpu-layers", "0", "-np", "1"],
+            "host": socket.gethostname(),
+            "kind": "llama-server", "launch_note": "",
+            "model": "Qwen2.5-0.5B-Instruct Q4_K_M (bundled floor)",
+            "model_file": "/usr/share/aicore/seat/model.gguf",
+            "name": "aicore-seat-cpp", "on_demand": False,
+            "packet": "packet-aicore-seat.md",
+            "packet_application": "conduit_control composes the "
+                "applied packet (packet + GLOSSARY) at launch and "
+                "writes it under the conduit home's applied/ dir; "
+                "the receipt records both SHA-256 hashes. The "
+                "llama-server build in this image has no native "
+                "system-prompt flag wired for it, so the applied "
+                "packet is the seat's standing instruction file "
+                "on disk — the mechanism is recorded as it is, "
+                "not as an assumed injection.",
+            "pinned": False, "port": 11436,
+            "role": "The .cpp seat: the bundled small model, "
+                    "launched THROUGH the conduit (packet + "
+                    "glossary composed, fit-checked, receipted) "
+                    "instead of directly — the custom-seats path "
+                    "running in-image.",
+            "temp": 0.3, "unit": "aicore-cpp-seat.service"}
+    table = {"glossary_file": "/usr/share/aicore/payload/GLOSSARY.md",
+             "issued": time.strftime("%Y-%m-%d"),
+             "note": "Written by the AI Core greeter for THIS "
+                     "machine (browsermode6). The conduit reads "
+                     "this file at runtime; edit it to add seats "
+                     "(the format is cpp-conduit's "
+                     "seats.example.json, staged beside the "
+                     "source under /usr/share/aicore/cpp-seats/).",
+             "seats": [seat], "version": "aicore-1"}
+    with open(table_path, "w") as f:
+        json.dump(table, f, indent=1)
+    print("cpp-seats: table written for this machine")
+# STT config: present only when the offline engine payload is
+# staged in the image — dictation and the transcription worker
+# read this file and say "no offline engine" when it is absent.
+STT_SRC = "/usr/share/aicore/stt"
+if os.path.exists(os.path.join(STT_SRC, "whisper-cli")) and \
+        not os.path.exists(os.path.join(STATE, "stt.json")):
+    cfg = {"engine": "whisper.cpp", "bin": os.path.join(
+               STT_SRC, "whisper-cli"),
+           "model": os.path.join(STT_SRC, "model.bin"),
+           "model_name": "ggml-base.en (offline, on this machine)",
+           "sample": os.path.join(STT_SRC, "sample-jfk.wav")}
+    with open(os.path.join(STATE, "stt.json"), "w") as f:
+        json.dump(cfg, f, indent=1)
+    print("stt: offline engine configured (whisper.cpp)")
+PYEOF
+
+# --- (2c) Frigate + Home Assistant seeding --------------------------
+# Dashboard-expansion spec (2026-12-10): both ship installed
+# and active on the node, conformed to what THIS install
+# found. Frigate's config is generated by frigate-config.py
+# (found cameras enroll automatically; the owner adds more
+# from the dashboard's Frigate tab). HA gets a minimal
+# own-config seeded once — name + the installer's timezone +
+# default_config — and discovers the home itself from there.
+mkdir -p "$STATE/frigate" "$STATE/ha-config"
+if [ ! -f "$STATE/ha-config/configuration.yaml" ]; then
+  TZNAME=$(cat /etc/timezone 2>/dev/null || echo UTC)
+  cat > "$STATE/ha-config/configuration.yaml" <<EOF
+# Home Assistant on this AI Core node — seeded by the greeter
+# from THIS install (no other install's configuration; the
+# profile scrub forbids it). Complete the owner's onboarding
+# in the HA UI; everything here stays editable.
+homeassistant:
+  name: AI Core Node
+  time_zone: $TZNAME
+  unit_system: metric
+  currency: USD
+default_config:
+logger:
+  default: warning
+EOF
+  echo "ha: seeded minimal own-config (tz $TZNAME)"
+fi
+chown -R aicore:aicore "$STATE/ha-config" 2>/dev/null || true
+python3 /usr/libexec/aicore/frigate-config.py 2>/dev/null || \
+  echo "frigate: config generation deferred"
+
+# --- (2d) MODEL NETPULLER (browsermode6, the owner's correction) ----
+# Census -> aptitude (2) -> NOW the payload: netpuller is the
+# default — download the aptitude-matched model, hash-verify it,
+# seat it; the bundled floor is the fallback on any failure and
+# the air-gap choice (PAYLOAD_MODE=bundled). The chain receipts
+# land in payload-stage/model-payload.json. Runs before the index
+# so the roster and receipts describe the seated model. Seats are
+# restarted afterward so the running seat IS the seated model.
+python3 /usr/libexec/aicore/model-netpull.py || \
+  echo "model-netpull: FAILED (bundled floor remains seated)"
+systemctl try-restart aicore-seat.service 2>/dev/null || true
+systemctl try-restart aicore-cpp-seat.service 2>/dev/null || true
 
 # --- (3) the crawl index, built AFTER sizing ----------------------
 python3 /usr/libexec/aicore/index.py || echo "index: FAILED (search lanes will say so)"
@@ -211,11 +309,23 @@ design — everything else already ran:
 5. SUDO — stays your hand. Nothing here sends or publishes.
 
 Already done for you at first boot: the crawl (hardware ->
-model sizing -> index), the headroom-graded loop setup, the
-first-boot firing test (see the dashboard's Overview), the
-always-seat (ask it in the dashboard's Ask tab or:
-aicore-seat "your question"), kernel auto-update, and the
-Herdr window (taskbar button or: aicore-herdr).
+driver conformance -> model sizing -> index), the headroom-
+graded loop setup, the first-boot firing test (see the
+dashboard's Overview), the always-seat (ask it in the
+dashboard's Ask tab or: aicore-seat "your question"), the
+.cpp seat beside it (aicore-seat-cpp — the same model woken
+through the conduit, packet and all), offline dictation and
+transcription (the Ask tab's mic button works with no key;
+recorded audio segments are transcribed on this machine),
+kernel auto-update, and the Herdr window (taskbar button
+or: aicore-herdr). Frigate and Home Assistant are installed
+and running on this machine (the dashboard's Frigate and
+Home tabs open them) — cameras this install found are
+already enrolled in Frigate. To grow this machine — add a
+camera, enroll it in Frigate, add a mic-watch loop, a voice
+command — each tab carries its own add/adjust controls, and
+the dashboard's Setup tab has an Expansion section that
+walks each one.
 
 Full instructions live in the Herdr window's Help & Adjust tab.
 EOF
@@ -237,10 +347,10 @@ rec = {"updated": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
             "evidence": "written by aicore-firstboot from "
                         "setup-record.json when the test runs"},
            {"n": 2, "state": "not_started",
-            "title": "Phase 7 gate — lives on the house PC",
-            "evidence": "the repo-push gate is the house PC's "
-                        "gate.json; this standalone node keeps no "
-                        "copy and invents none"}]}
+            "title": "Phase 7 gate — an upstream project gate",
+            "evidence": "the repo-push gate is decided upstream "
+                        "of this node; this standalone node keeps "
+                        "no copy and invents none"}]}
 open("/var/lib/aicore/gate-state.json", "w").write(json.dumps(rec, indent=1))
 print("gate-state: initial written")
 PYEOF
@@ -270,7 +380,7 @@ for f in loopconfig.json changes.jsonl planner.json; do
   fi
 done
 
-{ echo ""; echo "## Crawl order (browsermode4)"; echo "- census -> headroom + model sizing (seat-choice.json) -> index (index.json) -> harness/collector/network/kernel-state. Model size is searched against hardware BEFORE indexing (Zak's correction, 2026-12-10)."; } >> "$STATE/expectations.md"
+{ echo ""; echo "## Crawl order (browsermode4)"; echo "- census -> headroom + model sizing (seat-choice.json) -> index (index.json) -> harness/collector/network/kernel-state. Model size is searched against hardware BEFORE indexing (the owner's correction, 2026-12-10)."; } >> "$STATE/expectations.md"
 
 cat "$STATE/expectations.md"
 echo "GREETER_OK tier=$TIER"

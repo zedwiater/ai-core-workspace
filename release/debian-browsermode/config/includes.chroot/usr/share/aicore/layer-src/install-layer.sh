@@ -9,6 +9,14 @@ SRC=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 # system user/group (the OS-design principal, spec SS1)
 getent group aicore >/dev/null || groupadd --system aicore
 id aicore >/dev/null 2>&1 || useradd --system --gid aicore --home-dir /var/lib/aicore --shell /usr/sbin/nologin aicore
+# The aicore service user operates this node's local devices
+# (camera snapshots, mic capture): /dev/video* is root:video
+# 660 and /dev/snd/* is root:audio 660, so aicore must sit in
+# both groups or every device action dies with Permission
+# denied while the same action works for the desktop user
+# (browsermode6 rig finding, 2026-12-11: fswebcam as aicore
+# on the node's real camera).
+usermod -aG video,audio aicore
 # State dir (browsermode5, BM4 fix item 3): root:aicore, mode
 # 2775 — setgid so every file created here lands in group
 # aicore, group-writable so the DESKTOP user (seated in the
@@ -38,10 +46,29 @@ install -m755 "$SRC/libexec/audio-diag.py" /usr/libexec/aicore/audio-diag.py
 install -m755 "$SRC/libexec/live-loops.py" /usr/libexec/aicore/live-loops.py
 install -m755 "$SRC/libexec/local-control.py" /usr/libexec/aicore/local-control.py
 install -m755 "$SRC/libexec/autologin-setup.sh" /usr/libexec/aicore/autologin-setup.sh
+# browsermode6 libexec: conformance (shared by greeter +
+# battery), the offline STT helper + transcription worker
+# (D1/D3), and the Frigate config/run pair (expansion spec).
+install -m755 "$SRC/libexec/conformance.py" /usr/libexec/aicore/conformance.py
+install -m755 "$SRC/libexec/stt.py" /usr/libexec/aicore/stt.py
+install -m755 "$SRC/libexec/transcribe-worker.py" /usr/libexec/aicore/transcribe-worker.py
+install -m755 "$SRC/libexec/frigate-config.py" /usr/libexec/aicore/frigate-config.py
+install -m755 "$SRC/libexec/frigate-run.sh" /usr/libexec/aicore/frigate-run.sh
+# The .cpp conduit seat wrapper (D4): probe the seat table.
+cat > /usr/local/bin/aicore-seat-cpp <<'EOF'
+#!/bin/sh
+# aicore-seat-cpp — probe this node's .cpp seat table
+# (read-only; the seat itself is started by
+# aicore-cpp-seat.service through conduit_control --launch-exec).
+exec /usr/share/aicore/cpp-seats/conduit_control \
+  --config /var/lib/aicore/cpp-seats/seats.json "$@"
+EOF
+chmod 755 /usr/local/bin/aicore-seat-cpp
 install -m755 "$SRC/libexec/aicore-adjust" /usr/local/bin/aicore-adjust
 install -m755 "$SRC/libexec/aicore-seat" /usr/local/bin/aicore-seat
 install -m755 "$SRC/libexec/payload-select.sh" /usr/libexec/aicore/payload-select.sh
-for u in aicore-greeter aicore-census aicore-floor aicore-dashboard aicore-firstboot aicore-seat aicore-live-loops aicore-autologin aicore-control; do
+install -m755 "$SRC/libexec/model-netpull.py" /usr/libexec/aicore/model-netpull.py
+for u in aicore-greeter aicore-census aicore-floor aicore-dashboard aicore-firstboot aicore-seat aicore-live-loops aicore-autologin aicore-control aicore-transcribe aicore-cpp-seat aicore-frigate aicore-ha; do
   install -m644 "$SRC/systemd/$u.service" "/etc/systemd/system/$u.service"
 done
 install -m644 "$SRC/systemd/aicore-kernel-update-state.service" /etc/systemd/system/aicore-kernel-update-state.service
@@ -49,6 +76,7 @@ install -m644 "$SRC/systemd/aicore-kernel-update-state.timer" /etc/systemd/syste
 install -m644 "$SRC/polkit/49-aicore.rules" /etc/polkit-1/rules.d/49-aicore.rules
 install -m440 "$SRC/sudoers/aicore" /etc/sudoers.d/aicore
 install -m644 "$SRC/etc-aicore/payload-mode.conf" /etc/aicore/payload-mode.conf
+install -m644 "$SRC/etc-aicore/gpu-paths.json" /etc/aicore/gpu-paths.json
 install -m644 "$SRC/etc-aicore/expectations-template.md" /etc/aicore/expectations-template.md
 if [ -d "$SRC/dashboard-ui" ]; then
   rm -rf /usr/share/aicore/dashboard-ui
@@ -61,6 +89,34 @@ fi
 if [ -d "$SRC/guidance-corpus" ]; then
   rm -rf /usr/share/aicore/guidance-corpus
   cp -r "$SRC/guidance-corpus" /usr/share/aicore/guidance-corpus
+fi
+# Payload-directory mode normalization (browsermode6 rig
+# finding): the staged cpp-seats tree landed drwxr-x---, which
+# the aicore user cannot traverse — the conduit seat died at
+# exec with Permission denied, and the sof-rt5682 UCM dir had
+# the same mode (PipeWire reads UCM as the desktop user).
+# Every shipped payload dir must be world-traversable.
+for d in /usr/share/aicore/cpp-seats /usr/share/aicore/stt \
+         /usr/share/aicore/seat /usr/share/aicore/payload \
+         /usr/share/aicore/frigate /usr/share/aicore/ha-venv \
+         /usr/share/alsa/ucm2/Intel/sof-rt5682; do
+  [ -d "$d" ] && chmod 755 "$d"
+done
+[ -f /usr/share/aicore/cpp-seats/conduit_control ] && \
+  chmod 755 /usr/share/aicore/cpp-seats/conduit_control
+[ -f /usr/share/aicore/stt/whisper-cli ] && \
+  chmod 755 /usr/share/aicore/stt/whisper-cli
+# The conduit's seat table names /usr/share/aicore/payload/
+# GLOSSARY.md as a launch component (it composes packet +
+# glossary at launch and refuses without it). The base
+# glossary ships in the herdr harness payload; place it at
+# the payload path the manifest (PAYLOAD.md) promises.
+# (browsermode6 rig finding, 2026-12-11: without this copy
+# the .cpp seat FIT-FAILed on every start.)
+if [ -f /usr/share/aicore/herdr-harness/payload/GLOSSARY.md ]; then
+  install -d /usr/share/aicore/payload
+  install -m644 /usr/share/aicore/herdr-harness/payload/GLOSSARY.md \
+    /usr/share/aicore/payload/GLOSSARY.md
 fi
 # bundled payload artifact (small real artifact tonight: the floor scripts)
 install -d /usr/share/aicore/payload
