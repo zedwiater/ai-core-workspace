@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """aicore local-control helper — this machine's own device controls.
 
-PLAIN: the dashboard (shared-layer browsermode5 surface,
-ported to the Arch track 2026-12-10) is a direct
+PLAIN: the dashboard (browsermode5, BM4 fix item 9) is a direct
 control board for THIS node: speakers, microphone, camera, and
 the seat/loop units. The dashboard service runs as the aicore
 system user — it cannot reach the desktop session's PipeWire,
@@ -16,7 +15,7 @@ a FIXED action set, nothing else:
   set_volume       wpctl set-volume on the default sink (0..100)
   toggle_mute      wpctl set-mute toggle (target sink|source)
   test_tone        play the ALSA test wav through the session
-  camera_snapshot  fswebcam still into /var/lib/aicore/captures
+  camera_snapshot  ffmpeg still into /var/lib/aicore/captures
   service_restart  systemctl restart of an ALLOWLISTED unit
                    (aicore-seat, aicore-live-loops) only
 
@@ -29,7 +28,10 @@ import glob, json, os, pwd, socketserver, subprocess, sys, time
 SOCK_DIR = "/run/aicore"
 SOCK = os.path.join(SOCK_DIR, "control.sock")
 STATE = "/var/lib/aicore"
-RESTARTABLE = ("aicore-seat.service", "aicore-floor.service")
+RESTARTABLE = ("aicore-seat.service", "aicore-live-loops.service",
+               "aicore-frigate.service", "aicore-ha.service",
+               "aicore-cpp-seat.service",
+               "aicore-transcribe.service")
 TONE = "/usr/share/sounds/alsa/Front_Center.wav"
 
 
@@ -124,33 +126,66 @@ def act_test_tone(p):
 
 
 def act_camera_snapshot(p):
-    if not glob.glob("/dev/video*"):
-        return {"ok": False,
-                "error": "no camera device on this machine "
-                         "(no /dev/video*) — nothing to capture"}
     capdir = os.path.join(STATE, "captures")
     os.makedirs(capdir, exist_ok=True)
     path = os.path.join(
         capdir, "snap-" + time.strftime("%Y%m%d-%H%M%S") + ".jpg")
-    # ffmpeg is the image's capture tool (fswebcam is not in this
-    # base's package set); one frame off the first video device.
-    dev = sorted(glob.glob("/dev/video*"))[0]
+    devs = sorted(glob.glob("/dev/video*"))
+    if devs:
+        try:
+            r = subprocess.run(["ffmpeg", "-y", "-f", "v4l2", "-i", devs[0],
+                                "-frames:v", "1", path],
+                               capture_output=True, text=True,
+                               timeout=30)
+        except Exception as e:
+            return {"ok": False, "error": f"ffmpeg: {e}"}
+        if r.returncode != 0 or not os.path.exists(path):
+            return {"ok": False,
+                    "error": "ffmpeg capture failed: " +
+                             (r.stderr or "").strip()[:200]}
+        try:
+            os.chmod(path, 0o664)
+        except Exception:
+            pass
+        return {"ok": True,
+                "summary": f"camera snapshot saved from {devs[0]}",
+                "path": path}
+    # No local device: a configured expansion stream source is
+    # the other honest way to a frame (browsermode6, D9 — the
+    # grab path produces a captured frame wherever a camera
+    # source exists; with NO source at all the answer is the
+    # honest-absence receipt below, never a fake frame).
     try:
-        r = subprocess.run(["ffmpeg", "-y", "-f", "v4l2",
-                            "-i", dev, "-frames:v", "1", path],
-                           capture_output=True, text=True, timeout=30)
-    except Exception as e:
-        return {"ok": False, "error": f"ffmpeg: {e}"}
-    if r.returncode != 0 or not os.path.exists(path):
-        return {"ok": False,
-                "error": "ffmpeg capture failed: " +
-                         (r.stderr or "").strip()[:200]}
-    try:
-        os.chmod(path, 0o664)
+        with open(os.path.join(STATE, "expansions.json")) as f:
+            exp = json.load(f)
     except Exception:
-        pass
-    return {"ok": True, "summary": "camera snapshot saved",
-            "path": path}
+        exp = {}
+    for av in exp.get("av_paths", []) or []:
+        if av.get("kind") == "video" and \
+                av.get("source_type") == "stream" and av.get("ref"):
+            try:
+                r = subprocess.run(
+                    ["ffmpeg", "-nostdin", "-loglevel", "error",
+                     "-i", av["ref"], "-frames:v", "1", "-y", path],
+                    capture_output=True, text=True, timeout=30)
+            except Exception as e:
+                return {"ok": False, "error": f"ffmpeg: {e}"}
+            if r.returncode != 0 or not os.path.exists(path):
+                return {"ok": False,
+                        "error": "stream grab failed: " +
+                                 (r.stderr or "").strip()[:200]}
+            try:
+                os.chmod(path, 0o664)
+            except Exception:
+                pass
+            return {"ok": True,
+                    "summary": "camera snapshot saved from "
+                               f"stream source {av['ref']}",
+                    "path": path}
+    return {"ok": False,
+            "error": "no camera device on this machine "
+                     "(no /dev/video*) and no stream source "
+                     "configured — nothing to capture"}
 
 
 def act_service_restart(p):
@@ -171,10 +206,61 @@ def act_service_restart(p):
     return {"ok": True, "summary": f"{unit} restarted"}
 
 
+def act_frigate_add_camera(p):
+    """Enroll a camera in this node's Frigate (expansion spec):
+    record it, regenerate the Frigate config from the node's
+    own state, restart Frigate. The receipt is Frigate's own
+    API naming the camera (the collector probes it)."""
+    import re as _re
+    name = str(p.get("name") or "").strip().lower()
+    path = str(p.get("path") or "").strip()
+    if not _re.fullmatch(r"[a-z0-9][a-z0-9_-]{1,30}", name):
+        return {"ok": False,
+                "error": "camera name must be a short slug "
+                         "(letters, digits, - or _)"}
+    if not path or len(path) > 300 or "\n" in path:
+        return {"ok": False,
+                "error": "a camera source is required (a "
+                         "/dev/videoN device or an rtsp/http "
+                         "stream URL)"}
+    kind = "device" if path.startswith("/dev/") else "stream"
+    fdir = "/var/lib/aicore/frigate"
+    cams_file = os.path.join(fdir, "frigate-cameras.json")
+    try:
+        with open(cams_file) as f:
+            cams = json.load(f)
+        if not isinstance(cams, dict):
+            cams = {}
+    except Exception:
+        cams = {}
+    cams[name] = {"path": path, "kind": kind, "origin": "dashboard"}
+    os.makedirs(fdir, exist_ok=True)
+    with open(cams_file, "w") as f:
+        json.dump(cams, f, indent=1)
+    subprocess.run([sys.executable,
+                    "/usr/libexec/aicore/frigate-config.py"],
+                   capture_output=True, text=True, timeout=30)
+    r = subprocess.run(["systemctl", "restart",
+                        "aicore-frigate.service"],
+                       capture_output=True, text=True, timeout=120)
+    if r.returncode != 0:
+        return {"ok": False,
+                "error": "camera recorded and config "
+                         "regenerated, but the Frigate restart "
+                         "failed: " +
+                         (r.stderr or "").strip()[:200]}
+    return {"ok": True,
+            "summary": f"camera '{name}' enrolled in this "
+                       f"node's Frigate ({kind}: {path}); "
+                       "Frigate restarted — its tab shows the "
+                       "camera once Frigate's API answers"}
+
+
 ACTIONS = {"state": act_state, "set_volume": act_set_volume,
            "toggle_mute": act_toggle_mute, "test_tone": act_test_tone,
            "camera_snapshot": act_camera_snapshot,
-           "service_restart": act_service_restart}
+           "service_restart": act_service_restart,
+           "frigate_add_camera": act_frigate_add_camera}
 
 
 class H(socketserver.StreamRequestHandler):

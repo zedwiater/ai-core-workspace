@@ -1,0 +1,16 @@
+[Unit]
+Description=AI Core Home Assistant — installed and active on this node (dashboard-expansion spec)
+After=network.target aicore-greeter.service
+Wants=aicore-greeter.service
+
+[Service]
+Type=simple
+ExecStart=/usr/libexec/aicore/ha-run.sh
+ExecStop=/usr/bin/podman stop aicore-ha
+Restart=on-failure
+RestartSec=20
+TimeoutStartSec=900
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

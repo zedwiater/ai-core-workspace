@@ -19,6 +19,7 @@ CFG = os.path.join(STATE, "loopconfig.json")
 LEDGER = os.path.join(STATE, "changes.jsonl")
 
 EDITABLE = {
+    "loops.mic_watch.enabled": "bool",
     "loops.camera.mode": ("timelapse", "video"),
     "loops.camera.timelapse_interval_s": "int",
     "loops.transcription.mode": ("queued", "live"),
@@ -84,7 +85,15 @@ def set_key(key, raw):
               f"adjustable keys: {', '.join(sorted(EDITABLE))}")
         return 2
     rule = EDITABLE[key]
-    if rule == "int":
+    if rule == "bool":
+        if raw.lower() in ("true", "on", "yes", "1"):
+            value = True
+        elif raw.lower() in ("false", "off", "no", "0"):
+            value = False
+        else:
+            print(f"{key} needs true or false, got {raw!r}")
+            return 2
+    elif rule == "int":
         try:
             value = int(raw)
         except ValueError:

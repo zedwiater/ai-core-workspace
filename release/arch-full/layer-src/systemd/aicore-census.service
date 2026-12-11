@@ -8,6 +8,7 @@ ExecStart=/usr/bin/python3 /usr/libexec/aicore/census.py --out /var/lib/aicore/c
 User=aicore
 Group=aicore
 StateDirectory=aicore
+StateDirectoryMode=2775
 NoNewPrivileges=yes
 [Install]
 WantedBy=multi-user.target

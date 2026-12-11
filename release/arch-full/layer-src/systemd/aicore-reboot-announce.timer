@@ -1,0 +1,12 @@
+[Unit]
+Description=Announce an owed kernel reboot ahead of the window (installer sets the time)
+
+[Timer]
+# Base value only: aicore-install writes a drop-in with
+# OnCalendar = the owner's reboot window minus the announce
+# lead (default 2h), chosen at install.
+OnCalendar=daily
+Persistent=true
+
+[Install]
+WantedBy=timers.target

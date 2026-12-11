@@ -1,0 +1,15 @@
+[Unit]
+Description=AI Core Frigate — installed and active on this node (dashboard-expansion spec)
+After=network.target aicore-greeter.service
+Wants=aicore-greeter.service
+
+[Service]
+Type=simple
+ExecStart=/usr/libexec/aicore/frigate-run.sh
+ExecStop=/usr/bin/podman stop aicore-frigate
+Restart=on-failure
+RestartSec=30
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target

@@ -1,14 +1,11 @@
 #!/usr/bin/env python3
-"""aicore dashboard — the REAL dashboard UI, base-agnostic.
+"""aicore dashboard — the REAL dashboard UI, base-agnostic (browsermode4).
 
-Arch-track port (2026-12-10 rev2): this server and its UI are the
-shared layer's dashboard, ported from the Debian track where the
-real 20+-tab UI first landed in-image (browsermode4) and grew its
-browsermode5 surfaces. Before this port the Arch layer served only
-a 77-line expectation-table page at :8099 — Zak's verdict on that
-class of page: not the real UI. This server serves the actual AI
-Core dashboard — the same index.html + app.js the house PC runs
-(house-specific source labels adapted) — backed by THIS machine's
+PLAIN: browsermode3 shipped a 31-line expectation-table page at
+:8099 and called it the dashboard. the owner's verdict: not the real UI.
+This server serves the actual AI Core dashboard — the same
+index.html + app.js a reference install runs (ported into the layer,
+house-specific source labels adapted) — backed by THIS machine's
 own data: status.json / tabs.json come from the in-image collector
 (collect-image.py) over this machine's census, loopconfig, setup
 record, seat, audio state and deltas.
@@ -23,11 +20,10 @@ Backend honesty, per endpoint:
   /api/actions (this machine's own action list).
   HONEST STUB: the change desk (/api/change/*) and house control
   (/api/control/run for house devices, /api/action/run for house
-  pipes) — that machinery lives on the house PC; the endpoints
+  pipes) — that machinery lives on a reference install; the endpoints
   answer with the reason on their face instead of pretending.
 
-Shared-layer additions (browsermode5 on the Debian track,
-ported with the server):
+Browsermode5 additions (the BM4 fix list):
   /api/apiconfig — the API tab's backend: the owner picks a
   frontier provider and pastes THEIR key; it is stored on this
   machine only (/var/lib/aicore/api-config.json, mode 0600) and
@@ -44,10 +40,15 @@ ported with the server):
   /api/setup — the Setup surface: paths, the setup record, the
   audio verdict in plain language (M11).
   /api/planner — local calendar + reminders (planner.json).
-  /api/dictate — speech-to-text through the owner's OpenAI key
-  when one is configured; otherwise the named gap (no offline
-  speech-to-text engine ships in this image within the bloat
-  budget — stated, not faked).
+  /api/dictate — speech-to-text OFFLINE first (browsermode6
+  D1): the on-machine STT payload (stt.json) transcribes with
+  no key; the owner's OpenAI key route remains as the labeled
+  quality upgrade.
+  /api/expand — the expansion surface (D7 + the 2026-12-10
+  expansion spec): expansions.json state + the add/adjust
+  actions every capability tab carries.
+  /api/local/frigate-camera — enroll a camera in this node's
+  own Frigate (through the root local-control helper).
 Port: AICORE_DASHBOARD_PORT or 8099. Bind: AICORE_DASHBOARD_BIND
 or 127.0.0.1 (loopback default). Stdlib only.
 """
@@ -233,11 +234,15 @@ def ddg_search(q, limit=5):
     ua = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) "
                          "AI-Core-OS"}
     # --- lite.duckduckgo.com ---
+    # Timeouts are short on purpose (browsermode6 snappy
+    # finding): with DNS dead, a 15s-per-endpoint fallback made
+    # the honest soft-fail take ~21s to say so. The patience
+    # gradient gives a quick lane ~10s end to end.
     try:
         req = urllib.request.Request(
             "https://lite.duckduckgo.com/lite/?q=" +
             urllib.parse.quote_plus(q), headers=ua)
-        with urllib.request.urlopen(req, timeout=15) as r:
+        with urllib.request.urlopen(req, timeout=6) as r:
             page = r.read().decode("utf-8", "replace")
         out = []
         for m in re.finditer(
@@ -267,7 +272,7 @@ def ddg_search(q, limit=5):
         req = urllib.request.Request(
             "https://html.duckduckgo.com/html/?q=" +
             urllib.parse.quote_plus(q), headers=ua)
-        with urllib.request.urlopen(req, timeout=15) as r:
+        with urllib.request.urlopen(req, timeout=6) as r:
             page = r.read().decode("utf-8", "replace")
     except Exception:
         return []
@@ -356,6 +361,212 @@ def ledger_change(action, summary):
     return chg
 
 
+EXPANSIONS = os.path.join(STATE, "expansions.json")
+COMMAND_ACTIONS = ("camera_snapshot", "transcribe_queue",
+                   "seat_status", "time", "disk", "uptime")
+
+
+def load_expansions():
+    d = load_json(EXPANSIONS, None)
+    if not isinstance(d, dict):
+        d = {}
+    d.setdefault("devices", [])
+    d.setdefault("av_paths", [])
+    d.setdefault("commands", [])
+    return d
+
+
+def save_expansions(d):
+    with open(EXPANSIONS, "w") as f:
+        json.dump(d, f, indent=1)
+    try:
+        os.chmod(EXPANSIONS, 0o664)
+    except Exception:
+        pass
+
+
+def expand_state():
+    d = load_expansions()
+    out = {"ok": True, "devices": d["devices"],
+           "av_paths": d["av_paths"], "commands": d["commands"],
+           "frigate_external": d.get("frigate"),
+           "ha_external": d.get("ha"),
+           "command_actions": list(COMMAND_ACTIONS)}
+    lc = load_json(os.path.join(STATE, "loopconfig.json"), {}) \
+        or {}
+    mw = ((lc.get("loops") or {}).get("mic_watch") or {})
+    out["mic_watch"] = {"enabled": bool(mw.get("enabled")),
+                        "note": mw.get("note", "")}
+    fc = load_json(os.path.join(
+        STATE, "frigate", "frigate-cameras.json"), {}) or {}
+    out["frigate_cameras"] = [
+        {"name": k, "path": v.get("path"), "kind": v.get("kind"),
+         "origin": v.get("origin")}
+        for k, v in sorted(fc.items()) if isinstance(v, dict)]
+    return out
+
+
+def expand_apply(body):
+    action = body.get("action") or ""
+    d = load_expansions()
+    if action == "add_device":
+        kind = (body.get("kind") or "").strip()
+        ref = (body.get("ref") or "").strip()
+        label = (body.get("label") or "").strip()
+        if kind not in ("camera", "microphone", "speaker",
+                        "other") or not ref:
+            return {"ok": False,
+                    "error": "a device needs a kind (camera, "
+                             "microphone, speaker, other) and a "
+                             "reference (a /dev node, a stream "
+                             "URL, or an ALSA name)"}
+        d["devices"].append({"kind": kind, "ref": ref,
+                             "label": label,
+                             "added": time.strftime("%Y-%m-%d")})
+        save_expansions(d)
+        ledger_change("expansion.add_device",
+                      f"{kind} device added: {ref}")
+        return {"ok": True,
+                "summary": f"{kind} added ({ref}) — the loops "
+                           "and the collector pick it up on "
+                           "their next cycle"}
+    if action == "add_av_path":
+        kind = (body.get("kind") or "").strip()
+        ref = (body.get("ref") or "").strip()
+        if kind not in ("video", "audio") or not ref:
+            return {"ok": False,
+                    "error": "a path needs a kind (video or "
+                             "audio) and a reference (a device "
+                             "node or a stream URL)"}
+        d["av_paths"].append(
+            {"kind": kind, "ref": ref,
+             "purpose": (body.get("purpose") or "").strip(),
+             "added": time.strftime("%Y-%m-%d")})
+        save_expansions(d)
+        ledger_change("expansion.add_av_path",
+                      f"{kind} path added: {ref}")
+        return {"ok": True,
+                "summary": f"{kind} path added ({ref}) — the "
+                           "camera/audio loops record from it "
+                           "on their next cycle"}
+    if action == "set_frigate":
+        url = (body.get("url") or "").strip().rstrip("/")
+        if url and not url.startswith(("http://", "https://")):
+            return {"ok": False,
+                    "error": "the Frigate URL must start with "
+                             "http:// or https://"}
+        d["frigate"] = {"url": url} if url else None
+        save_expansions(d)
+        ledger_change("expansion.set_frigate",
+                      f"external Frigate door set: {url or '(cleared)'}")
+        return {"ok": True,
+                "summary": "external Frigate door " +
+                           (f"set to {url}" if url else "cleared") +
+                           " — this node's own Frigate keeps "
+                           "running either way"}
+    if action == "set_ha":
+        url = (body.get("url") or "").strip().rstrip("/")
+        if url and not url.startswith(("http://", "https://")):
+            return {"ok": False,
+                    "error": "the Home Assistant URL must "
+                             "start with http:// or https://"}
+        ent = {"url": url} if url else None
+        if ent is not None and body.get("token"):
+            ent["token"] = str(body["token"])
+        d["ha"] = ent
+        save_expansions(d)
+        ledger_change("expansion.set_ha",
+                      "external Home Assistant door set "
+                      "(token stored, never served back)")
+        return {"ok": True,
+                "summary": "external Home Assistant door " +
+                           (f"set to {url}" if url else "cleared")}
+    if action == "set_mic_watch":
+        enabled = bool(body.get("enabled"))
+        lc_path = os.path.join(STATE, "loopconfig.json")
+        lc = load_json(lc_path, None)
+        if not isinstance(lc, dict):
+            return {"ok": False,
+                    "error": "loopconfig.json is not readable "
+                             "yet — the greeter seeds it at "
+                             "first boot"}
+        snap = os.path.join(
+            STATE, "snapshots",
+            "loopconfig-%s.json" % time.strftime("%Y%m%d-%H%M%S"))
+        try:
+            os.makedirs(os.path.dirname(snap), exist_ok=True)
+            with open(snap, "w") as f:
+                json.dump(lc, f, indent=1)
+        except Exception:
+            pass
+        loops = lc.setdefault("loops", {})
+        mw = loops.setdefault("mic_watch", {})
+        mw["enabled"] = enabled
+        mw["adoption"] = "ADOPTED" if enabled else mw.get(
+            "adoption", "PENDING-ADOPTION")
+        with open(lc_path, "w") as f:
+            json.dump(lc, f, indent=1)
+        ledger_change("expansion.set_mic_watch",
+                      f"mic-watch loop {'enabled' if enabled else 'disabled'} "
+                      "from the dashboard (snapshot + ledger, "
+                      "same rule as aicore-adjust)")
+        return {"ok": True,
+                "summary": "mic-watch loop " +
+                           ("enabled — ambient audio segments "
+                            "are kept and queued for "
+                            "transcription" if enabled else
+                            "disabled")}
+    if action == "add_command":
+        phrase = (body.get("phrase") or "").strip().lower()
+        act = (body.get("command_action") or "").strip()
+        if not phrase or act not in COMMAND_ACTIONS:
+            return {"ok": False,
+                    "error": "a voice command needs a phrase "
+                             "and one of the registered actions: "
+                             + ", ".join(COMMAND_ACTIONS)}
+        d["commands"] = [c for c in d["commands"]
+                         if c.get("phrase") != phrase]
+        d["commands"].append({"phrase": phrase, "action": act,
+                              "added": time.strftime("%Y-%m-%d")})
+        save_expansions(d)
+        ledger_change("expansion.add_command",
+                      f"voice command registered: '{phrase}' "
+                      f"-> {act}")
+        return {"ok": True,
+                "summary": f"voice command registered: saying "
+                           f"or asking '{phrase}' now runs "
+                           f"{act} (try it below)"}
+    if action == "fire_command":
+        phrase = (body.get("phrase") or "").strip()
+        if not phrase:
+            return {"ok": False, "error": "no phrase given"}
+        try:
+            r = subprocess.run(
+                [sys.executable, "/usr/libexec/aicore/floor.py",
+                 "ask", phrase], capture_output=True, text=True,
+                timeout=30)
+            out = (r.stdout or "").strip()
+            resp = {"ok": True, "summary": out or
+                    "(the floor answered with no output)",
+                    "via": "floor"}
+            # The floor's answer is itself a JSON receipt —
+            # surface it parsed as `result` too, so callers
+            # (and the persona test) can read the action's
+            # own ok/path without string surgery.
+            try:
+                parsed = json.loads(out)
+                if isinstance(parsed, dict):
+                    resp["result"] = parsed
+            except Exception:
+                pass
+            return resp
+        except Exception as e:
+            return {"ok": False,
+                    "error": f"the floor could not run: {e}"}
+    return {"ok": False,
+            "error": f"unknown expansion action '{action}'"}
+
+
 def index_search(q):
     idx = load_json(os.path.join(STATE, "index.json"), {}) or {}
     q = q.lower().strip()
@@ -374,11 +585,11 @@ def index_search(q):
 STUB_CHANGE = {
     "ok": False,
     "error": "The change desk (snapshot -> ledger -> verify -> "
-             "auto-revert) lives on the house PC. This standalone "
-             "node has no change-safety backend, so edits are "
-             "refused here rather than faked. On this machine, "
-             "loop/tier changes run through aicore-adjust in a "
-             "terminal (it snapshots loopconfig.json first)."}
+             "auto-revert) is not part of this standalone "
+             "node's layer, so edits are refused here rather "
+             "than faked. On this machine, loop/tier changes "
+             "run through aicore-adjust in a terminal (it "
+             "snapshots loopconfig.json first)."}
 
 
 class H(BaseHTTPRequestHandler):
@@ -438,10 +649,8 @@ class H(BaseHTTPRequestHandler):
         if path == "/api/tiers":
             _, t = collected()
             up = bool(t["seats"] and t["seats"][0].get("live"))
-            seat = {"up": up, "name": "aicore-seat (this "
-                                       "machine's bundled model)",
-                    "model": "aicore-seat — the bundled "
-                             "small model on this machine"}
+            seat = {"up": up, "model": "aicore-seat — the bundled "
+                                       "small model on this machine"}
             return self._send(200, {
                 "ok": True, "deep": dict(seat), "quick": dict(seat),
                 "auto": "quick" if up else None,
@@ -466,8 +675,9 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, {"ok": True, "changes": recs,
                                     "note": "This machine's own change "
                                             "records (aicore-adjust writes "
-                                            "here). The house change desk "
-                                            "is on the house PC."})
+                                            "here). A networked change desk "
+                                            "is not part of this standalone "
+                                            "node's layer."})
         if path == "/api/actions":
             return self._send(200, {"ok": True, "prepared": [],
                 "announce_where": [], "snapshot_cams": [],
@@ -490,9 +700,11 @@ class H(BaseHTTPRequestHandler):
                  "revert": "collectors are read-only"},
                 {"id": "house-pipes",
                  "label": "House pipes (announce, lights, snapshots)",
-                 "target": "the house PC",
-                 "machinery": "George's pipes on the house PC — not "
-                              "present on this standalone node",
+                 "target": "a full AI Core house install",
+                 "machinery": "The house pipes (announce, lights, "
+                              "snapshots) belong to a full house "
+                              "install — not present on this "
+                              "standalone node",
                  "verify": "n/a",
                  "revert": "n/a",
                  "guard": "Honest stub: this action does not exist "
@@ -507,9 +719,11 @@ class H(BaseHTTPRequestHandler):
                 "propose_only": [
                     {"what": "House device control (lights, climate, "
                              "media via Home Assistant)",
-                     "why": "Home Assistant lives on the house PC. "
-                            "This standalone node has no HA backend, "
-                            "so device control is propose-only here "
+                     "why": "No Home Assistant is configured "
+                            "on this node (Setup -> Expansion "
+                            "points it at one). Until then this "
+                            "node has no HA backend, so house "
+                            "device control is propose-only here "
                             "— stated, not faked."},
                     {"what": "This machine's own devices + units",
                      "why": "Speakers, microphone, camera and "
@@ -632,6 +846,8 @@ class H(BaseHTTPRequestHandler):
                         "key_present": bool(cfg.get("key"))},
                 "loopconfig_present": os.path.exists(
                     os.path.join(STATE, "loopconfig.json"))})
+        if path == "/api/expand":
+            return self._send(200, expand_state())
         if path == "/api/helper":
             return self._send(200, {"ok": True,
                                     "helper": "aicore dashboard "
@@ -836,21 +1052,25 @@ class H(BaseHTTPRequestHandler):
                               ("local control: " +
                                str(payload["action"])))
             return self._send(200, r)
+        if path == "/api/expand":
+            return self._send(200, expand_apply(body))
+        if path == "/api/local/frigate-camera":
+            r = control_call({"action": "frigate_add_camera",
+                              "name": body.get("name"),
+                              "path": body.get("path")}, timeout=150)
+            if r.get("ok"):
+                ledger_change("expansion.frigate_add_camera",
+                              r.get("summary") or
+                              "frigate camera enrolled")
+            return self._send(200, r)
         if path == "/api/dictate":
-            cfg = load_api_cfg()
-            if not cfg or cfg["provider"] != "openai":
-                return self._send(200, {
-                    "ok": False,
-                    "error": "Dictation needs an OpenAI key on "
-                             "the API tab (it transcribes with "
-                             "that provider's speech-to-text). "
-                             "No offline speech-to-text engine "
-                             "ships in this image: none is "
-                             "packaged for this base within the "
-                             "size budget — a named gap, not a "
-                             "silent one. The audio loop's "
-                             "queued transcription mode says the "
-                             "same on its face."})
+            # Offline FIRST (browsermode6, D1): the on-machine
+            # STT payload transcribes with NO key and no network.
+            # The owner's OpenAI key route remains as the
+            # labeled QUALITY UPGRADE — used when the offline
+            # engine is absent, or when it errors and a key
+            # exists. Neither available = an honest error
+            # naming both.
             try:
                 raw = base64.b64decode(body.get("audio_b64")
                                        or "")
@@ -860,34 +1080,82 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, {"ok": False,
                                         "error": "no audio "
                                                  "received"})
-            boundary = "aicore-dictate-boundary"
-            mp = (("--" + boundary + "\r\n"
-                   'Content-Disposition: form-data; '
-                   'name="model"\r\n\r\nwhisper-1\r\n'
-                   "--" + boundary + "\r\n"
-                   'Content-Disposition: form-data; '
-                   'name="file"; filename="dictation.webm"\r\n'
-                   "Content-Type: audio/webm\r\n\r\n").encode()
-                  + raw + ("\r\n--" + boundary + "--\r\n").encode())
+            tmpdir = os.path.join(STATE, "dashboard", "dictate")
             try:
-                req = urllib.request.Request(
-                    "https://api.openai.com/v1/audio/"
-                    "transcriptions", data=mp,
-                    headers={"Authorization": "Bearer "
-                                            + cfg["key"],
-                             "Content-Type": "multipart/"
-                             "form-data; boundary=" + boundary})
-                with urllib.request.urlopen(req, timeout=90) as r:
-                    d = json.load(r)
-                return self._send(200, {"ok": True,
-                                        "text": d.get("text",
-                                                      "")})
-            except Exception as e:
-                return self._send(200, {
-                    "ok": False,
-                    "error": "the transcription call failed "
-                             "(%s) — check the key and the "
-                             "network" % type(e).__name__})
+                os.makedirs(tmpdir, exist_ok=True)
+            except Exception:
+                tmpdir = "/tmp"
+            src = os.path.join(tmpdir, "in.audio")
+            wav = os.path.join(tmpdir, "in.wav")
+            with open(src, "wb") as f:
+                f.write(raw)
+            offline_err = None
+            try:
+                spec = importlib.util.spec_from_file_location(
+                    "aicore_stt", "/usr/libexec/aicore/stt.py")
+                stt = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(stt)
+                eng = stt.engine()
+            except Exception:
+                eng, stt = None, None
+            if eng:
+                subprocess.run(
+                    ["ffmpeg", "-y", "-v", "error", "-i", src,
+                     "-ar", "16000", "-ac", "1", wav],
+                    capture_output=True, timeout=60)
+                text, ms, label = stt.transcribe(wav)
+                if text is not None:
+                    return self._send(200, {
+                        "ok": True, "text": text,
+                        "engine": label + " (offline, on this "
+                                          "machine)",
+                        "ms": ms})
+                offline_err = label
+            cfg = load_api_cfg()
+            if cfg and cfg["provider"] == "openai":
+                boundary = "aicore-dictate-boundary"
+                mp = (("--" + boundary + "\r\n"
+                       'Content-Disposition: form-data; '
+                       'name="model"\r\n\r\nwhisper-1\r\n'
+                       "--" + boundary + "\r\n"
+                       'Content-Disposition: form-data; '
+                       'name="file"; filename="dictation.webm"\r\n'
+                       "Content-Type: audio/webm\r\n\r\n").encode()
+                      + raw + ("\r\n--" + boundary +
+                               "--\r\n").encode())
+                try:
+                    req = urllib.request.Request(
+                        "https://api.openai.com/v1/audio/"
+                        "transcriptions", data=mp,
+                        headers={"Authorization": "Bearer "
+                                                + cfg["key"],
+                                 "Content-Type": "multipart/"
+                                 "form-data; boundary=" + boundary})
+                    with urllib.request.urlopen(req,
+                                                timeout=90) as r:
+                        d = json.load(r)
+                    return self._send(200, {
+                        "ok": True, "text": d.get("text", ""),
+                        "engine": "OpenAI whisper-1 (quality "
+                                  "upgrade route, owner key)"})
+                except Exception as e:
+                    return self._send(200, {
+                        "ok": False,
+                        "error": "the offline engine said "
+                                 f"'{offline_err}' and the "
+                                 "quality-upgrade call failed "
+                                 "(%s) — check the key and the "
+                                 "network" % type(e).__name__})
+            return self._send(200, {
+                "ok": False,
+                "error": "dictation could not run: " +
+                         (f"the offline engine said "
+                          f"'{offline_err}'; " if offline_err
+                          else "no offline speech-to-text "
+                               "engine is configured on this "
+                               "machine (stt.json absent); ") +
+                         "and no OpenAI key is set on the API "
+                         "tab for the quality-upgrade route."})
         if path == "/api/search":
             q = str(body.get("query") or body.get("q") or "")
             hits = [{"title": h["title"], "url": h["path"],
@@ -959,9 +1227,9 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, {"ok": True, "change": chg})
             return self._send(200, {
                 "ok": False,
-                "error": "That action lives on the house PC's pipes; "
-                         "this standalone node cannot run it and "
-                         "will not pretend to."})
+                "error": "That action belongs to a full house "
+                         "install's pipes; this standalone node "
+                         "cannot run it and will not pretend to."})
         if path.startswith("/api/change/") or \
                 path in ("/api/control/run", "/api/gate/edit",
                          "/api/personalize/knob",

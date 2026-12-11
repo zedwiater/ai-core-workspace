@@ -36,6 +36,24 @@ for cand in "$HOME/george-lab/sensor-ego-v3/state/vm_key.pub" \
             "/mnt/community-storage/vms/george/state/vm_key.pub"; do
   if [ -f "$cand" ]; then install -m644 "$cand" "$STAGE/authorized_keys"; break; fi
 done
+# --- rev4 payloads (browsermode6 parity): offline STT payload,
+# Frigate + HA container tars, and the .cpp conduit binary.
+# Sources: ~/archrev4-stage on the PC — the STT payload and the
+# Frigate tar are extracted byte-identical from the bm6 ISO
+# (hashes in the bm6 PAYLOAD.md and re-verified at staging);
+# the HA tar is a docker-save of the official
+# ghcr.io/home-assistant/home-assistant:2025.12.5 image; the
+# conduit binary is compiled on the PC from the in-git source
+# (cpp-seats/conduit_control.cpp in this tree).
+R4="$HOME/archrev4-stage"
+mkdir -p "$STAGE/stt" "$STAGE/frigate" "$STAGE/ha" "$STAGE/cpp-seats"
+cp -a "$R4/rootfs/usr/share/aicore/stt/." "$STAGE/stt/"
+install -m644 "$R4/rootfs/usr/share/aicore/frigate/frigate-image.tar" "$STAGE/frigate/frigate-image.tar"
+install -m644 "$R4/ha-image.tar" "$STAGE/ha/ha-image.tar"
+install -m755 "$R4/conduit_control" "$STAGE/cpp-seats/conduit_control"
+echo "77fe153f7cfb6ab2c35314bc6cdfd65cc46c2d694e823e4f5cedea7698567ef2  $STAGE/frigate/frigate-image.tar" | sha256sum -c -
+echo "a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002  $STAGE/stt/model.bin" | sha256sum -c -
+echo "53be37b3547da7013fd145a2cfcdd56def2794f96e08a6794c139e73ad6aa071  $STAGE/ha/ha-image.tar" | sha256sum -c -
 ( cd "$STAGE" && find . -type f ! -name SHA256SUMS -exec sha256sum {} + > SHA256SUMS )
 cat "$STAGE/SHA256SUMS"
 echo "STAGE_OK"

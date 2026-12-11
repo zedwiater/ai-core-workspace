@@ -13,13 +13,24 @@ runs the same greeter + first-boot firing test as the live image
 
 Usage: aicore-install.py /dev/vdX --yes [--user-password PW]
                          [--hostname NAME]
+Owner password: SET DURING INSTALL, never defaulted (Zak's
+ruling, 2026-12-11: "Remove the default — password set during
+install."). Supplied via --user-password, the
+AICORE_OWNER_PASSWORD environment variable, or an interactive
+prompt; with none of these the install REFUSES before touching
+the disk — an installed system must not come up with a known
+credential, and it cannot come up with a usable login without
+this step either. The image itself ships no default aicore
+password (the live user is password-locked; see
+customize_airootfs.sh).
 Safety: --yes is required (this WIPES the named disk); the disk
 must be a whole block device >= 12 GiB; /dev/sr* and loop devices
 are refused. Encryption: NONE in this image — the unlock policy is
 decided at image time (standing AIOS rule); this test image ships
 unencrypted and says so, a production image can add LUKS here.
 """
-import argparse, json, shutil, subprocess, sys, time
+import argparse, getpass, json, os, re, shutil, subprocess, sys, time
+from datetime import datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, "/usr/lib/python3.14/site-packages")
@@ -48,12 +59,44 @@ def main():
     ap.add_argument("device")
     ap.add_argument("--yes", action="store_true",
                     help="required: confirms the named disk is wiped")
-    ap.add_argument("--user-password", default="aicore")
+    ap.add_argument("--user-password", default=None,
+                    help="the owner (aicore) password, set by this "
+                         "install; no default exists")
     ap.add_argument("--hostname", default="aicore")
+    ap.add_argument("--reboot-window", default=None,
+                    help="HH:MM daily window for an owed kernel "
+                         "reboot (default 03:30; chosen at "
+                         "install, announced 2h ahead)")
     args = ap.parse_args()
 
     if not args.yes:
         die("refusing without --yes (this wipes the target disk)")
+    # --- owner password: a step of the install itself, resolved
+    # BEFORE the disk is touched (Zak, 2026-12-11: "Remove the
+    # default — password set during install.")
+    pw = args.user_password or os.environ.get(
+        "AICORE_OWNER_PASSWORD") or None
+    if not pw and sys.stdin.isatty():
+        pw = getpass.getpass("Set the owner (aicore) password: ")
+        if pw != getpass.getpass("Repeat the owner password: "):
+            die("owner passwords did not match")
+    if not pw:
+        die("no owner password supplied (--user-password, "
+            "AICORE_OWNER_PASSWORD, or the interactive prompt); "
+            "refusing to install a system with a default or "
+            "missing credential")
+    # --- reboot window: chosen at install, known ever after
+    # (Zak's kernel-reboot design, 2026-12-11: the time is set
+    # here, and the announcer speaks 2h before it — a scheduled
+    # reboot is never a surprise).
+    window = args.reboot_window or os.environ.get(
+        "AICORE_REBOOT_WINDOW") or None
+    if not window and sys.stdin.isatty():
+        window = input("Kernel reboot window, HH:MM [03:30]: "
+                       ).strip() or None
+    window = window or "03:30"
+    if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", window):
+        die(f"bad --reboot-window {window!r} (want HH:MM)")
     dev = Path(args.device)
     if dev.name.startswith(("sr", "loop")) or not dev.exists():
         die(f"bad target device: {dev}")
@@ -102,7 +145,7 @@ def main():
         inst.minimal_installation(hostname=args.hostname)
         inst.add_bootloader(Bootloader.Grub)
         inst.add_additional_packages(pkgs)
-        user = User("aicore", Password(plaintext=args.user_password),
+        user = User("aicore", Password(plaintext=pw),
                     True, groups=["wheel", "audio", "video", "input",
                                   "storage", "network"])
         inst.create_users(user)
@@ -155,6 +198,12 @@ def main():
                   "live image; the installed system keeps the "
                   "installer's password auth only")
         inst.arch_chroot("sh /usr/share/aicore/layer-src/install-layer.sh")
+        # seat the desktop user in the aicore group NOW, in the
+        # chroot where no live session can make usermod refuse:
+        # the battery adjust_permissions check reads the
+        # supplementary member list, and the greeter per-boot
+        # pass races the autologin session (rev4 rig finding).
+        inst.arch_chroot("usermod -aG aicore aicore")
         # desktop: greetd + the owner's skel configs
         inst.arch_chroot(
             "install -Dm644 /usr/share/aicore/desktop/greetd-config.toml "
@@ -171,7 +220,17 @@ def main():
             "/home/aicore/.config/hypr/hyprland.conf && "
             "install -Dm644 /usr/share/aicore/desktop/quickshell/shell.qml "
             "/home/aicore/.config/quickshell/shell.qml && "
-            "chown -R aicore:aicore /home/aicore/.config"
+            "install -Dm644 /usr/share/aicore/desktop/foot.ini "
+            "/home/aicore/.config/foot/foot.ini && "
+            "install -Dm644 /usr/share/aicore/desktop/gtk-settings.ini "
+            "/home/aicore/.config/gtk-3.0/settings.ini && "
+            "install -Dm644 /usr/share/aicore/desktop/firefox/profiles.ini "
+            "/home/aicore/.mozilla/firefox/profiles.ini && "
+            "install -Dm644 "
+            "/usr/share/aicore/desktop/firefox/aicore.default/user.js "
+            "/home/aicore/.mozilla/firefox/aicore.default/user.js && "
+            "chown -R aicore:aicore /home/aicore/.config "
+            "/home/aicore/.mozilla"
             "'")
         # wrappers onto PATH (floor / explain / herdr session /
         # the installer itself, so Install stays discoverable)
@@ -186,11 +245,42 @@ def main():
         inst.enable_service([
             "aicore-census", "aicore-greeter", "aicore-floor",
             "aicore-dashboard", "aicore-firstboot", "aicore-seat",
-            "aicore-control",
+            "aicore-control", "aicore-live-loops",
+            "aicore-transcribe", "aicore-cpp-seat",
+            "aicore-frigate", "aicore-ha",
             "aicore-autoupdate.timer",
+            "aicore-reboot-window.timer",
+            "aicore-reboot-announce.timer",
             "aicore-kernel-update-state.timer"])
+        # --- the owner-chosen reboot window, written into the
+        # target: the conf the announcer reads + the two timer
+        # drop-ins (window, and window minus the 2h lead).
+        wh, wm = (int(x) for x in window.split(":"))
+        lead_t = (datetime(2000, 1, 2, wh, wm)
+                  - timedelta(hours=2))
+        conf_dir = TARGET / "etc/aicore"
+        conf_dir.mkdir(parents=True, exist_ok=True)
+        (conf_dir / "update-window.conf").write_text(
+            "# Written by aicore-install from the owner's "
+            "install-time choice.\n"
+            f"REBOOT_WINDOW={window}\n"
+            "ANNOUNCE_LEAD_HOURS=2\n")
+        for unit, hh, mm in (
+                ("aicore-reboot-window", wh, wm),
+                ("aicore-reboot-announce", lead_t.hour,
+                 lead_t.minute)):
+            dd = TARGET / f"etc/systemd/system/{unit}.timer.d"
+            dd.mkdir(parents=True, exist_ok=True)
+            (dd / "10-window.conf").write_text(
+                "[Timer]\nOnCalendar=\n"
+                f"OnCalendar=*-*-* {hh:02d}:{mm:02d}:00\n")
+        print(f"REBOOT_WINDOW_SET {window} "
+              f"(announce at {lead_t.hour:02d}:{lead_t.minute:02d})")
 
     receipt = {"device": str(dev), "hostname": args.hostname,
+               "owner_password_set": True,
+               "reboot_window": window,
+               "reboot_announce_lead_hours": 2,
                "ssh_key_carried": ssh_key_carried,
                "packages": len(pkgs), "bootloader": "grub",
                "encryption": "none (image-time decision, see header)",

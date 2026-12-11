@@ -1,0 +1,26 @@
+[Unit]
+Description=AI Core .cpp conduit seat — conduit_control --launch-exec for the bundled seat (D4)
+After=network.target aicore-greeter.service
+Wants=aicore-greeter.service
+
+[Service]
+Type=simple
+# The production pattern from the cpp-conduit lineage: the
+# conduit composes the seat's applied packet (packet + GLOSSARY,
+# hashes into seat_receipts.jsonl), fit-checks the host, then
+# execs the seat's llama-server in the foreground.
+# The seat binary the conduit execs links against the staged
+# llama.cpp libs in /usr/share/aicore/seat/lib (same line as
+# aicore-seat.service) — without this the exec dies with
+# "libllama-server-impl.so: cannot open shared object file"
+# (browsermode6 rig finding, 2026-12-11).
+Environment=LD_LIBRARY_PATH=/usr/share/aicore/seat/lib
+ExecStart=/usr/share/aicore/cpp-seats/conduit_control --config /var/lib/aicore/cpp-seats/seats.json --launch-exec aicore-seat-cpp /var/lib/aicore/cpp-seats
+Restart=on-failure
+RestartSec=15
+User=aicore
+Group=aicore
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

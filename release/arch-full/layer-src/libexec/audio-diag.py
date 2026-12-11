@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """audio-diag.py — the one-command audio diagnostic (browsermode4, A1).
 
-Zak's browsermode3 metal verdict: Volume Control showed "Dummy
+the owner's browsermode3 metal verdict: Volume Control showed "Dummy
 Output" — no sink — even though SOF firmware + alsa-ucm-conf were
 in the image. This diagnostic answers, with receipts, WHY a given
 boot has the audio state it has, and lands the answer in
@@ -23,7 +23,7 @@ test, the dashboard and the Herdr panes all read it:
                pactl as a second witness when it answers cleanly
   verdict      named_sink: a real (non-Dummy) sink exists
                dummy_only: only the fallback sink — the failure
-               Zak saw, named as itself when it happens
+               the owner saw, named as itself when it happens
 
 BUILD D LESSON, baked in: see the write block at the end — the
 file is left world-writable by every writer, and a denied write
@@ -134,7 +134,7 @@ def main():
              if ln.lower().startswith("card ")]
     ucm = sorted(os.path.basename(p) for p in
                  glob.glob("/usr/share/alsa/ucm2/Intel/*"))[:30]
-    # --- conformance (Zak's ruling, 2026-12-10): key the audio
+    # --- conformance (the owner's ruling, 2026-12-10): key the audio
     # story off the DETECTED hardware, not the design machine's
     # assumptions. Name the codec this machine actually has and
     # the UCM profile (if any) that matches IT — e.g. the x360
@@ -192,8 +192,43 @@ def main():
                             + "/")
         except Exception:
             pass
+    # D2 exercise (browsermode6): when the card IS sof-rt5682,
+    # exercise the shipped UCM profile as far as this machine
+    # allows — profile files present? does alsa-lib PARSE the
+    # profile (alsaucm dump)? does the HiFi verb enumerate
+    # devices? On the QEMU rig there is no such card, so the
+    # honest record there is "profile shipped; card absent —
+    # the parse against the real card is the metal test". On
+    # metal this block produces the first three receipts of
+    # the PROVENANCE §5 verification ladder.
+    ucm_exercise = None
+    prof_dir = "/usr/share/alsa/ucm2/Intel/sof-rt5682"
+    if os.path.isdir(prof_dir):
+        ucm_exercise = {
+            "profile_dir": prof_dir,
+            "profile_files": sorted(os.listdir(prof_dir)),
+            "conf_d_symlink": os.path.exists(
+                "/usr/share/alsa/ucm2/conf.d/sof-rt5682/"
+                "sof-rt5682.conf"),
+            "card_present": any("sof-rt5682" in c
+                                for c in card_long_names),
+            "alsaucm_parse": "not attempted — card absent",
+            "hifi_devices": None}
+        if ucm_exercise["card_present"]:
+            out = run(["alsaucm", "-c", "sof-rt5682",
+                       "dump", "text"], timeout=20)
+            parsed = ("SectionUseCase" in out or
+                      "SectionDevice" in out)
+            ucm_exercise["alsaucm_parse"] = (
+                "parsed — alsaucm dump returned the profile "
+                "text" if parsed else
+                "FAILED — dump output: " + out.strip()[:200])
+            out2 = run(["alsaucm", "-c", "sof-rt5682",
+                        "list", "_verb"], timeout=20)
+            ucm_exercise["hifi_devices"] = out2.strip()[:300]
     state = {
         "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "ucm_exercise": ucm_exercise,
         "cards": cards,
         "card_present": bool(cards),
         "detected_codec": detected_codec,

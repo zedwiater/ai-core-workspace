@@ -71,3 +71,10 @@ sudo
 # --- terminal clipboard tooling (the bm5 clipboard item, Wayland
 # form: foot's Ctrl+Shift+C/V plus wl-copy/wl-paste for scripts)
 wl-clipboard
+
+# --- reboot announcer toast leg (Zak kernel-reboot design, 2026-12-11)
+libnotify
+
+# --- notification daemon: owns the toast surface the reboot
+# announcer (and any notifier) speaks to (2026-12-11)
+mako

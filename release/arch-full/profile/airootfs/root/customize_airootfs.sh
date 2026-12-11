@@ -9,6 +9,17 @@ set -e
 
 # --- live user (the owner's seat at the desktop; uid 1000)
 useradd -m -G wheel,audio,video,input,storage,network -s /bin/bash aicore || true
+# LIVE = DESIGNED (Zak, 2026-12-11): the live session is
+# full-power/full-risk BY DESIGN — stock live user (password
+# 'aicore'), greetd autologin, in-session sudo below. Utility
+# and anonymity first, like Kali: live is the YOLO surface.
+# Deep protection applies to the INSTALLED system only, and
+# there is no default there: aicore-install.py sets the owner's
+# password as a step of the install and refuses to run without
+# one (Zak, 2026-12-11: "Remove the default — password set
+# during install."). The live credential never survives an
+# install: the installer creates the target user fresh with
+# the install-set password, and the target's sshd is key-only.
 echo 'aicore:aicore' | chpasswd
 # live-session sudo (LIVE ONLY: aicore-install never copies this file
 # into an installed system; installs get the owner's real password
@@ -39,7 +50,10 @@ systemctl enable NetworkManager sshd greetd tailscaled bluetooth \
   avahi-daemon podman.socket \
   aicore-census aicore-greeter aicore-floor aicore-dashboard \
   aicore-firstboot aicore-seat aicore-control \
-  aicore-autoupdate.timer aicore-kernel-update-state.timer
+  aicore-live-loops aicore-transcribe aicore-cpp-seat \
+  aicore-frigate aicore-ha \
+  aicore-autoupdate.timer aicore-kernel-update-state.timer \
+  aicore-reboot-window.timer aicore-reboot-announce.timer
 
 # greetd owns tty1 (releng's root autologin getty would fight it)
 rm -f /etc/systemd/system/getty@tty1.service.d/autologin.conf

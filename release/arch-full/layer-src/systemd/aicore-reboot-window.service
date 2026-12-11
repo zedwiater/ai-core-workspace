@@ -1,0 +1,6 @@
+[Unit]
+Description=AI Core scheduled reboot inside the owner-chosen window (only when a kernel is pending)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/aicore/reboot-window.sh

@@ -15,7 +15,10 @@ MODEL_SHA=74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db
 MODEL_URL="https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf"
 
 for f in "$STAGE/herdr" "$STAGE/llama/llama-server" "$STAGE/harness" \
-         "$STAGE/registry.json" "$STAGE/bin/aicore-herdr"; do
+         "$STAGE/registry.json" "$STAGE/bin/aicore-herdr" \
+         "$STAGE/stt/whisper-cli" "$STAGE/stt/model.bin" \
+         "$STAGE/frigate/frigate-image.tar" "$STAGE/ha/ha-image.tar" \
+         "$STAGE/cpp-seats/conduit_control"; do
   [ -e "$f" ] || { echo "BUILD_FAIL staged payload missing: $f (run stage-payload.sh on the PC first)"; exit 1; }
 done
 
@@ -55,6 +58,8 @@ file_permissions+=(
   ["/usr/share/aicore/seat/llama-server"]="0:0:755"
   ["/usr/share/aicore/seat/llama-completion"]="0:0:755"
   ["/usr/share/aicore/seat/llama-cli"]="0:0:755"
+  ["/usr/share/aicore/stt/whisper-cli"]="0:0:755"
+  ["/usr/share/aicore/cpp-seats/conduit_control"]="0:0:755"
 )
 PERMEOF
 
@@ -207,6 +212,21 @@ if grep -rI -e 'george-lab' -e 'AI Core - PC' -e 'CANONICAL machine' \
   exit 1
 fi
 echo "PRIVACY_GUARD_OK"
+# --- rev4 payloads: offline STT (bm6 D1/D3), Frigate + HA
+# container tars (bm6 expansion spec; podman forms on this
+# base), the .cpp conduit (source in $HERE/cpp-seats, binary
+# staged), and the D2 sof-rt5682 UCM profile data.
+mkdir -p "$AI/usr/share/aicore/stt" "$AI/usr/share/aicore/frigate" \
+         "$AI/usr/share/aicore/ha" "$AI/usr/share/aicore/cpp-seats" \
+         "$AI/usr/share/aicore/ucm"
+cp -a "$STAGE/stt/." "$AI/usr/share/aicore/stt/"
+install -m644 "$STAGE/frigate/frigate-image.tar" "$AI/usr/share/aicore/frigate/frigate-image.tar"
+install -m644 "$STAGE/ha/ha-image.tar" "$AI/usr/share/aicore/ha/ha-image.tar"
+cp -r "$HERE/cpp-seats" "$AI/usr/share/aicore/cpp-seats-src"
+mv "$AI/usr/share/aicore/cpp-seats-src"/* "$AI/usr/share/aicore/cpp-seats/"
+rmdir "$AI/usr/share/aicore/cpp-seats-src"
+install -m755 "$STAGE/cpp-seats/conduit_control" "$AI/usr/share/aicore/cpp-seats/conduit_control"
+cp -r "$HERE/ucm/sof-rt5682" "$AI/usr/share/aicore/ucm/sof-rt5682"
 mkdir -p "$AI/usr/share/aicore/seat/lib"
 install -m755 "$STAGE/llama"/llama-* "$AI/usr/share/aicore/seat/"
 install -m644 "$STAGE/llama/lib/"*.so* "$AI/usr/share/aicore/seat/lib/"
@@ -220,6 +240,10 @@ install -Dm644 "$HERE/desktop/greetd-config.toml" "$AI/etc/greetd/config.toml"
 install -Dm644 "$HERE/desktop/hyprland.lua" "$AI/etc/skel/.config/hypr/hyprland.lua"
 install -Dm644 "$HERE/desktop/hyprland.conf" "$AI/etc/skel/.config/hypr/hyprland.conf"
 install -Dm644 "$HERE/desktop/quickshell/shell.qml" "$AI/etc/skel/.config/quickshell/shell.qml"
+install -Dm644 "$HERE/desktop/foot.ini" "$AI/etc/skel/.config/foot/foot.ini"
+install -Dm644 "$HERE/desktop/gtk-settings.ini" "$AI/etc/skel/.config/gtk-3.0/settings.ini"
+install -Dm644 "$HERE/desktop/firefox/profiles.ini" "$AI/etc/skel/.mozilla/firefox/profiles.ini"
+install -Dm644 "$HERE/desktop/firefox/aicore.default/user.js" "$AI/etc/skel/.mozilla/firefox/aicore.default/user.js"
 # customize hook
 install -m755 "$HERE/profile/airootfs/root/customize_airootfs.sh" "$AI/root/customize_airootfs.sh"
 

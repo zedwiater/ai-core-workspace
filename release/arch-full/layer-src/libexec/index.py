@@ -66,7 +66,7 @@ def main():
         {}) or {}
     for c in registry.get("cards", []):
         add("registry", c.get("name", "?"),
-            "house PC: " + str(c.get("path", "")),
+            str(c.get("path", "")),
             (c.get("function", "") + " " + c.get("fix", "")))
     gloss = "/usr/share/aicore/herdr-harness/payload/GLOSSARY.md"
     try:

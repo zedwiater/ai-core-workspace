@@ -9,7 +9,27 @@ SRC=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 # system user/group (the OS-design principal, spec SS1)
 getent group aicore >/dev/null || groupadd --system aicore
 id aicore >/dev/null 2>&1 || useradd --system --gid aicore --home-dir /var/lib/aicore --shell /usr/bin/nologin aicore
+# The aicore service user operates this node's local devices
+# (camera snapshots, mic capture): /dev/video* is root:video
+# 660 and /dev/snd/* is root:audio 660, so aicore must sit in
+# both groups or every device action dies with Permission
+# denied while the same action works for the desktop user
+# (browsermode6 rig finding, 2026-12-11).
+usermod -aG video,audio aicore
 install -d -o root -g aicore -m 2775 /var/lib/aicore
+# SSH posture: key-only (browsermode5 item 1 shape; the battery
+# check_ssh_door grades this file). Without it sshd keeps the
+# Arch default PasswordAuthentication yes, which with any
+# shipped console credential is a remote-login flaw, not a
+# posture choice (rev4 security pass, 2026-12-11).
+install -d /etc/ssh/sshd_config.d
+printf '%s\n' '# AI Core SSH posture: key-only.' \
+  'PasswordAuthentication no' \
+  'KbdInteractiveAuthentication no' \
+  'PubkeyAuthentication yes' \
+  'PermitRootLogin prohibit-password' \
+  > /etc/ssh/sshd_config.d/60-aicore.conf
+chmod 644 /etc/ssh/sshd_config.d/60-aicore.conf
 install -d /usr/libexec/aicore /etc/aicore /usr/share/aicore
 install -m755 "$SRC/libexec/floor.py" /usr/libexec/aicore/floor.py
 install -m755 "$SRC/libexec/dashboard.py" /usr/libexec/aicore/dashboard.py
@@ -22,6 +42,34 @@ install -m755 "$SRC/libexec/collect-image.py" /usr/libexec/aicore/collect-image.
 install -m755 "$SRC/libexec/local-control.py" /usr/libexec/aicore/local-control.py
 install -m755 "$SRC/libexec/audio-diag.py" /usr/libexec/aicore/audio-diag.py
 install -m755 "$SRC/libexec/index.py" /usr/libexec/aicore/index.py
+# browsermode6 libexec, Arch forms: conformance (shared by
+# greeter + battery), live loops, the offline STT helper +
+# transcription worker (D1/D3), the Frigate config/run pair
+# and the HA run script (podman forms — this base has no
+# docker daemon and its Python is 3.14, see ha-run.sh), and
+# the install-stage model netpuller.
+install -m755 "$SRC/libexec/conformance.py" /usr/libexec/aicore/conformance.py
+install -m755 "$SRC/libexec/live-loops.py" /usr/libexec/aicore/live-loops.py
+install -m755 "$SRC/libexec/stt.py" /usr/libexec/aicore/stt.py
+install -m755 "$SRC/libexec/transcribe-worker.py" /usr/libexec/aicore/transcribe-worker.py
+install -m755 "$SRC/libexec/frigate-config.py" /usr/libexec/aicore/frigate-config.py
+install -m755 "$SRC/libexec/frigate-run.sh" /usr/libexec/aicore/frigate-run.sh
+install -m755 "$SRC/libexec/ha-run.sh" /usr/libexec/aicore/ha-run.sh
+install -m755 "$SRC/libexec/model-netpull.py" /usr/libexec/aicore/model-netpull.py
+# kernel-reboot design (Zak, 2026-12-11): the announcer + the
+# window check behind the owner-chosen reboot window.
+install -m755 "$SRC/libexec/reboot-announce.py" /usr/libexec/aicore/reboot-announce.py
+install -m755 "$SRC/libexec/reboot-window.sh" /usr/libexec/aicore/reboot-window.sh
+# The .cpp conduit seat wrapper (D4): probe the seat table.
+cat > /usr/local/bin/aicore-seat-cpp <<'CPPEOF'
+#!/bin/sh
+# aicore-seat-cpp — probe this node's .cpp seat table
+# (read-only; the seat itself is started by
+# aicore-cpp-seat.service through conduit_control --launch-exec).
+exec /usr/share/aicore/cpp-seats/conduit_control \
+  --config /var/lib/aicore/cpp-seats/seats.json "$@"
+CPPEOF
+chmod 755 /usr/local/bin/aicore-seat-cpp
 install -m755 "$SRC/libexec/aicore-adjust" /usr/local/bin/aicore-adjust
 # the real dashboard UI (dashboard.py serves it from here)
 rm -rf /usr/share/aicore/dashboard-ui
@@ -33,16 +81,32 @@ install -m644 "$SRC/applications/aicore-install.desktop" /usr/share/applications
 install -m755 "$SRC/libexec/autoupdate.sh" /usr/libexec/aicore/autoupdate.sh
 install -m755 "$SRC/libexec/aicore-seat" /usr/local/bin/aicore-seat
 install -m755 "$SRC/libexec/payload-select.sh" /usr/libexec/aicore/payload-select.sh
-for u in aicore-greeter aicore-census aicore-floor aicore-dashboard aicore-firstboot aicore-seat aicore-kernel-update-state aicore-autoupdate aicore-control; do
+for u in aicore-greeter aicore-census aicore-floor aicore-dashboard aicore-firstboot aicore-seat aicore-kernel-update-state aicore-autoupdate aicore-control aicore-live-loops aicore-transcribe aicore-cpp-seat aicore-frigate aicore-ha aicore-reboot-announce aicore-reboot-window; do
   install -m644 "$SRC/systemd/$u.service" "/etc/systemd/system/$u.service"
 done
-for t in aicore-kernel-update-state aicore-autoupdate; do
+for t in aicore-kernel-update-state aicore-autoupdate aicore-reboot-announce aicore-reboot-window; do
   install -m644 "$SRC/systemd/$t.timer" "/etc/systemd/system/$t.timer"
 done
 install -m644 "$SRC/polkit/49-aicore.rules" /etc/polkit-1/rules.d/49-aicore.rules
 install -m440 "$SRC/sudoers/aicore" /etc/sudoers.d/aicore
 install -m644 "$SRC/etc-aicore/payload-mode.conf" /etc/aicore/payload-mode.conf
+# the shipped default window; aicore-install overwrites this
+# file in the target with the owner's install-time choice.
+install -m644 "$SRC/etc-aicore/update-window.conf" /etc/aicore/update-window.conf
 install -m644 "$SRC/etc-aicore/expectations-template.md" /etc/aicore/expectations-template.md
+if [ -d "$SRC/harness-image" ]; then
+  rm -rf /usr/share/aicore/harness-image
+  cp -r "$SRC/harness-image" /usr/share/aicore/harness-image
+fi
+install -m644 "$SRC/etc-aicore/gpu-paths.json" /etc/aicore/gpu-paths.json
+# D2 UCM profile (authored on the Debian track, alsa data is
+# base-agnostic): the sof-rt5682 card profile alsa-ucm-conf
+# does not ship; install it where alsa-lib looks.
+if [ -d /usr/share/aicore/ucm/sof-rt5682 ]; then
+  install -d /usr/share/alsa/ucm2/Intel/sof-rt5682 /usr/share/alsa/ucm2/conf.d/sof-rt5682
+  cp /usr/share/aicore/ucm/sof-rt5682/*.conf /usr/share/alsa/ucm2/Intel/sof-rt5682/
+  ln -sf ../../Intel/sof-rt5682/sof-rt5682.conf /usr/share/alsa/ucm2/conf.d/sof-rt5682/sof-rt5682.conf
+fi
 if [ -d "$SRC/guidance-corpus" ]; then
   rm -rf /usr/share/aicore/guidance-corpus
   cp -r "$SRC/guidance-corpus" /usr/share/aicore/guidance-corpus

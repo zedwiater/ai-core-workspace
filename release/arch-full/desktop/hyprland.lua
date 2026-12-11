@@ -24,6 +24,7 @@ hl.config({
 -- the desktop assembles itself
 hl.on("hyprland.start", function()
     hl.exec_cmd("quickshell")
+    hl.exec_cmd("mako")
     hl.exec_cmd("nm-applet --indicator")
     hl.exec_cmd("blueman-applet")
     -- wait until the dashboard answers before first paint: a fixed

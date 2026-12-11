@@ -1,0 +1,14 @@
+[Unit]
+Description=AI Core live loops — temp capture loops + temp storage (live mode included, D14)
+After=network.target aicore-greeter.service
+Wants=aicore-greeter.service
+
+[Service]
+UMask=0002
+ExecStart=/usr/bin/python3 /usr/libexec/aicore/live-loops.py
+Restart=on-failure
+RestartSec=10
+User=root
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+[Unit]
+Description=Owner-chosen kernel reboot window (set at install)
+
+[Timer]
+# Base value only: aicore-install writes a drop-in with
+# OnCalendar = the window the owner chose at install.
+OnCalendar=daily
+Persistent=true
+
+[Install]
+WantedBy=timers.target

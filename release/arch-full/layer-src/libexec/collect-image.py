@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-"""collect-image.py — the in-image collector (Arch-track port
-2026-12-10 rev2; shared layer, first landed in-image on the
-Debian track at browsermode4).
+"""collect-image.py — the in-image collector (browsermode4).
 
-PLAIN: the real dashboard UI (ported from the house PC's serve.py
-shape) reads two files — status.json and tabs.json. On the house PC
+PLAIN: the real dashboard UI (ported from a reference install's serve.py
+shape) reads two files — status.json and tabs.json. On a reference install
 those come from the house collectors over house sources. THIS
 collector produces the same shapes from THIS machine's own sources:
 the census, the loopconfig, the setup record, the seat service, the
@@ -27,7 +25,8 @@ SEAT_HEALTH = "http://127.0.0.1:11435/health"
 UNITS = ["aicore-census.service", "aicore-greeter.service",
          "aicore-floor.service", "aicore-dashboard.service",
          "aicore-firstboot.service", "aicore-seat.service",
-         "aicore-control.service", "tailscaled.service",
+         "aicore-cpp-seat.service", "aicore-transcribe.service",
+         "aicore-live-loops.service", "tailscaled.service",
          "greetd.service"]
 
 
@@ -58,6 +57,100 @@ def seat_probe():
             return r.status == 200
     except Exception:
         return False
+
+
+def probe_json(url, timeout=2):
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as r:
+            status = r.status
+            body = r.read().decode("utf-8", "replace")
+    except Exception as e:
+        # An HTTP error still proves the door answers (e.g. a
+        # real Home Assistant returns 401 without a token).
+        code = getattr(e, "code", None)
+        return code, None
+    try:
+        return status, json.loads(body)
+    except Exception:
+        # A 200 with a non-JSON body is still an answer —
+        # Frigate's /api/version returns its version as PLAIN
+        # TEXT ("0.16.3"); the first version of this probe
+        # parsed first and lost the status, reporting a live
+        # Frigate as absent (browsermode6 rig finding).
+        return status, {"_text": body.strip()[:64]}
+
+
+def expansion_probes():
+    """Frigate / Home Assistant on THIS node first
+    (dashboard-expansion spec, 2026-12-10): both ship installed
+    and active — the local services are the primary doors
+    (Frigate API on 127.0.0.1:5000, HA on 127.0.0.1:8123). An
+    owner-configured EXTERNAL instance (expansions.json, from
+    the Setup -> Expansion surface) is probed when the local
+    service does not answer, and labeled as external."""
+    exp = load_json(os.path.join(STATE, "expansions.json"), {}) \
+        or {}
+    frigate, ha = None, None
+    code, ver = probe_json("http://127.0.0.1:5000/api/version")
+    if code is not None:
+        _, stats = probe_json("http://127.0.0.1:5000/api/stats")
+        cam_names = None
+        if isinstance(stats, dict) and isinstance(
+                stats.get("cameras"), dict):
+            cam_names = sorted(stats["cameras"].keys())
+        frigate = {"url": "http://127.0.0.1:8971",
+                   "api_url": "http://127.0.0.1:5000",
+                   "version": ((ver or {}).get("version") or
+                               (ver or {}).get("_text"))
+                   if isinstance(ver, dict) else None,
+                   "cameras": len(cam_names) if cam_names is not
+                   None else None,
+                   "camera_names": cam_names,
+                   "answering": True, "configured": True,
+                   "source": "local — this node's own Frigate "
+                             "(aicore-frigate.service)"}
+    code, _ = probe_json("http://127.0.0.1:8123/api/")
+    ha_local = code is not None
+    if ha_local:
+        ha = {"url": "http://127.0.0.1:8123",
+              "answering": True, "configured": True,
+              "total": 0,
+              "source": "local — this node's own Home "
+                        "Assistant (aicore-ha.service)",
+              "note": "entity detail needs the owner's HA "
+                      "onboarding + token, which are the "
+                      "owner's to make in the HA UI"}
+    fcfg = exp.get("frigate") or {}
+    if frigate is None and fcfg.get("url"):
+        base = fcfg["url"].rstrip("/")
+        code, ver = probe_json(base + "/api/version")
+        _, stats = probe_json(base + "/api/stats")
+        cams = None
+        if isinstance(stats, dict):
+            c = stats.get("cameras")
+            if isinstance(c, dict):
+                cams = len(c)
+            elif isinstance(stats.get("camera_fps"), dict):
+                cams = len(stats["camera_fps"])
+        frigate = {"url": base,
+                   "version": (ver or {}).get("version")
+                   if isinstance(ver, dict) else None,
+                   "cameras": cams,
+                   "answering": code is not None,
+                   "configured": True}
+    hcfg = exp.get("ha") or {}
+    if ha is None and hcfg.get("url"):
+        base = hcfg["url"].rstrip("/")
+        code, _ = probe_json(base + "/api/")
+        ha = {"url": base, "answering": code is not None,
+              "configured": True,
+              "source": "external — configured by the owner",
+              "total": 0 if code is not None else None,
+              "note": "configured by the owner (Setup -> "
+                      "Expansion); entity detail needs the "
+                      "owner's HA token, which is not collected "
+                      "here"}
+    return frigate, ha
 
 
 def host_block():
@@ -138,24 +231,119 @@ def collect():
     index_meta = {"built": _idx.get("built"),
                   "count": len(_idx.get("entries", []))}
     seat_up = seat_probe()
+    frigate_probe, ha_probe = expansion_probes()
+    cpp_up = False
+    try:
+        with urllib.request.urlopen(
+                "http://127.0.0.1:11436/health", timeout=2) as r:
+            cpp_up = r.status == 200
+    except Exception:
+        cpp_up = False
     videos = sorted(glob.glob("/dev/video*"))
     dtotal, dlast = delta_stats()
+    services = {u: ("active" if svc_active(u) else "inactive")
+                for u in UNITS}
+    # SECURITY domain (owner's definition, 2026-12-10): Frigate
+    # + Tailscale + key management — the state of those three,
+    # read from this machine's own records.
+    def _ssh_key_only():
+        # Arch form: key-only is set in sshd_config itself by
+        # the image customize step (no drop-in on this base).
+        for cand in ("/etc/ssh/sshd_config.d/60-aicore.conf",
+                     "/etc/ssh/sshd_config"):
+            try:
+                if "PasswordAuthentication no" in open(cand).read():
+                    return True
+            except Exception:
+                pass
+        return False
+
+    def _ssh_keys_present():
+        # Direct checks first; home dirs are mode 750, so from
+        # the aicore user they can read as absent when a key IS
+        # staged (browsermode6 rig finding) — the first-boot
+        # battery runs as root and records the door's state;
+        # trust its ssh_door verdict as the fallback signal.
+        if os.path.exists("/home/diyuser/.ssh/authorized_keys"):
+            return True
+        if glob.glob("/home/*/.ssh/authorized_keys"):
+            return True
+        rec = load_json(os.path.join(STATE, "setup-record.json"),
+                        {}) or {}
+        for c in rec.get("checks", []):
+            if c.get("name") == "ssh_door":
+                return bool(c.get("pass"))
+        return False
+    ts_state = "not joined"
+    try:
+        r = subprocess.run(["tailscale", "status", "--json"],
+                           capture_output=True, text=True, timeout=6)
+        if r.returncode == 0:
+            ts_state = (json.loads(r.stdout).get("BackendState")
+                        or "unknown")
+    except Exception:
+        ts_state = "daemon not answering"
+    security = {
+        "frigate_answering": bool(frigate_probe and
+                                  frigate_probe.get("answering")),
+        "frigate_cameras": (frigate_probe or {}).get("cameras"),
+        "tailscale_state": ts_state,
+        "tailscale_unit": services.get("tailscaled.service"),
+        "ssh_key_only": _ssh_key_only(),
+        "ssh_authorized_keys": _ssh_keys_present(),
+        "api_key_present": bool(
+            (load_json(os.path.join(
+                STATE, "api-config.json"), {}) or
+             {}).get("key"))}
+    # MEMORY domain (owner's definition, 2026-12-10): delta
+    # growth applied as functional relevance — NOT RAM. The
+    # in-image machinery today: the delta stream itself, the
+    # transcripts it gains, the change ledger (adjustments),
+    # and the .cpp conduit's launch receipts. The relevance
+    # fold (matmul classification) runs upstream of the node;
+    # the surface shows the growth it feeds on.
+    def _count_lines(pat):
+        n = 0
+        for p in glob.glob(pat):
+            try:
+                n += sum(1 for ln in open(p) if ln.strip())
+            except Exception:
+                pass
+        return n
+    memory_domain = {
+        "deltas_total": dtotal,
+        "transcripts": _count_lines(os.path.join(
+            STATE, "deltas", "transcripts.jsonl")),
+        "adjustments_ledgered": _count_lines(os.path.join(
+            STATE, "changes.jsonl")),
+        "cpp_launch_receipts": _count_lines(os.path.join(
+            STATE, "cpp-seats", "seat_receipts.jsonl")),
+        "index_entries": index_meta.get("count"),
+        "note": "growth = this machine's delta stream, "
+                "accumulating across boots on installed "
+                "systems; applied as relevance by the routing "
+                "and tier adjustments recorded in the change "
+                "ledger"}
     exp = census.get("expectations", {}) if isinstance(census, dict) else {}
     budget = exp.get("budget", {}) if isinstance(exp, dict) else {}
 
-    services = {u: ("active" if svc_active(u) else "inactive")
-                for u in UNITS}
     status = {
         "ts": ts, "host": host_block(), "services": services,
         # null, not {}: the dashboard renders a truthy {} as
         # "0 cameras reporting" — a claim this node cannot make.
-        # null takes the honest "did not answer" branch.
-        "frigate": None, "go2rtc": None, "ha": None, "docker": {},
+        # null takes the honest "did not answer" branch. When the
+        # owner configures Frigate/HA (Setup -> Expansion), the
+        # probe above replaces the null with the live record.
+        "frigate": frigate_probe, "go2rtc": None, "ha": ha_probe,
+        "security": security, "memory_domain": memory_domain,
+        "docker": {},
         "roam": {}, "george": {}, "sampler": {}, "kb_trigger": {},
         "map": {}, "md": {},
-        "notes": ["This machine is a standalone AI Core OS node — no "
-                  "house Frigate / Home Assistant / router on this "
-                  "box, so those sections are honestly empty here."],
+        "notes": ["This machine is a standalone AI Core OS node — "
+                  "Frigate and Home Assistant ship installed and "
+                  "active on it; their sections show this node's "
+                  "own services (or say plainly when one is not "
+                  "answering)."],
     }
 
     seats = [{
@@ -168,6 +356,20 @@ def collect():
         "model": "model.gguf under /usr/share/aicore/seat (see "
                  "PAYLOAD.md for the pinned hash)",
         "live": seat_up, "pinned": False,
+    }, {
+        "idx": 1, "name": "aicore-seat-cpp (.cpp seat, via the "
+                          "conduit)", "port": 11436,
+        "role": "The same bundled model, launched THROUGH the "
+                ".cpp conduit (conduit_control): the conduit "
+                "composes the seat's launch packet + the GLOSSARY, "
+                "fit-checks the machine, records a launch receipt "
+                "(packet + glossary SHA-256), then execs "
+                "llama-server. This is the custom-seats path "
+                "running in-image (browsermode6, D4) — add seats "
+                "by editing /var/lib/aicore/cpp-seats/seats.json.",
+        "model": "model.gguf under /usr/share/aicore/seat, driven "
+                 "by /usr/share/aicore/cpp-seats/conduit_control",
+        "live": cpp_up, "pinned": False,
     }]
     tiers = []
     for name, tmo in (("Quick (floor + scripts)", "tiers.quick_timeout_s"),
@@ -187,7 +389,7 @@ def collect():
     raw_cards = registry.get("cards", []) if isinstance(registry, dict) else []
     # This machine's OWN modules first (real paths, in-image), each
     # carded from its own docstring; then the stack registry cards,
-    # with house-PC paths labeled as house-PC paths — they describe
+    # with reference-install paths labeled as reference-install paths — they describe
     # the house stack's modules and do not pretend to live here.
     cards = []
     for path in sorted(glob.glob("/usr/libexec/aicore/*.py")) + \
@@ -217,10 +419,10 @@ def collect():
                    f"source /usr/share/aicore/layer-src at image "
                    f"build); restart the matching aicore-* unit.",
             "bytes": size, "explainer": doc, "sop": None})
-    # The base registry shipped on this track carries only this
-    # layer's own modules with in-image paths (payload/
-    # base-registry.json) — no house paths to relabel, so the
-    # cards pass through as shipped.
+    # The payload registry is scrubbed at build staging
+    # (browsermode6 profile scrub): cards describing another
+    # install's private paths never ship. What arrives here is
+    # stack-generic and is carried as-is.
     for c in raw_cards:
         cards.append(dict(c))
     sops = []
