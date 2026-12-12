@@ -67,6 +67,14 @@ def main():
                     help="HH:MM daily window for an owed kernel "
                          "reboot (default 03:30; chosen at "
                          "install, announced 2h ahead)")
+    ap.add_argument("--test-link", action="store_true",
+                    default=None,
+                    help="the Muse Test Link toggle "
+                         "('Testing with Muse'): on for this "
+                         "install (test builds only)")
+    ap.add_argument("--no-test-link", action="store_true",
+                    help="turn the Muse Test Link off for "
+                         "this install")
     args = ap.parse_args()
 
     if not args.yes:
@@ -97,6 +105,42 @@ def main():
     window = window or "03:30"
     if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", window):
         die(f"bad --reboot-window {window!r} (want HH:MM)")
+    # --- Muse Test Link: the "Testing with Muse" toggle
+    # (the owner's ruling, 2026-12-11). A testing-only door
+    # that exists on TEST builds only: the build flavor
+    # stamp decides. On a test build the toggle defaults ON
+    # (flag / env / prompt can turn it off); on a production
+    # build there is no door to toggle. The choice is
+    # written into the target's test-link record below, and
+    # the greeter's ensure never clobbers it.
+    flavor = "production"
+    try:
+        for ln in open("/etc/aicore/build-flavor.conf"):
+            if ln.strip().startswith("BUILD_FLAVOR="):
+                v = ln.strip().split("=", 1)[1].strip()
+                if v in ("test", "production"):
+                    flavor = v
+    except Exception:
+        pass
+    if args.no_test_link:
+        test_link = False
+    elif args.test_link:
+        test_link = True
+    else:
+        env_tl = os.environ.get("AICORE_TEST_LINK")
+        if env_tl is not None and env_tl.strip() != "":
+            test_link = env_tl.strip().lower() in (
+                "1", "yes", "on", "true")
+        elif sys.stdin.isatty() and flavor == "test":
+            ans = input("Testing with Muse — let Muse "
+                        "reach this machine over your tailnet "
+                        "for this test install? [Y/n]: "
+                        ).strip().lower()
+            test_link = ans not in ("n", "no")
+        else:
+            test_link = flavor == "test"
+    if flavor == "production":
+        test_link = False
     dev = Path(args.device)
     if dev.name.startswith(("sr", "loop")) or not dev.exists():
         die(f"bad target device: {dev}")
@@ -251,7 +295,8 @@ def main():
             "aicore-autoupdate.timer",
             "aicore-reboot-window.timer",
             "aicore-reboot-announce.timer",
-            "aicore-kernel-update-state.timer"])
+            "aicore-kernel-update-state.timer",
+            "aicore-testlink"])
         # --- the owner-chosen reboot window, written into the
         # target: the conf the announcer reads + the two timer
         # drop-ins (window, and window minus the 2h lead).
@@ -276,9 +321,35 @@ def main():
                 f"OnCalendar=*-*-* {hh:02d}:{mm:02d}:00\n")
         print(f"REBOOT_WINDOW_SET {window} "
               f"(announce at {lead_t.hour:02d}:{lead_t.minute:02d})")
+        # --- the owner's Test Link choice, written into the
+        # target's state: the record test-link.py reads. The
+        # greeter's ensure never clobbers an existing record,
+        # so the install-time choice stands until the owner
+        # changes it with aicore-test-link on|off.
+        tl_dir = TARGET / "var/lib/aicore"
+        tl_dir.mkdir(parents=True, exist_ok=True)
+        if flavor == "production":
+            tl_rec = {"mode": "absent", "enabled": False,
+                      "flavor": "production",
+                      "source": "installer",
+                      "reason": "production build — the Muse "
+                                "Test Link is a test-build "
+                                "door and does not exist here"}
+            tl_receipt = "absent-production"
+        else:
+            tl_rec = {"mode": "testing-with-Muse",
+                      "enabled": bool(test_link),
+                      "flavor": "test", "source": "installer",
+                      "toggle": "Testing with Muse",
+                      "serve_state": "not-started"}
+            tl_receipt = "on" if test_link else "off"
+        (tl_dir / "test-link.json").write_text(
+            json.dumps(tl_rec, indent=1) + "\n")
+        print(f"TEST_LINK_SET {tl_receipt} (flavor={flavor})")
 
     receipt = {"device": str(dev), "hostname": args.hostname,
                "owner_password_set": True,
+               "test_link": tl_receipt,
                "reboot_window": window,
                "reboot_announce_lead_hours": 2,
                "ssh_key_carried": ssh_key_carried,

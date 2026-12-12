@@ -60,6 +60,22 @@ install -m755 "$SRC/libexec/model-netpull.py" /usr/libexec/aicore/model-netpull.
 # window check behind the owner-chosen reboot window.
 install -m755 "$SRC/libexec/reboot-announce.py" /usr/libexec/aicore/reboot-announce.py
 install -m755 "$SRC/libexec/reboot-window.sh" /usr/libexec/aicore/reboot-window.sh
+# Muse Test Link (the owner's ruling, 2026-12-11): the
+# testing-only door — same shape as the Debian track.
+# test-link.py is the toggle record + the service body; the
+# build flavor stamp decides whether the door exists at
+# all (test builds: yes, toggle default ON; production:
+# absent, service inert). CLI: /usr/local/bin/aicore-test-link.
+install -m755 "$SRC/libexec/test-link.py" /usr/libexec/aicore/test-link.py
+cat > /usr/local/bin/aicore-test-link <<'TLEOF'
+#!/bin/sh
+# aicore-test-link — the "Testing with Muse" toggle:
+# on | off | status | ensure. The record lives in
+# /var/lib/aicore/test-link.json; on a production build
+# the door does not exist and `on` refuses on its face.
+exec /usr/bin/python3 /usr/libexec/aicore/test-link.py "$@"
+TLEOF
+chmod 755 /usr/local/bin/aicore-test-link
 # The .cpp conduit seat wrapper (D4): probe the seat table.
 cat > /usr/local/bin/aicore-seat-cpp <<'CPPEOF'
 #!/bin/sh
@@ -81,7 +97,7 @@ install -m644 "$SRC/applications/aicore-install.desktop" /usr/share/applications
 install -m755 "$SRC/libexec/autoupdate.sh" /usr/libexec/aicore/autoupdate.sh
 install -m755 "$SRC/libexec/aicore-seat" /usr/local/bin/aicore-seat
 install -m755 "$SRC/libexec/payload-select.sh" /usr/libexec/aicore/payload-select.sh
-for u in aicore-greeter aicore-census aicore-floor aicore-dashboard aicore-firstboot aicore-seat aicore-kernel-update-state aicore-autoupdate aicore-control aicore-live-loops aicore-transcribe aicore-cpp-seat aicore-frigate aicore-ha aicore-reboot-announce aicore-reboot-window; do
+for u in aicore-greeter aicore-census aicore-floor aicore-dashboard aicore-firstboot aicore-seat aicore-kernel-update-state aicore-autoupdate aicore-control aicore-live-loops aicore-transcribe aicore-cpp-seat aicore-frigate aicore-ha aicore-reboot-announce aicore-reboot-window aicore-testlink; do
   install -m644 "$SRC/systemd/$u.service" "/etc/systemd/system/$u.service"
 done
 for t in aicore-kernel-update-state aicore-autoupdate aicore-reboot-announce aicore-reboot-window; do
@@ -90,6 +106,7 @@ done
 install -m644 "$SRC/polkit/49-aicore.rules" /etc/polkit-1/rules.d/49-aicore.rules
 install -m440 "$SRC/sudoers/aicore" /etc/sudoers.d/aicore
 install -m644 "$SRC/etc-aicore/payload-mode.conf" /etc/aicore/payload-mode.conf
+install -m644 "$SRC/etc-aicore/build-flavor.conf" /etc/aicore/build-flavor.conf
 # the shipped default window; aicore-install overwrites this
 # file in the target with the owner's install-time choice.
 install -m644 "$SRC/etc-aicore/update-window.conf" /etc/aicore/update-window.conf

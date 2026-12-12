@@ -553,6 +553,116 @@ def check_ha_active():
                       "to read"}
 
 
+def check_test_link():
+    # Muse Test Link (the owner's ruling, 2026-12-11): the
+    # testing-only door. On a TEST build (this tree's flavor)
+    # the machinery must be present and ARMED: the flavor
+    # stamp read, the greeter's toggle record written (the
+    # default, or the owner's own choice), the unit enabled,
+    # the sshd key-only drop-in in place. If Tailscale is
+    # already authenticated, the effect leg runs too: the
+    # ready endpoint must answer on the tailnet address
+    # with its JSON shape and must NOT answer on the LAN
+    # address. Before auth — the normal first-boot state,
+    # sign-in is the owner's step — the armed state is the
+    # grade and the detail says so. On a production build
+    # the grade flips: the record must say the door is
+    # absent. The full metal flow (Muse's first reach ->
+    # the approval card in the owner's app -> SSH) is the
+    # owner's metal test, not this battery's claim.
+    import importlib.util
+    bits = []
+    try:
+        spec = importlib.util.spec_from_file_location(
+            "aicore_test_link", "/usr/libexec/aicore/test-link.py")
+        tl = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tl)
+    except Exception as e:
+        return {"name": "test_link", "pass": False, "ms": 0,
+                "detail": f"test-link.py unusable: {e}"}
+    fl = tl.flavor()
+    rec = tl.load()
+    if fl["flavor"] == "production":
+        ok = bool(rec) and rec.get("mode") == "absent"
+        return {"name": "test_link", "pass": bool(ok), "ms": 0,
+                "detail": "production build: door absent "
+                          "(record mode="
+                          f"{rec.get('mode') if rec else None})"}
+    ok = True
+    if rec is None:
+        ok = False
+        bits.append("no test-link.json record (greeter "
+                    "ensure did not run)")
+    elif rec.get("mode") != "testing-with-Muse":
+        ok = False
+        bits.append(f"record mode={rec.get('mode')}")
+    else:
+        bits.append(f"toggle recorded: "
+                    f"enabled={rec.get('enabled')} "
+                    f"(source={rec.get('source')})")
+    rc, out, _ = run(["systemctl", "is-enabled",
+                      "aicore-testlink.service"], timeout=15)
+    if out.strip() != "enabled":
+        ok = False
+        bits.append("aicore-testlink.service not enabled")
+    try:
+        conf = open("/etc/ssh/sshd_config.d/60-aicore.conf").read()
+        if "PasswordAuthentication no" not in conf:
+            ok = False
+            bits.append("sshd key-only drop-in weakened/absent")
+    except Exception:
+        ok = False
+        bits.append("sshd key-only drop-in MISSING")
+    if rec is not None and not rec.get("enabled"):
+        bits.append("owner toggle is OFF — door correctly "
+                    "dark; remaining legs skipped")
+        return {"name": "test_link", "pass": bool(ok), "ms": 0,
+                "detail": "; ".join(bits)[:240]}
+    state, ip = tl.tailscale_state()
+    if state == "Running" and ip:
+        try:
+            with urllib.request.urlopen(
+                    f"http://{ip}:{fl['port']}/",
+                    timeout=4) as r:
+                body = json.loads(r.read())
+            if body.get("service") == "muse-test-link" and \
+                    body.get("ready"):
+                bits.append(
+                    f"ready endpoint answers on tailnet "
+                    f"{ip}:{fl['port']} (build "
+                    f"{body.get('build_id')}, dashboard "
+                    f"{body.get('dashboard')})")
+            else:
+                ok = False
+                bits.append(f"endpoint on {ip} answered with "
+                            f"an unexpected shape")
+        except Exception as e:
+            ok = False
+            bits.append(f"Tailscale Running but the ready "
+                        f"endpoint did not answer on "
+                        f"{ip}:{fl['port']}: {e}")
+        rc2, ips, _ = run(["hostname", "-I"], timeout=10)
+        lan = ips.split()[0] if ips.split() else ""
+        if lan and lan != ip:
+            try:
+                urllib.request.urlopen(
+                    f"http://{lan}:{fl['port']}/", timeout=3)
+                ok = False
+                bits.append(f"BUT the endpoint answered on "
+                            f"LAN address {lan} — NOT "
+                            f"tailnet-only")
+            except Exception:
+                bits.append(f"endpoint refused on LAN "
+                            f"address {lan} (tailnet-only "
+                            f"confirmed)")
+    else:
+        bits.append(f"armed: Tailscale BackendState={state} "
+                    f"— the endpoint leg arms when the owner "
+                    f"signs in (their step)")
+    return {"name": "test_link", "pass": bool(ok), "ms": 0,
+            "detail": "; ".join(bits)[:240]}
+
+
 def main():
     os.makedirs(STATE, exist_ok=True)
     checks = []
@@ -564,7 +674,8 @@ def main():
                check_stt_selftest, check_transcription_drain,
                check_cpp_conduit_seat, check_gpu_conformance,
                check_model_payload_chain,
-               check_frigate_active, check_ha_active):
+               check_frigate_active, check_ha_active,
+               check_test_link):
         try:
             checks.append(fn())
         except Exception as e:

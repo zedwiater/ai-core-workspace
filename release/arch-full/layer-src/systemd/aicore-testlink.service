@@ -1,0 +1,14 @@
+[Unit]
+Description=AI Core Muse Test Link — testing-only door: once Tailscale is authenticated, announce readiness on the tailnet only and hold the key-only SSH door for the owner's test session (test builds only; inert on production builds and when the owner toggles it off)
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/libexec/aicore/test-link.py serve
+User=root
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

@@ -308,6 +308,17 @@ design — everything else already ran:
    the dashboard's API tab and paste your provider key. It is
    stored on this machine only.
 5. SUDO — stays your hand. Nothing here sends or publishes.
+6. TESTING WITH CLAUDE — this is a TEST build, so it carries
+   a testing-only door (the Muse Test Link): once step 1's
+   Tailscale sign-in completes, this machine announces
+   itself ready on your tailnet ONLY (never the LAN, never
+   the public internet) and Muse can be approved — in
+   your Muse app, per address — to reach SSH and the
+   dashboard directly for the test session. SSH stays
+   key-only; no password opens this door. It is ON by
+   default in test builds; turn it off any time with:
+   aicore-test-link off   (status: aicore-test-link status)
+   Production builds do not carry this door at all.
 
 Already done for you at first boot: the crawl (hardware ->
 driver conformance -> model sizing -> index), the headroom-
@@ -336,6 +347,19 @@ done
 
 # --- (4e) kernel auto-update state export, first copy -------------
 python3 /usr/libexec/aicore/kernel-update-state.py || echo "kernel-update-state: export failed (Updates view will show it absent)"
+
+# --- (4h) MUSE TEST LINK (the owner's ruling, 2026-12-11) --------
+# A testing-only door, baked into TEST builds only: the
+# greeter records the "Testing with Muse" toggle here —
+# default ON on a test build, absent on a production build
+# (the build flavor stamp in /etc/aicore/build-flavor.conf
+# decides). The aicore-testlink service does the rest once
+# Tailscale authenticates: key-only sshd up, Tailscale SSH,
+# and a ready endpoint bound to the tailnet interface only.
+# The owner's own record is never clobbered; the toggle is
+# theirs any time after: aicore-test-link on|off|status.
+python3 /usr/libexec/aicore/test-link.py ensure || \
+  echo "test-link: FAILED (the first-boot battery names it)"
 
 # --- (4f) gate state, initial (first-boot test refines it) --------
 if [ ! -f "$STATE/gate-state.json" ]; then
