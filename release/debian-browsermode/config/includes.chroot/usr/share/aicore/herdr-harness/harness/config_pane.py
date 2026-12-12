@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""config_pane.py — one registry card, rendered in Zak's order (spec S9.3).
+"""config_pane.py — one registry card, rendered in the owner's order (spec S9.3).
 
 PLAIN: understanding before fields. (1) the plain explainer, (2) the SOP
 links as path + open command, (3) meaning / function / how to modify or

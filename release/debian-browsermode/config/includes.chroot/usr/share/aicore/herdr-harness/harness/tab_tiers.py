@@ -91,7 +91,7 @@ def render():
                "prepare-only through the dashboard. This tab is a window on "
                "this PC's measured expectations, never a seat control.")
     out.append("Threshold numbers behind these tiers are PROPOSED "
-               "(spec S3, Zak's red pen), not ratified.")
+               "(spec S3, the owner's red pen), not ratified.")
     return "\n".join(out)
 
 

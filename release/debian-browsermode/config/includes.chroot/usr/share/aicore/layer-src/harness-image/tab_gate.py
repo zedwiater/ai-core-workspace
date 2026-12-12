@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """tab_gate.py — the Gate tab, IN-IMAGE build (browsermode4).
 
-PLAIN: the Phase 7 gate lives on the house PC — its single source
+PLAIN: the Phase 7 gate lives on a reference install — its single source
 of truth is that machine's gate.json, and this machine will not
 invent a copy. What THIS tab shows is this machine's own gate
 state: /var/lib/aicore/gate-state.json, written by the greeter from
@@ -47,7 +47,7 @@ def render():
             out.append(f"     evidence: {ev[:180]}")
     out.append("")
     out.append("The Phase 7 gate itself (the repo-push gate) lives on "
-               "the house PC and is decided there. This machine keeps "
+               "a reference install and is decided there. This machine keeps "
                "only its own local conditions — the ones above.")
     return "\n".join(out)
 

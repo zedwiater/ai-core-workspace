@@ -4,7 +4,7 @@
 PLAIN: the failure/upgrade stream as the collectors tally it —
 failures and uncovered asks, classified by the joy gradient, with
 the most recent entries first. This log IS the standing upgrade
-backlog (Zak's rule, 2026-12-02): every failure lands as a delta.
+backlog (the owner's rule, 2026-12-02): every failure lands as a delta.
 Source: tabs.json deltas section, read directly from disk.
 
 Usage: tab_deltas.py [--dump]   (default: redraw every 30 s)

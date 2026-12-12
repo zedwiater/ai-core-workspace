@@ -1,7 +1,7 @@
 #!/bin/sh
 # aicore-bright-ui — a REAL brightness slider (browsermode4, A5):
 # a yad scale dialog wired to brightnessctl. Not a readout — the
-# control Zak's browsermode3 verdict asked for ("no brightness
+# control the owner's browsermode3 verdict asked for ("no brightness
 # buttons"). Volume's real control is pavucontrol (panel click);
 # this is brightness's.
 set -u

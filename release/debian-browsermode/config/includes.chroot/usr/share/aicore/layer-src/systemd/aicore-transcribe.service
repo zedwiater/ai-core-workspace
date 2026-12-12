@@ -1,0 +1,16 @@
+[Unit]
+Description=AI Core transcription worker — drains queued audio segments through the offline STT payload (D3)
+After=aicore-live-loops.service aicore-greeter.service
+Wants=aicore-live-loops.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/libexec/aicore/transcribe-worker.py
+Restart=on-failure
+RestartSec=20
+User=aicore
+Group=aicore
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

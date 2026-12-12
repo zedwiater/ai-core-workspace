@@ -1,12 +1,12 @@
-# 07 — House Pipes (Home-Automation Patterns)
+# 07 — Local Pipes (Home-Automation Patterns)
 
 ## One speech funnel
 
-Every spoken answer — from any tier, any pipe, any door — passes through a **single speech funnel**: one component that owns speaker choice and volume policy for the whole house.
+Every spoken answer — from any tier, any pipe, any door — passes through a **single speech funnel**: one component that owns speaker choice and volume policy for the whole home.
 
 - Speaker choice (which room hears the answer) is decided in exactly one place, using presence and context records — never re-implemented per pipe.
 - Volume policy (quiet hours, per-room caps, announcement priority) is enforced in the funnel, so a new pipe cannot accidentally shout.
-- If it didn't go through the funnel, it doesn't get spoken. This is what makes whole-house audio behavior auditable and fixable in one spot.
+- If it didn't go through the funnel, it doesn't get spoken. This is what makes whole-home audio behavior auditable and fixable in one spot.
 
 ## Scheduled announcements are not confirmations
 

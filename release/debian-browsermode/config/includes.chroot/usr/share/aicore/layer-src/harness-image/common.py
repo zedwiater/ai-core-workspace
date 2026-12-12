@@ -5,7 +5,7 @@ PLAIN: every harness pane reads the same few files — and on THIS
 machine they are this machine's own files: the in-image collector's
 status/tabs/registry under /var/lib/aicore/dashboard, this machine's
 gate-state.json, and the greeter/census state under /var/lib/aicore.
-No pane points at another machine's paths: the house PC's files do
+No pane points at another machine's paths: a reference install's files do
 not exist here and are never referenced. The payload copies shipped
 with the harness are a fallback only, used (and labeled) if a live
 file cannot be read. Stdlib only, web-free: panes read files, they

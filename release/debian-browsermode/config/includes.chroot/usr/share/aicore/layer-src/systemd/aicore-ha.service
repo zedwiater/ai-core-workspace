@@ -1,0 +1,16 @@
+[Unit]
+Description=AI Core Home Assistant — installed and active on this node (dashboard-expansion spec)
+After=network.target aicore-greeter.service
+Wants=aicore-greeter.service
+
+[Service]
+Type=simple
+ExecStart=/usr/share/aicore/ha-venv/bin/hass --config /var/lib/aicore/ha-config
+Restart=on-failure
+RestartSec=20
+User=aicore
+Group=aicore
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

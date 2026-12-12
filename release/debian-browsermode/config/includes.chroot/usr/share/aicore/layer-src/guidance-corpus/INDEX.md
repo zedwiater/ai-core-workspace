@@ -10,4 +10,4 @@
 | `04-seats-and-models.md` | The seats-table pattern and measured model acceptance: batteries, zero-tolerance fact classes, and training lessons. |
 | `05-failure-lessons.md` | Failure patterns worth recognizing on sight: simulated pulls, preamble-stops, silent wedges, wrong-surface diagnosis, and more. |
 | `06-sops.md` | SOP shapes for repair, build, and adjustment work; receipts over prose; walked procedures only. |
-| `07-house-pipes.md` | Home-automation pipe patterns: one speech funnel, announcement semantics, two-surface camera truth, graded presence, scoped locks. |
+| `07-local-pipes.md` | Home-automation pipe patterns: one speech funnel, announcement semantics, two-surface camera truth, graded presence, scoped locks. |

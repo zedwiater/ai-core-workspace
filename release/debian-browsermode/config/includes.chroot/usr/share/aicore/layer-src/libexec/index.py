@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """index.py — the crawl index (browsermode4, D13 crawl order).
 
-Zak's correction (2026-12-10, from the browsermode3 metal session):
+the owner's correction (2026-12-10, from the browsermode3 metal session):
 the crawl FIRST searches model size against hardware and headroom,
 THEN indexes. Not the reverse. The greeter therefore runs, in
 order: census (hardware) -> headroom + seat sizing (which model
@@ -66,7 +66,7 @@ def main():
         {}) or {}
     for c in registry.get("cards", []):
         add("registry", c.get("name", "?"),
-            "house PC: " + str(c.get("path", "")),
+            str(c.get("path", "")),
             (c.get("function", "") + " " + c.get("fix", "")))
     gloss = "/usr/share/aicore/herdr-harness/payload/GLOSSARY.md"
     try:
@@ -91,7 +91,7 @@ def main():
         add("guidance", title, path, txt)
     rec = {"built": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
            "order": "census -> headroom/seat sizing -> index "
-                    "(Zak's crawl-order correction, 2026-12-10)",
+                    "(the owner's crawl-order correction, 2026-12-10)",
            "entries": entries}
     os.makedirs(STATE, exist_ok=True)
     with open(OUT, "w") as f:

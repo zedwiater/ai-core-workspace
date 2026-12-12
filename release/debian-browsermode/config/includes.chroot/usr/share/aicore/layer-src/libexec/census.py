@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """census.py — AI Core capability census (refinement brick 1, 2026-11-17).
 
-The Dream (Zak): an autonomous AI conduit that brings competent, relevant
+The Dream (the owner): an autonomous AI conduit that brings competent, relevant
 AI into any system at any level, working with users to find balanced flow
 for the hardware aptitude they have — setting expectations and
 calculating joy along the way.
@@ -12,7 +12,7 @@ not just nominal specs), inventories the runtimes and models actually on
 the box, derives a parallel-task budget, and emits an EXPECTATION TABLE
 per tier — for a human reader (expectations.md) and for a fellow AI user
 (expectations.json). Every number that is an estimate is labeled one;
-the calibration constants come from the reference install (Zak's home
+the calibration constants come from the reference install (the owner's home
 stack, measured 2026-11-15..17) and are stated in the output.
 
 Stdlib only. Read-only: it installs nothing, starts nothing, changes
@@ -129,8 +129,7 @@ def runtime_probe():
           "whisper": shutil.which("whisper") is not None or _py_has("whisper")
                      or _py_has("faster_whisper"),
           "espeak_ng": shutil.which("espeak-ng") is not None,
-          "image_gen": os.path.exists(os.path.expanduser("~/george-lab/imgvenv")) or
-                       shutil.which("sd") is not None}
+          "image_gen": shutil.which("sd") is not None}
     try:
         with urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=2) as r:
             data = json.loads(r.read().decode())
@@ -320,7 +319,7 @@ def main():
             exp = f"{t['latency']}. {exp}"
         md.append(f"| {t['tier']} | {t['status']} | {exp} |")
     md += ["", "All tok/s and load figures are estimates, calibrated on the "
-           "reference install (Zak's home stack) and labeled as such. The "
+           "reference install and labeled as such. The "
            "conduit announces a seat before it takes it; a silent hang is "
            "a bug, never a state."]
     with open(os.path.join(out_dir, "expectations.md"), "w") as f:

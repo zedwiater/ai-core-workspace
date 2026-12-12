@@ -1,6 +1,6 @@
 # Expectation table — AI Core, Debian 13 track (template)
 
-> ALL threshold numbers are PROPOSED (spec SS3) — Zak's red pen pending.
+> ALL threshold numbers are PROPOSED (spec SS3) — the owner's red pen pending.
 > Nothing in this table is a promise until measured on this hardware.
 
 ## What this machine is promised

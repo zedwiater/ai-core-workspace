@@ -20,7 +20,7 @@ machine is not a mirror of the system, it IS the system.
   - Agent Work — the herd from Herdr's own socket (agents, blocked
     first; pane inventory when no agent is reporting).
   - Pipes & Loops — the registry cards, read LIVE from
-    `~/george-lab/dashboard/registry.json` (the payload copy shipped
+    `/var/lib/aicore/dashboard/registry.json` (the payload copy shipped
     here is a labeled fallback only). Type a number or part of a name
     and the card's config pane opens beside the list (explainer → SOP
     links → function/fix → editing note; read-only in v1, labeled so).
@@ -35,7 +35,7 @@ machine is not a mirror of the system, it IS the system.
     pcclone, lapclone — real on this machine).
   - Deltas — the failure/uncovered-ask stream by joy-gradient class.
   - Gate — the Phase 7 gate read DIRECTLY from
-    `~/george-lab/dashboard/gate.json`, the source of truth itself.
+    `/var/lib/aicore/dashboard/gate.json`, the source of truth itself.
     No mirror exists on this machine because none is needed.
 - `aicore-explain <name|term|question>` and `aicore-floor status` in
   any terminal (installed into `~/.local/bin`).

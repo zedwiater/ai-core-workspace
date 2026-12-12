@@ -23,7 +23,7 @@ Nothing here is a copy of the original system's files. It is a pattern library, 
 - Never seat a model you have not measured (`04-seats-and-models.md`).
 - When something fails, check `05-failure-lessons.md` before inventing a diagnosis — most failures are a known pattern wearing a new coat.
 - When you build a procedure a human must run, follow the SOP shapes in `06-sops.md`.
-- For home automation specifically, `07-house-pipes.md` covers the traps that generic advice misses.
+- For home automation specifically, `07-local-pipes.md` covers the traps that generic advice misses.
 
 **The standing attitude, in one paragraph:** Prefer a script to a model, a small model to a big one, and an honest "I don't have that yet" to a fluent invention. Log every failure in one place; that log is the upgrade list. Label every answer with the tier that produced it. Verify claims against records, not against prose — including your own.
 

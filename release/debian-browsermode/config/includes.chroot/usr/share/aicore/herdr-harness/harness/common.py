@@ -3,7 +3,7 @@
 
 PLAIN: every harness pane reads the same few files — and on this PC
 they are this machine's own live files, because this is the canonical
-box: the dashboard's registry.json and gate.json under ~/george-lab,
+box: the dashboard's registry.json and gate.json under /var/lib/aicore,
 read directly at render time, and the CLI segment's own state
 (greeter/census) measured on this PC. The payload copies shipped with
 the harness are a fallback only, used (and labeled) if a live file
@@ -17,7 +17,7 @@ HOME = os.path.expanduser("~")
 HARNESS_HOME = os.environ.get(
     "AICORE_HARNESS_HOME", os.path.join(HOME, "aicore-harness"))
 PAYLOAD = os.path.join(HARNESS_HOME, "payload")
-DASH = os.path.join(HOME, "george-lab", "dashboard")
+DASH = "/var/lib/aicore/dashboard"
 REGISTRY_LIVE = os.environ.get(
     "AICORE_REGISTRY_JSON", os.path.join(DASH, "registry.json"))
 GATE_LIVE = os.environ.get(
@@ -54,7 +54,7 @@ def registry():
             mt = os.path.getmtime(REGISTRY_LIVE)
         except Exception:
             mt = None
-        stamp = {"source": "PC ~/george-lab/dashboard/registry.json - "
+        stamp = {"source": "PC /var/lib/aicore/dashboard/registry.json - "
                            "read directly on this machine",
                  "fetched_at": ts_str(mt) if mt else "?",
                  "fetched_epoch": mt,
@@ -87,7 +87,7 @@ def gate_state():
         mt = os.path.getmtime(GATE_LIVE)
     except Exception:
         mt = None
-    s = {"source": "PC ~/george-lab/dashboard/gate.json - the gate's "
+    s = {"source": "PC /var/lib/aicore/dashboard/gate.json - the gate's "
                    "own file, read directly on this machine",
          "fetched_at": ts_str(mt) if mt else "?",
          "fetched_epoch": mt}

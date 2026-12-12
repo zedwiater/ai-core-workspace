@@ -100,13 +100,13 @@ def status_lines(prev):
         state["gate_age_min"] = int(age // 600)
         if prev.get("gate_age_min") != state["gate_age_min"]:
             lines.append(f"{common.now_str()} - the Phase 7 gate file on "
-                         f"this PC (~/george-lab/dashboard/gate.json) was "
+                         f"this PC (/var/lib/aicore/dashboard/gate.json) was "
                          f"last written {stamp.get('fetched_at', '?')} "
                          f"({common.fmt_age(age)}) - see the Gate tab.")
     elif prev.get("gate_age_min") != -1:
         state["gate_age_min"] = -1
         lines.append(f"{common.now_str()} - no gate.json readable at "
-                     f"~/george-lab/dashboard/gate.json on this PC (the "
+                     f"/var/lib/aicore/dashboard/gate.json on this PC (the "
                      f"Gate tab says so too, honestly).")
     f = common.host_facts()
     state["disk"] = f.get("disk_free_gb")

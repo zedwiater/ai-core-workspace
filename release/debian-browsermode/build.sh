@@ -36,4 +36,4 @@ lb config \
   --debian-installer-gui false \
   --debian-installer-distribution trixie
 lb build
-ls -lh ./*.iso 2>/dev/null && sha256sum ./*.iso || echo "BUILD_NO_ISO"
+ls -lh ./*.iso && sha256sum ./*.iso

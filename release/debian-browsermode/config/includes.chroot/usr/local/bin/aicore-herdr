@@ -17,7 +17,7 @@ set -uo pipefail
 # Browsermode5 (BM4 fix item 5): this launcher used to PRINT the
 # attach command and exit — inside a terminal door (xterm -e /
 # alacritty -e) the window then closed instantly: the flash-close
-# Zak hit on metal. Now the launcher ATTACHES in the foreground
+# the owner hit on metal. Now the launcher ATTACHES in the foreground
 # (exec) when it runs in a terminal. --no-attach keeps the old
 # print-only behavior for scripts.
 NO_ATTACH=0

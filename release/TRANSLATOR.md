@@ -151,3 +151,91 @@ state is itself a receipt, not a claim in a chat log.
 | "The Phase 7 gate is data, edited through the change desk" | House dashboard `gate.json` + `changes.py` (george-lab, not this repo); generated view `GATE.md`; push condition closed 2026-12-10 with this push's commit recorded there |
 | "Sandbox line is operational, not in this tree" | House SOP `docker-sandboxes-SOP.md` (george-lab); only trace in-repo: `selfmaint/proposals/gloss-config-sandbox-unread.md` |
 | "Numbers are proposals" | Spec §3 thresholds flagged PROPOSED in the segment translators and the release records |
+
+
+---
+
+## Addendum — 2026-12-12 (DRAFT, prepared for the next push; uncommitted)
+
+_This addendum covers everything landed since the 2026-12-10
+Phase 7 push (`e620b0e`): browsermode5, browsermode6 and its
+security respin, Arch rev2/rev3 and rev4/rev4.1, the Muse Test
+Link, and the rulings that shape them. Claims below tie to the
+graded records in the AIOS release paperwork
+(`release-20261203/`, workspace), not to intention._
+
+### Plain layer — what changed
+
+**The Debian OS (browsermode5 → 6).** The live/install image now
+carries the real 20+-tab dashboard as its desktop landing screen
+(first-screen gate: an actual screenshot, checked item by item),
+an SSH door that works, a hardware-conformance stage (the install
+measures the machine it lands on — census, then drivers, then
+model sizing, then loops), and a model that is *downloaded to fit
+the machine at install time*: the netpuller is the default, the
+small bundled model is only the fallback. Frigate and Home
+Assistant ship installed and running on the node itself, fitted
+to the cameras and devices the install actually found — no
+household's configuration is baked in; the tree is scrubbed of
+the reference install's profile and a guard fails the build if
+any of it creeps back. Dictation and transcription work offline.
+The security pass on this image found one critical flaw — the
+shipped Frigate version carried a remotely exploitable bug —
+and its repair (newer Frigate bound to loopback, newer Home
+Assistant, guided onboarding for what Home Assistant needed) is
+built into the tree; the rebuilt image's live grading is still
+owed (see Honest state).
+
+**The Arch OS (rev2/rev3 → rev4.1).** The Arch track stopped
+trailing Debian: the same dashboard, the same install chain, the
+same netpuller, graded side by side. Its security pass caught
+the mirror-image flaw — SSH password login was effectively on,
+paired with a shipped default password — and both legs are
+closed and behaviorally proven: SSH is key-only, and there is
+**no default password at all**; the installer refuses to touch
+the disk until the owner sets one. Kernel updates land inside a
+reboot window the owner picks at install, announced two hours
+ahead on the dashboard, by notification, and as a delta.
+
+**Two rulings now shape both bases.** The *live* session is
+full-power by design (Zak's "yolo OS" ruling, 2026-12-11): stock
+live user, autologin, in-session sudo — utility and anonymity
+first; deep protection belongs to the *installed* system only,
+and the records grade the live session as designed, not as a
+defect. And the **Muse Test Link** (2026-12-11): a testing-only
+door in test builds — a greeter toggle, default on in test
+builds and absent on production, key-only, reachable only over
+the owner's Tailscale network, announcing itself on a
+tailnet-only endpoint so Muse can reach a fresh test machine
+after the owner approves. It is landed in both trees, unbuilt;
+its live grade waits for the next revisions and the owner's
+metal test.
+
+### Precise layer — new claims → code / record
+
+| Plain claim | Where it lives / where it is proven |
+|---|---|
+| "bm5: SSH door, API tab, adjust permissions, conformance order" | Commit `4b3871f`; record `release-20261203/debian/BROWSER-MODE5-BUILD-20261210.md` |
+| "Arch rev2/rev3: real dashboard ported, profile scrub, SSH key through install" | Commit `823e183`; record `release-20261203/arch/ARCH-REVISION-20261210.md` |
+| "bm6: netpuller default, .cpp conduit runnable, expansion surfaces, Frigate/HA on-node" | Commit `6c8159a` (9 files; the wider bm6 tree state is working-tree — see Honest state); record `release-20261203/debian/BROWSER-MODE6-BUILD-20261210.md` (battery 19/19, persona 30/31) |
+| "bm6 security pass: Frigate CVE-2026-25643 critical; repairs specified" | Record `release-20261203/debian/BM6-SECURITY-PASS-20261211.md`; respin tree state in `BROWSER-MODE6-RESPIN-20261211.md` |
+| "Arch rev4.1: battery 19/19, untouched-boot gate, no default credential, D-3 reboot window" | Commit `67523c8`; record `release-20261203/arch/ARCH-REV4-BUILD-20261211.md` |
+| "Muse Test Link in both trees, unbuilt" | Commits `bfabdc6` (Arch) + Debian working tree (`test-link.py`, `aicore-testlink.service`, `build-flavor.conf`); `release-20261203/arch/ARCH-TEST-LINK-ADDENDUM-20261211.md` |
+| "Live = designed (D-1); reboot window + announcer (D-3)" | Zak's rulings 2026-12-11 13:01 ET; graded in the rev4.1 record (D-3) and both security records (D-1) |
+
+### Honest state at this draft
+
+- Five local commits sit ahead of the remote (`4b3871f`,
+  `823e183`, `6c8159a`, `67523c8`, `bfabdc6`); nothing here is
+  pushed until Zak calls it.
+- A large body of Debian-tree work (the bm6 image source as
+  built, the respin repairs, the Test Link files) is still
+  **uncommitted working tree** — the respin commit deliberately
+  waits for the respin ISO so commit, ISO, and record agree.
+- The respin's rebuilt image and live security sweep are owed:
+  they wait on PC memory headroom (a watcher holds the trigger).
+- The Muse Test Link is in-tree on both bases, **unbuilt**; its
+  metal flow is the owner's test and is not claimed here.
+- Metal-only verdicts still owed to Zak's boots: Debian
+  sof-rt5682 audio, GPU driver legs on real GPU hardware, the
+  Arch metal boot itself.

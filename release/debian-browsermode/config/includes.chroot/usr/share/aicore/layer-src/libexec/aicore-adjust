@@ -2,7 +2,7 @@
 """aicore-adjust — adjust this machine's loop + tier sizing (A4).
 
 PLAIN: the greeter sized this machine's loops conservatively from
-the headroom grade. This is the adjustment door Zak asked for
+the headroom grade. This is the adjustment door the owner asked for
 inside the OS: it edits /var/lib/aicore/loopconfig.json — camera
 mode (timelapse/video), transcription mode (queued/live), the
 loop cadences, the tier timeouts — and it does it the house way:
@@ -22,6 +22,7 @@ EDITABLE = {
     "loops.camera.mode": ("timelapse", "video"),
     "loops.camera.timelapse_interval_s": "int",
     "loops.transcription.mode": ("queued", "live"),
+    "loops.mic_watch.enabled": "bool",
     "loops.reality_refresh.cadence_s": "int",
     "loops.dwell.cadence_s": "int",
     "loops.rollup.cadence_s": "int",
@@ -84,7 +85,15 @@ def set_key(key, raw):
               f"adjustable keys: {', '.join(sorted(EDITABLE))}")
         return 2
     rule = EDITABLE[key]
-    if rule == "int":
+    if rule == "bool":
+        if raw.lower() in ("true", "on", "yes", "1"):
+            value = True
+        elif raw.lower() in ("false", "off", "no", "0"):
+            value = False
+        else:
+            print(f"{key} needs true or false, got {raw!r}")
+            return 2
+    elif rule == "int":
         try:
             value = int(raw)
         except ValueError:

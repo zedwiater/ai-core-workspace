@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """tab_vms.py — the VMs tab, IN-IMAGE build (browsermode4).
 
-PLAIN: on the house PC this tab lists the libvirt guests via the
+PLAIN: on a reference install this tab lists the libvirt guests via the
 house's vm_helper. This machine runs no guest fleet — it IS a node,
 not the host. The tab says exactly that, and points at the one
 microVM story this machine does have: the Docker Sandboxes agent
@@ -23,7 +23,7 @@ def render():
     f = common.host_facts()
     out = [f"VMs & MICROVMS — on this machine ({f['host']})", ""]
     out.append("This machine hosts no libvirt guest fleet — the "
-               "guest registry lives on the house PC, and this tab "
+               "guest registry lives on a reference install, and this tab "
                "will not borrow its list.")
     out.append("")
     sbx = shutil.which("sbx")

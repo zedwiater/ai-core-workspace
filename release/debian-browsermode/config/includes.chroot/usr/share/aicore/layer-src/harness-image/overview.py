@@ -6,7 +6,7 @@ is generated from what the greeter/census actually measured here —
 never static claims, never another machine's story. The seat line
 is a live probe of this machine's always-seat (127.0.0.1:11435):
 when the seat answers, this pane says so and names the door to ask
-it through; when it doesn't, this pane says that instead (Zak's
+it through; when it doesn't, this pane says that instead (the owner's
 browsermode3 verdict was an Overview that admitted "not available"
 while the seat sat unwired — the wiring is this file + the seat
 service, and the probe below is the receipt).
@@ -96,7 +96,7 @@ def greeting():
                "tab in plain language.")
     out.append("")
     out.append("Held, plainly: sudo stays your hand. The Phase 7 gate "
-               "lives on the house PC — the Gate tab shows this "
+               "lives on a reference install — the Gate tab shows this "
                "machine's own state and says so.")
     out.append("")
     out.append("- live status -")

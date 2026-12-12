@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common
 
 REFRESH = 60
-VM_HELPER = os.path.join(common.HOME, "george-lab", "loops", "vm_helper.py")
+VM_HELPER = "/usr/local/bin/vm-helper (not part of a standalone node — this pane degrades honestly)"
 
 
 def vm_list():

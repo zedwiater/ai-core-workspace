@@ -1,5 +1,5 @@
 // AI Core privilege policy — HELD-BUT-VISIBLE (spec SS1).
-// The aicore group may manage ONLY its own units. Zak's holds are locks inside
+// The aicore group may manage ONLY its own units. the owner's holds are locks inside
 // this map, shown here, not hidden:
 //   HOLD 1: sudo is the owner's hand — no rule grants the aicore group general
 //           admin auth; see /etc/sudoers.d/aicore for the same hold.

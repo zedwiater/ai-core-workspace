@@ -5,10 +5,37 @@
 # (xclip and xsel are also in the image for scripts.)
 [font]
 normal = { family = "JetBrains Mono" }
-size = 14.0
+size = 15.0
 
 [window]
 padding = { x = 8, y = 8 }
+
+# Wave/MHD theme (browsermode6, D6): the terminal carries the
+# same deep-water palette as the dashboard and the desktop —
+# one theme across dashboard + desktop + terminal.
+[colors.primary]
+background = "#0b1e2e"
+foreground = "#eaf6fa"
+
+[colors.normal]
+black = "#0b1e2e"
+red = "#ff6b6b"
+green = "#7ee2a8"
+yellow = "#ffd479"
+blue = "#38b6d3"
+magenta = "#7dd7f0"
+cyan = "#38d6f5"
+white = "#eaf6fa"
+
+[colors.bright]
+black = "#274b63"
+red = "#ff8f8f"
+green = "#a5eec2"
+yellow = "#ffe3a3"
+blue = "#63cde6"
+magenta = "#a8e6f7"
+cyan = "#6fe3fa"
+white = "#ffffff"
 
 [keyboard]
 bindings = [

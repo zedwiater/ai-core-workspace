@@ -3,7 +3,7 @@
 
 PLAIN: the Phase 7 gate's single source of truth is gate.json — and on
 this machine the tab is standing in the same room as the truth: it
-reads ~/george-lab/dashboard/gate.json directly, at render time, and
+reads /var/lib/aicore/dashboard/gate.json directly, at render time, and
 says when the file itself was last written. There is no mirror here
 because there is nothing to mirror from. If the file cannot be read,
 the tab says so instead of inventing a copy. This tab never writes
@@ -26,7 +26,7 @@ def render():
     if not g:
         out.append("No gate state readable on this PC.")
         out.append("The gate's single source of truth is "
-                   "~/george-lab/dashboard/gate.json on this machine; it "
+                   "/var/lib/aicore/dashboard/gate.json on this machine; it "
                    "could not be read just now, and this tab will not "
                    "invent a copy to show instead.")
         return "\n".join(out)

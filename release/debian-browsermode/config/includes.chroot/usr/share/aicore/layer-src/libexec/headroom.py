@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """headroom.py — install-time headroom grade -> conservative loopconfig.
 
-Browsermode3, install-time doctrine slice (Zak, 2026-12-09 ~02:59 ET):
+Browsermode3, install-time doctrine slice (design ruling, 2026-12-09 ~02:59 ET):
 the installer/greeter measures system load headroom and configures
 each loop to what the machine can carry — timelapse instead of video
 when video isn't supportable; queued post-transcription when live
@@ -125,7 +125,16 @@ def main():
                        "timelapse_interval_s": 60 if not video_ok else 10,
                        "adoption": "PENDING-ADOPTION"},
             "transcription": {"mode": "live" if live_tx_ok else "queued",
+                              "drain_interval_s": 30,
                               "adoption": "PENDING-ADOPTION"},
+            "mic_watch": {"enabled": False,
+                          "adoption": "PENDING-ADOPTION",
+                          "note": "off until the owner turns it on "
+                                  "(dashboard Setup -> Expansion, or "
+                                  "aicore-adjust); when on, the "
+                                  "audio loop's segments also land "
+                                  "in the mic-watch captures tree "
+                                  "with their own delta stream"},
             "reality_refresh": {"cadence_s": 300, "adoption": "PENDING-ADOPTION"},
             "dwell": {"cadence_s": 900 if grade != "high" else 300,
                       "adoption": "PENDING-ADOPTION"},
@@ -165,10 +174,22 @@ def main():
     ]
     usable = max(0, ram - 2048)  # OS + desktop reserve, conservative
     viable = [name for name, need in classes if usable >= need]
+    # GPU path (browsermode6, D5): conformance ran BEFORE sizing
+    # (greeter stage 1b) and stated its selection; sizing records
+    # it so the seat story and the driver story are one record.
+    gpu_path, gpu_reason = "cpu-basic", "conformance record absent"
+    try:
+        conf = json.load(open(os.path.join(
+            STATE, "census", "conformance.json")))
+        gpu_path = conf.get("selected_gpu_path", gpu_path)
+        gpu_reason = conf.get("selected_reason", gpu_reason)
+    except Exception:
+        pass
     seat = {
         "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-        "order": "model sizing BEFORE index (crawl order, Zak "
+        "order": "model sizing BEFORE index (crawl order, the owner "
                  "2026-12-10)",
+        "gpu_path": gpu_path, "gpu_path_reason": gpu_reason,
         "measured": {"effective_threads": eff, "ram_mb": ram,
                      "grade": grade, "usable_for_seat_mb": usable},
         "largest_viable_class": viable[-1] if viable else "none",

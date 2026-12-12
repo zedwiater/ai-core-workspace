@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """tab_help.py — Help & Adjust, IN-IMAGE build (browsermode4, A4).
 
-PLAIN: Zak's browsermode3 verdict — the Herdr window carried no
+PLAIN: the owner's browsermode3 verdict — the Herdr window carried no
 adjustment options and no instructions. This pane is both: plain-
 language instructions for every tab and every door on this
 machine, plus the adjustment surface — it runs aicore-adjust
@@ -45,7 +45,7 @@ THE TABS
   Deltas         the failure/upgrade stream: every failure lands
                  as a delta; that log is the upgrade backlog.
   Gate           THIS machine's gate state. The Phase 7 gate
-                 lives on the house PC — stated, not mirrored.
+                 lives on a reference install — stated, not mirrored.
   Help & Adjust  you are here.
 
 THE DOORS (any terminal)
