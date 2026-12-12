@@ -1,0 +1,26 @@
+# AI Core Goose tool bridge — the mediator. Runs as the
+# aicore user (the dashboard's own identity): it owns the
+# tool manifest, the one-shot write-approval store, and the
+# dispatch onto floor.py / planner state. Goose's extension
+# shim (a child of goose-acp, user aicore-goose) reaches it
+# on /run/aicore-goose-bridge/goose-bridge.sock (0660, group
+# aicore-goose; own dir — /run/aicore is group-aicore only);
+# the dashboard registers write approvals on
+# /run/aicore/goose-admin.sock (0600). See
+# aicore-goose-bridge.py's header for the full shape.
+[Unit]
+Description=AI Core Goose tool bridge (mediator)
+After=network.target
+
+[Service]
+User=aicore
+Group=aicore
+ExecStart=/usr/bin/python3 /usr/libexec/aicore/aicore-goose-bridge.py serve
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/aicore /run/aicore /run/aicore-goose-bridge
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,20 @@
+# AI Core harness leg (Goose) — the ACP listening socket.
+# ACP is a stdio protocol: this socket hands each connection
+# to a fresh aicore-goose@ instance as its stdin/stdout, so
+# goose-acp runs only while the dashboard is actually asking,
+# as the unprivileged aicore-goose user, with no listening
+# process of its own. The socket file is owned by the aicore
+# user (the dashboard) — nothing else on the node can open
+# the harness leg.
+[Unit]
+Description=AI Core harness leg (Goose ACP) listening socket
+
+[Socket]
+ListenStream=/run/aicore-goose.sock
+Accept=yes
+SocketUser=aicore
+SocketGroup=aicore
+SocketMode=0660
+
+[Install]
+WantedBy=sockets.target

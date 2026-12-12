@@ -13,6 +13,7 @@ let perData = null, perMsg = "", perBusy = false;
 let gateData = null, gateMsg = "", gateBusy = false, gateEditId = null;
 let apiData = null, apiMsg = "", apiBusy = false, apiKeyDraft = "";
 let setupData = null, setupMsg = "";
+let testlinkBusy = false, testlinkMsg = "";
 let planData = null, planMsg = "", planBusy = false;
 /* Expansion surface state (browsermode6, D7 + the
    2026-12-10 expansion spec): every capability tab carries
@@ -1655,6 +1656,30 @@ async function refreshSetup() {
   if (activeTab === "setup") render();
 }
 
+async function testlinkAct(want) {
+  if (testlinkBusy) return;
+  testlinkBusy = true;
+  testlinkMsg = (want ? "Turning Testing with Muse ON" : "Turning Testing with Muse OFF") + "…";
+  render();
+  try {
+    const r = await fetch("/api/testlink", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ enabled: want })
+    }).then(x => x.json());
+    if (r && r.ok) {
+      testlinkMsg = "Testing with Muse is now " + (r.enabled ? "ON" : "OFF") + " (read back from test-link.json).";
+      if (setupData) setupData.test_link = r;
+    } else {
+      testlinkMsg = "The toggle did not take: " + ((r && r.error) || "no answer from the backend");
+    }
+  } catch (err) {
+    testlinkMsg = "The toggle did not take: the backend did not answer.";
+  }
+  testlinkBusy = false;
+  render();
+  refreshSetup();
+}
+
 function vSetup() {
   let html = "<h2>Setup — where things live on this machine</h2>" +
     srcLine("/var/lib/aicore/*.json, read live by the dashboard backend (/api/setup)");
@@ -1673,6 +1698,16 @@ function vSetup() {
     "<p class='kv'>Mode: <b>" + esc((D.network_tier || {}).mode || "?") + "</b> · state: <b>" + esc((D.network_tier || {}).state || "?") + "</b></p><p class='kv'>" + esc((D.network_tier || {}).note || "") + "</p>");
   html += card("Kernel auto-update",
     "<p class='kv'>Enabled: <b>" + esc((D.kernel_update || {}).enabled != null ? String((D.kernel_update || {}).enabled) : "?") + "</b> · pending kernel: <b>" + esc((D.kernel_update || {}).pending_kernel || "none") + "</b></p>");
+  const tl = D.test_link || {};
+  if (tl.flavor === "test") {
+    html += card("Testing with Muse — the Muse Test Link",
+      "<p class='kv'>This is a <b>test build</b>: the Test Link lets Muse reach this machine over your tailnet for a test session (key-only SSH + the dashboard; nothing is exposed on the LAN or the public internet, and there is no default password).</p>" +
+      "<p class='kv'>State: <b>" + (tl.enabled ? "ON" : "OFF") + "</b> · door: <b>" + esc(tl.serve_state || "not started") + "</b> · Tailscale: <b>" + esc(tl.tailscale_backend || "?") + "</b>" + (tl.tailnet_ip ? " · " + esc(tl.tailnet_ip) + ":" + esc(String(tl.port || "")) : "") + " (build " + esc(tl.build_id || "?") + ", set " + esc(tl.source || "?") + ").</p>" +
+      (testlinkMsg ? "<p class='kv'>" + esc(testlinkMsg) + "</p>" : "") +
+      '<p><button type="button" class="askbtn" data-testlink-toggle="' + (tl.enabled ? "off" : "on") + '"' + (testlinkBusy ? " disabled" : "") + ">" + (tl.enabled ? "Turn OFF Testing with Muse" : "Turn ON Testing with Muse") + "</button></p>" +
+      "<p class='kv'>The same toggle lives in a terminal: <b>aicore-test-link on|off</b>. On a production build this card — and the door — do not exist.</p>",
+      badge("test-link.json"));
+  }
   html += card("Frontier API",
     "<p class='kv'>Provider: <b>" + esc((D.api || {}).provider || "none set") + "</b> · key: <b>" + ((D.api || {}).key_present ? "set (stored 0600)" : "not set") + "</b></p>" +
     '<p><button type="button" class="askbtn" data-tab="api">Open the API tab</button></p>');
@@ -2104,6 +2139,8 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("[data-local-snap]")) { localRun({ action: "camera_snapshot" }, "take a camera snapshot"); return; }
   const lr = e.target.closest("[data-local-restart]");
   if (lr) { localRun({ action: "service_restart", unit: lr.dataset.localRestart }, "restart " + lr.dataset.localRestart); return; }
+  const tlt = e.target.closest("[data-testlink-toggle]");
+  if (tlt) { testlinkAct(tlt.dataset.testlinkToggle === "on"); return; }
   if (e.target.closest("[data-plan-ev]")) {
     const d = document.getElementById("planEvDate"), t = document.getElementById("planEvTitle");
     planAct({ action: "add_event", date: d ? d.value : "", title: t ? t.value : "" }, "Adding the event"); return; }

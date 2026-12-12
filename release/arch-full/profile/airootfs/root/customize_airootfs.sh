@@ -53,7 +53,8 @@ systemctl enable NetworkManager sshd greetd tailscaled bluetooth \
   aicore-live-loops aicore-transcribe aicore-cpp-seat \
   aicore-frigate aicore-ha \
   aicore-autoupdate.timer aicore-kernel-update-state.timer \
-  aicore-reboot-window.timer aicore-reboot-announce.timer
+  aicore-reboot-window.timer aicore-reboot-announce.timer \
+  aicore-goose-bridge aicore-goose.socket
 
 # greetd owns tty1 (releng's root autologin getty would fight it)
 rm -f /etc/systemd/system/getty@tty1.service.d/autologin.conf

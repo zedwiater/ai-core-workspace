@@ -18,6 +18,7 @@ for f in "$STAGE/herdr" "$STAGE/llama/llama-server" "$STAGE/harness" \
          "$STAGE/registry.json" "$STAGE/bin/aicore-herdr" \
          "$STAGE/stt/whisper-cli" "$STAGE/stt/model.bin" \
          "$STAGE/frigate/frigate-image.tar" "$STAGE/ha/ha-image.tar" \
+         "$STAGE/goose/goose" "$STAGE/goose/goose-acp" \
          "$STAGE/cpp-seats/conduit_control"; do
   [ -e "$f" ] || { echo "BUILD_FAIL staged payload missing: $f (run stage-payload.sh on the PC first)"; exit 1; }
 done
@@ -60,6 +61,8 @@ file_permissions+=(
   ["/usr/share/aicore/seat/llama-cli"]="0:0:755"
   ["/usr/share/aicore/stt/whisper-cli"]="0:0:755"
   ["/usr/share/aicore/cpp-seats/conduit_control"]="0:0:755"
+  ["/usr/lib/aicore/goose/goose"]="0:0:755"
+  ["/usr/lib/aicore/goose/goose-acp"]="0:0:755"
 )
 PERMEOF
 
@@ -222,6 +225,12 @@ mkdir -p "$AI/usr/share/aicore/stt" "$AI/usr/share/aicore/frigate" \
 cp -a "$STAGE/stt/." "$AI/usr/share/aicore/stt/"
 install -m644 "$STAGE/frigate/frigate-image.tar" "$AI/usr/share/aicore/frigate/frigate-image.tar"
 install -m644 "$STAGE/ha/ha-image.tar" "$AI/usr/share/aicore/ha/ha-image.tar"
+# Goose harness leg (the swap-in build, 2026-12-12): the two
+# pinned binaries at their installed path (install-layer.sh
+# verifies the hashes again at bake-in/install).
+mkdir -p "$AI/usr/lib/aicore/goose"
+install -m755 "$STAGE/goose/goose" "$AI/usr/lib/aicore/goose/goose"
+install -m755 "$STAGE/goose/goose-acp" "$AI/usr/lib/aicore/goose/goose-acp"
 cp -r "$HERE/cpp-seats" "$AI/usr/share/aicore/cpp-seats-src"
 mv "$AI/usr/share/aicore/cpp-seats-src"/* "$AI/usr/share/aicore/cpp-seats/"
 rmdir "$AI/usr/share/aicore/cpp-seats-src"

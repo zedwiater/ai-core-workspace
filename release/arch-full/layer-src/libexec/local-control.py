@@ -125,6 +125,33 @@ def act_test_tone(p):
                                    "default speaker"}
 
 
+def _frigate_frame(path):
+    """Frigate-first frame grab (2026-12-12 rig grade): when
+    Frigate is live on loopback it owns the node's cameras
+    (its capture ffmpeg holds /dev/video0; a direct grab
+    fails 'device busy'), and latest.jpg IS the current
+    frame. Returns the camera name or None."""
+    import urllib.request
+    try:
+        with urllib.request.urlopen(
+                "http://127.0.0.1:5000/api/config",
+                timeout=5) as r:
+            cfg = json.load(r)
+        cams = sorted((cfg.get("cameras") or {}).keys())
+        if not cams:
+            return None
+        with urllib.request.urlopen(
+                "http://127.0.0.1:5000/api/%s/latest.jpg"
+                % cams[0], timeout=10) as r:
+            data = r.read()
+        if len(data) < 1000:
+            return None
+        with open(path, "wb") as f:
+            f.write(data)
+        return cams[0]
+    except Exception:
+        return None
+
 def act_camera_snapshot(p):
     capdir = os.path.join(STATE, "captures")
     os.makedirs(capdir, exist_ok=True)
@@ -132,6 +159,16 @@ def act_camera_snapshot(p):
         capdir, "snap-" + time.strftime("%Y%m%d-%H%M%S") + ".jpg")
     devs = sorted(glob.glob("/dev/video*"))
     if devs:
+        cam = _frigate_frame(path)
+        if cam:
+            try:
+                os.chmod(path, 0o664)
+            except Exception:
+                pass
+            return {"ok": True,
+                    "summary": "camera snapshot saved (via "
+                               f"Frigate camera '{cam}')",
+                    "path": path}
         try:
             r = subprocess.run(["ffmpeg", "-y", "-f", "v4l2", "-i", devs[0],
                                 "-frames:v", "1", path],

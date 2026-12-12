@@ -9,9 +9,15 @@
 # from this node's own cameras, and runs Frigate in the
 # foreground as the container aicore-frigate.
 #
-# Ports (loopback-reachable on the node; the dashboard doors
-# point at this host): 5000 unauthenticated API (the collector
-# probes it), 8971 the Frigate UI, 8554 RTSP restream.
+# Ports (LOOPBACK ONLY, D-2 as applied to this base by the
+# rev4.2 F-1 repair, 2026-12-12): every published port binds
+# 127.0.0.1 — 5000 unauthenticated API (the collector probes
+# it), 8971 the Frigate UI, 8554 RTSP restream. Before rev4.2
+# these bound all interfaces with Frigate 0.16.3
+# (CVE-2026-25643) inside — the Stage-3 VM test finding; the
+# staged image is now the 0.18.4 line, pinned in
+# stage-payload.sh, and the battery's frigate_loopback check
+# grades the binds + the version live.
 set -eu
 IMG_TAR=/usr/share/aicore/frigate/frigate-image.tar
 IMG_TAG=aicore/frigate:local
@@ -40,5 +46,5 @@ exec podman run --rm --name aicore-frigate \
   -v /var/lib/aicore/frigate/config:/config \
   -v /var/lib/aicore/frigate/media:/media/frigate \
   -v /etc/localtime:/etc/localtime:ro \
-  -p 5000:5000 -p 8971:8971 -p 8554:8554 \
+  -p 127.0.0.1:5000:5000 -p 127.0.0.1:8971:8971 -p 127.0.0.1:8554:8554 \
   "$IMG_TAG"

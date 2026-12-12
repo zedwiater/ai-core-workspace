@@ -76,6 +76,56 @@ cat > /usr/local/bin/aicore-test-link <<'TLEOF'
 exec /usr/bin/python3 /usr/libexec/aicore/test-link.py "$@"
 TLEOF
 chmod 755 /usr/local/bin/aicore-test-link
+# Goose harness leg (the swap-in build, 2026-12-12; GLOSSARY
+# term "Goose"): same shape as the Debian track — Goose is
+# the conversation/model-adapter leg behind the dashboard's
+# Ask surface, running as a dedicated user with a root-owned
+# locked config; its ONLY tool surface is the aicore bridge
+# (typed actions over floor.py + planner state, writes held
+# by the mediator for a one-shot dashboard approval). The
+# binaries are staged payload (stage-payload.sh pins; NOT
+# in git), placed by build.sh under /usr/lib/aicore/goose/.
+# Absent payload is a NAMED gap, never silent.
+install -m755 "$SRC/libexec/aicore-goose-bridge.py" /usr/libexec/aicore/aicore-goose-bridge.py
+getent group aicore-goose >/dev/null || groupadd --system aicore-goose
+id aicore-goose >/dev/null 2>&1 || useradd --system --gid aicore-goose --home-dir /var/lib/aicore/goose/data --shell /usr/bin/nologin aicore-goose
+usermod -aG aicore-goose aicore
+# GOOSE_DIR itself is aicore-owned: the mediator (user aicore)
+# appends bridge-sessions.jsonl + proposals.jsonl directly in
+# it (root-owned 0755 silently starved those writes — found in
+# the first Debian rig grade, 2026-12-12). config/ stays
+# root-owned (rendered, read-only to the goose user); data/
+# is goose's.
+install -d -o aicore -g aicore-goose -m 2775 /var/lib/aicore/goose
+install -d -o root -g aicore-goose -m 0755 /var/lib/aicore/goose/config
+install -d -o aicore-goose -g aicore-goose -m 0755 /var/lib/aicore/goose/data
+install -o aicore -g aicore-goose -m 0664 /dev/null /var/lib/aicore/goose/bridge-sessions.jsonl
+install -o aicore -g aicore-goose -m 0664 /dev/null /var/lib/aicore/goose/proposals.jsonl
+# the bridge socket's runtime dir, group aicore-goose so the
+# goose-side shim can traverse it (/run/aicore is aicore-only).
+printf 'd /run/aicore-goose-bridge 2770 root aicore-goose - -\n' \
+  > /usr/lib/tmpfiles.d/aicore-goose.conf
+systemd-tmpfiles --create /usr/lib/tmpfiles.d/aicore-goose.conf >/dev/null 2>&1 || true
+if [ -f /usr/lib/aicore/goose/goose ] && [ -f /usr/lib/aicore/goose/goose-acp ]; then
+  chmod 755 /usr/lib/aicore/goose/goose /usr/lib/aicore/goose/goose-acp
+  GOOSE_HASH_OK=1
+  for pair in "goose 19b040d3e302afc97141b3fb71c22d0f6c79316bf818e18eb408e156cfa6a5ae" \
+              "goose-acp 99f21597450f5fe51f1f2f91324a78c2a05d699c51215379580ed879a673d4f0"; do
+    set -- $pair
+    echo "$2  /usr/lib/aicore/goose/$1" | sha256sum -c - >/dev/null 2>&1 || GOOSE_HASH_OK=0
+  done
+  if [ "$GOOSE_HASH_OK" = 1 ]; then
+    /usr/bin/python3 /usr/libexec/aicore/aicore-goose-bridge.py render-config /var/lib/aicore/goose/config/goose
+    echo "GOOSE_SEATED binaries=verified config=rendered"
+  else
+    echo "GOOSE_PAYLOAD_HASH_MISMATCH — harness leg NOT seated (named gap)"
+  fi
+else
+  echo "GOOSE_PAYLOAD_ABSENT — harness leg NOT seated (named gap; stage the pinned binaries per stage-payload.sh)"
+fi
+install -m644 "$SRC/systemd/aicore-goose.socket" /etc/systemd/system/aicore-goose.socket
+install -m644 "$SRC/systemd/aicore-goose@.service" "/etc/systemd/system/aicore-goose@.service"
+install -m644 "$SRC/systemd/aicore-goose-bridge.service" /etc/systemd/system/aicore-goose-bridge.service
 # The .cpp conduit seat wrapper (D4): probe the seat table.
 cat > /usr/local/bin/aicore-seat-cpp <<'CPPEOF'
 #!/bin/sh

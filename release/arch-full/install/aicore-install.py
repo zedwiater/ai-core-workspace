@@ -296,7 +296,8 @@ def main():
             "aicore-reboot-window.timer",
             "aicore-reboot-announce.timer",
             "aicore-kernel-update-state.timer",
-            "aicore-testlink"])
+            "aicore-testlink",
+            "aicore-goose-bridge", "aicore-goose.socket"])
         # --- the owner-chosen reboot window, written into the
         # target: the conf the announcer reads + the two timer
         # drop-ins (window, and window minus the 2h lead).

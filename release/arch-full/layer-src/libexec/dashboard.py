@@ -49,6 +49,20 @@ Browsermode5 additions (the BM4 fix list):
   actions every capability tab carries.
   /api/local/frigate-camera — enroll a camera in this node's
   own Frigate (through the root local-control helper).
+Goose swap-in additions (2026-12-12):
+  /api/ask — the lane order is now: the deterministic floor
+  catches its exact asks first; the conversation leg is the
+  Goose harness (ACP over the socket-activated goose-acp,
+  driving the local seat + the bridge's typed tools under
+  the mediator's write-approval boundary); the direct seat,
+  frontier (when keyed) and the web fallback remain as the
+  labeled lanes behind it.
+  /api/testlink — the Muse Test Link's dashboard surface
+  (the owner's ruling, 2026-12-12): GET reads the door's
+  state from test-link.py's own record; POST flips the
+  toggle through test-link.py (which refuses on its face
+  on a production build) and reads the state back. The
+  Setup tab renders the card on test builds only.
 Port: AICORE_DASHBOARD_PORT or 8099. Bind: AICORE_DASHBOARD_BIND
 or 127.0.0.1 (loopback default). Stdlib only.
 """
@@ -292,6 +306,242 @@ def ddg_search(q, limit=5):
         if len(out) >= limit:
             break
     return out
+
+
+def _load_floor():
+    spec = importlib.util.spec_from_file_location(
+        "aicore_floor", "/usr/libexec/aicore/floor.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_floor_mod = [None]
+
+
+def floor_catch(q):
+    """The deterministic floor gets first refusal on every ask
+    (the swap-in doctrine: floor first, the model leg second).
+    The floor's map is exact-name by design — a normalized
+    question that names a floor ask or a registered command
+    phrase is answered deterministically, in milliseconds,
+    with no model involved. Returns (answer, action) or
+    (None, None)."""
+    try:
+        if _floor_mod[0] is None:
+            _floor_mod[0] = _load_floor()
+        fl = _floor_mod[0]
+        name = q.strip().lower().strip("?.! ")
+        out = fl.ask(name)
+        if out is not None:
+            return out, name
+        cmds = fl.registered_commands()
+        action = cmds.get(name)
+        if action:
+            ok, result = fl.run_command_action(action)
+            fl.command_delta(name, action, ok, result)
+            return result, action
+    except Exception:
+        pass
+    return None, None
+
+
+# ------------------------------------------------------------------
+# The Goose harness leg (the swap-in build, 2026-12-12).
+# dashboard -> ACP (stdio over the socket-activated
+# aicore-goose@ service) -> Goose -> the local seat + the
+# aicore bridge's typed tools. Before prompting, the
+# dashboard registers a one-shot write approval with the
+# bridge mediator (the owner's own surface approving the
+# ask's writes in advance); Goose never sees the token, and
+# a write with no live approval is held by the mediator,
+# never executed. Permission requests from the agent are
+# answered allow-once ONLY for the bridge's own tools —
+# anything else is rejected and recorded as a boundary
+# event in the ask's notes.
+# ------------------------------------------------------------------
+GOOSE_SOCK = "/run/aicore-goose.sock"
+GOOSE_ADMIN = "/run/aicore/goose-admin.sock"
+GOOSE_WRITES = ("camera_snapshot", "planner_add_reminder",
+                "transcribe_queue")
+
+
+def _admin_call(obj, timeout=10):
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.settimeout(timeout)
+    s.connect(GOOSE_ADMIN)
+    s.sendall((json.dumps(obj) + "\n").encode())
+    buf = b""
+    while not buf.endswith(b"\n"):
+        chunk = s.recv(65536)
+        if not chunk:
+            break
+        buf += chunk
+    s.close()
+    return json.loads(buf.decode() or "{}")
+
+
+def goose_ask(question, timeout=300):
+    """One ask through the Goose harness leg. Returns
+    (answer, ms, via, tools_used, notes)."""
+    t0 = time.perf_counter()
+    notes = []
+    tools_used = []
+    try:
+        _admin_call({"method": "aicore/approve",
+                     "params": {"tools": list(GOOSE_WRITES),
+                                "ttl_s": 240}})
+    except Exception:
+        notes.append("the bridge mediator did not answer the "
+                     "approval registration — the ask runs "
+                     "read-only (writes will be held)")
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.settimeout(timeout)
+    try:
+        s.connect(GOOSE_SOCK)
+    except Exception as e:
+        return None, round((time.perf_counter() - t0) * 1000), \
+            "unavailable", tools_used, \
+            notes + ["the Goose harness leg is not reachable "
+                     "(%s)" % type(e).__name__]
+    f = s.makefile("rwb", buffering=0)
+    state = {"next": 0, "pending": {}, "text": []}
+
+    def send(obj):
+        f.write((json.dumps(obj) + "\n").encode())
+
+    def call(method, params, budget):
+        state["next"] += 1
+        mid = state["next"]
+        send({"jsonrpc": "2.0", "id": mid, "method": method,
+              "params": params})
+        deadline = time.time() + budget
+        while time.time() < deadline:
+            line = f.readline()
+            if not line:
+                raise ConnectionError("goose-acp closed")
+            msg = json.loads(line)
+            if msg.get("id") is not None and \
+                    ("result" in msg or "error" in msg) and \
+                    msg.get("method") is None:
+                if msg["id"] == mid:
+                    if "error" in msg:
+                        raise RuntimeError(str(msg["error"]))
+                    return msg.get("result") or {}
+                continue
+            handle(msg)
+        raise TimeoutError(method)
+
+    def handle(msg):
+        method = msg.get("method")
+        if method == "session/update":
+            upd = (msg.get("params") or {}).get("update") or {}
+            kind = upd.get("sessionUpdate")
+            if kind == "agent_message_chunk":
+                c = upd.get("content") or {}
+                if c.get("type") == "text":
+                    state["text"].append(c.get("text") or "")
+            elif kind == "tool_call":
+                meta = (upd.get("_meta") or {}).get("goose") \
+                    or {}
+                tn = (meta.get("toolCall") or {}).get("toolName")
+                if tn and tn not in tools_used:
+                    tools_used.append(tn)
+        elif method == "session/request_permission" and \
+                "id" in msg:
+            tc = (msg.get("params") or {}).get("toolCall") or {}
+            title = tc.get("title") or ""
+            opts = (msg.get("params") or {}).get("options") \
+                or []
+            pick = None
+            want = "allow_once" if title.startswith("aicore:") \
+                else "reject_once"
+            for o in opts:
+                if o.get("kind") == want:
+                    pick = o.get("optionId")
+                    break
+            if want == "reject_once":
+                notes.append("boundary: the harness leg asked "
+                             "permission for a non-bridge tool "
+                             "(%s) — rejected" % title)
+            send({"jsonrpc": "2.0", "id": msg["id"],
+                  "result": {"outcome": {
+                      "outcome": "selected",
+                      "optionId": pick}}})
+        elif "id" in msg and method:
+            send({"jsonrpc": "2.0", "id": msg["id"],
+                  "error": {"code": -32601,
+                            "message": "dashboard client "
+                                       "cannot"}})
+
+    try:
+        call("initialize", {
+            "protocolVersion": 1,
+            "clientCapabilities": {
+                "fs": {"readTextFile": False,
+                       "writeTextFile": False},
+                "terminal": False},
+            "clientInfo": {"name": "aicore-dashboard",
+                           "version": "1.0"}}, 30)
+        sess = call("session/new", {
+            "cwd": "/var/lib/aicore/goose/data",
+            "mcpServers": []}, 60)
+        sid = sess.get("sessionId")
+        call("session/prompt", {
+            "sessionId": sid,
+            "prompt": [{"type": "text", "text": question}]},
+            timeout)
+        ans = "".join(state["text"]).strip()
+        ms = round((time.perf_counter() - t0) * 1000)
+        if ans:
+            return ans, ms, "goose-acp", tools_used, notes
+        return None, ms, "unavailable", tools_used, \
+            notes + ["the Goose leg returned no answer text"]
+    except Exception as e:
+        return None, round((time.perf_counter() - t0) * 1000), \
+            "unavailable", tools_used, \
+            notes + ["the Goose leg failed (%s: %s)"
+                     % (type(e).__name__, e)]
+    finally:
+        try:
+            s.close()
+        except Exception:
+            pass
+
+
+def _load_test_link():
+    spec = importlib.util.spec_from_file_location(
+        "aicore_test_link", "/usr/libexec/aicore/test-link.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_link_state():
+    """The Muse Test Link's dashboard surface (the owner's
+    ruling, 2026-12-12: a real working toggle in the Goose
+    build, not a display). State comes from test-link.py's
+    own record + flavor stamp — the same source the battery
+    grades. On a production build the door is absent and
+    this says so; app.js renders the card only on test."""
+    try:
+        tl = _load_test_link()
+        fl = tl.flavor()
+        rec = tl.load() or {}
+        state, ip = tl.tailscale_state()
+        return {"ok": True, "flavor": fl["flavor"],
+                "build_id": fl["build_id"],
+                "mode": rec.get("mode"),
+                "enabled": bool(rec.get("enabled")),
+                "source": rec.get("source"),
+                "serve_state": rec.get("serve_state"),
+                "tailnet_ip": rec.get("tailnet_ip") or ip,
+                "tailscale_backend": state,
+                "port": fl["port"]}
+    except Exception as e:
+        return {"ok": False,
+                "error": "test-link state unreadable (%s)"
+                         % type(e).__name__}
 
 
 def ask_delta(q, via, ms, ok, note=""):
@@ -842,10 +1092,13 @@ class H(BaseHTTPRequestHandler):
                                  "kernel-update-state.json"), {}),
                 "seat_choice": load_json(
                     os.path.join(STATE, "seat-choice.json"), {}),
+                "test_link": test_link_state(),
                 "api": {"provider": cfg.get("provider"),
                         "key_present": bool(cfg.get("key"))},
                 "loopconfig_present": os.path.exists(
                     os.path.join(STATE, "loopconfig.json"))})
+        if path == "/api/testlink":
+            return self._send(200, test_link_state())
         if path == "/api/expand":
             return self._send(200, expand_state())
         if path == "/api/helper":
@@ -888,6 +1141,39 @@ class H(BaseHTTPRequestHandler):
                 else:
                     notes.append("the frontier API did not "
                                  "answer; trying the local seat")
+                    ans = None
+            if ans is None and tier != "deep":
+                # The deterministic floor gets first refusal
+                # (swap-in doctrine): an exact floor ask or a
+                # registered command phrase answers with no
+                # model involved at all.
+                fans, faction = floor_catch(q)
+                if fans is not None:
+                    ans = fans
+                    via = "floor"
+                    label = ("the deterministic floor (script "
+                             "answer, no model)")
+                    notes.append("floor catch: %s" % faction)
+            if ans is None:
+                # The conversation leg is the Goose harness
+                # (swap-in, 2026-12-12): it drives the local
+                # seat and the bridge's typed tools under the
+                # mediator's permission boundary.
+                gans, gms, gvia, gtools, gnotes = goose_ask(q)
+                ms += gms
+                notes.extend(gnotes)
+                if gans and not is_refusal(gans):
+                    ans = gans
+                    via = "goose"
+                    label = ("Goose harness — this machine's "
+                             "seat + AI Core tools")
+                    if gtools:
+                        notes.append("tools used: %s"
+                                     % ", ".join(gtools))
+                elif gans and is_refusal(gans):
+                    notes.append("the Goose leg declined that "
+                                 "one — escalating instead of "
+                                 "shipping the refusal")
                     ans = None
             if ans is None:
                 ans, ms, svia = seat_ask(q)
@@ -1052,6 +1338,38 @@ class H(BaseHTTPRequestHandler):
                               ("local control: " +
                                str(payload["action"])))
             return self._send(200, r)
+        if path == "/api/testlink":
+            # The working dashboard toggle for the Muse Test
+            # Link (owner's ruling, 2026-12-12): flips the
+            # record through test-link.py's own toggle (which
+            # refuses on its face on a production build), then
+            # reads the state back — the control-pipe shape
+            # every other adjuster follows.
+            want = body.get("enabled")
+            if not isinstance(want, bool):
+                return self._send(200, {
+                    "ok": False,
+                    "error": "enabled must be true or false"})
+            try:
+                tl = _load_test_link()
+                rc = tl.cmd_toggle(want)
+            except Exception as e:
+                return self._send(200, {
+                    "ok": False,
+                    "error": "the toggle failed (%s)"
+                             % type(e).__name__})
+            if rc != 0:
+                return self._send(200, {
+                    "ok": False,
+                    "error": "the toggle refused — on a "
+                             "production build the Muse Test "
+                             "Link door does not exist"})
+            ledger_change(
+                "test-link",
+                "Testing with Muse turned %s from the "
+                "dashboard (Setup tab)"
+                % ("ON" if want else "OFF"))
+            return self._send(200, test_link_state())
         if path == "/api/expand":
             return self._send(200, expand_apply(body))
         if path == "/api/local/frigate-camera":
