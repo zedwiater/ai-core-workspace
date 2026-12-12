@@ -787,6 +787,314 @@ def check_test_link():
             "detail": "; ".join(bits)[:240]}
 
 
+def check_goose_link():
+    # The Goose harness leg (the swap-in build, 2026-12-12).
+    # Goose is the conversation leg behind the Ask surface;
+    # this check grades its SEATING, the way test_link grades
+    # the test door:
+    #   * both pinned binaries present, sha256 == PAYLOAD.md;
+    #   * `goose --version` runs as the aicore-goose user;
+    #   * the rendered config locks the boundary on its face
+    #     (approve mode, every forbidden extension disabled,
+    #     the bridge the only enabled extension, its
+    #     available_tools == the bridge manifest);
+    #   * the mediator answers its admin door with the same
+    #     manifest (the live tool surface);
+    #   * a LIVE ACP session over the socket-activated
+    #     service opens (initialize + session/new + a prompt
+    #     round-trip), and the mediator's session log shows
+    #     it served tools/list with exactly the manifest
+    #     names to that session;
+    #   * the write boundary proves itself BOTH ways: a
+    #     planner_add_reminder call with no approval is HELD
+    #     (planner unchanged, proposal recorded), and with a
+    #     dashboard-style one-shot approval it EXECUTES
+    #     (the probe reminder is then removed again);
+    #   * no SKILL.md anywhere in the goose user's world
+    #     (Goose's core load_skill tool stays inert).
+    # Named residual, stated not smoothed: the model-facing
+    # tool list is not enumerable over ACP; the legs above
+    # pin it by construction (locked config + the mediator's
+    # served list + the dashboard client rejecting any
+    # non-bridge permission request at ask time).
+    import glob as _glob
+    import hashlib
+    import importlib.util
+    import socket as _socket
+    bits = []
+    ok = True
+    PINS = {
+        "goose": "19b040d3e302afc97141b3fb71c22d0f6c79316bf818e18eb"
+                 "408e156cfa6a5ae",
+        "goose-acp": "99f21597450f5fe51f1f2f91324a78c2a05d699c5121"
+                     "5379580ed879a673d4f0"}
+    for name, want in PINS.items():
+        p = "/usr/lib/aicore/goose/" + name
+        try:
+            h = hashlib.sha256(open(p, "rb").read()).hexdigest()
+            if h != want:
+                ok = False
+                bits.append(f"{name} hash MISMATCH")
+        except Exception:
+            ok = False
+            bits.append(f"{name} binary MISSING")
+    if ok:
+        bits.append("binaries pinned+hashed")
+    rc, out, _ = run(["runuser", "-u", "aicore-goose", "--",
+                      "/usr/lib/aicore/goose/goose", "--version"],
+                     timeout=20)
+    if rc == 0 and "1.63.0" in out:
+        bits.append("goose runs as aicore-goose")
+    else:
+        ok = False
+        bits.append(f"goose --version as aicore-goose failed "
+                    f"(rc={rc})")
+    # the bridge manifest is the single source for the tool set
+    manifest_names = []
+    try:
+        spec = importlib.util.spec_from_file_location(
+            "aicore_goose_bridge",
+            "/usr/libexec/aicore/aicore-goose-bridge.py")
+        gb = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(gb)
+        manifest_names = [t["name"] for t in gb.manifest()]
+    except Exception as e:
+        ok = False
+        bits.append(f"bridge manifest unreadable: {e}")
+    # config on its face
+    cfg_path = "/var/lib/aicore/goose/config/goose/config.yaml"
+    try:
+        cfg = open(cfg_path).read()
+        if "GOOSE_MODE: approve" not in cfg:
+            ok = False
+            bits.append("config GOOSE_MODE is not approve")
+        for name in gb.FORBIDDEN:
+            if (("%s: {type:" % name) not in cfg) or \
+                    (("%s, enabled: false" % name) not in cfg):
+                ok = False
+                bits.append(f"config does not disable {name}")
+        if "name: aicore" not in cfg or "enabled: true" not in cfg:
+            ok = False
+            bits.append("config bridge extension not enabled")
+        for t in manifest_names:
+            if t not in cfg:
+                ok = False
+                bits.append(f"config available_tools lacks {t}")
+        if ok:
+            bits.append("config locked (approve, forbidden off, "
+                        "bridge only)")
+    except Exception:
+        ok = False
+        bits.append("goose config.yaml MISSING")
+
+    def sock_rpc(path, obj, timeout=15):
+        s = _socket.socket(_socket.AF_UNIX, _socket.SOCK_STREAM)
+        s.settimeout(timeout)
+        s.connect(path)
+        s.sendall((json.dumps(obj) + "\n").encode())
+        buf = b""
+        while not buf.endswith(b"\n"):
+            chunk = s.recv(65536)
+            if not chunk:
+                break
+            buf += chunk
+        s.close()
+        return json.loads(buf.decode() or "{}")
+
+    ADMIN = "/run/aicore/goose-admin.sock"
+    BRIDGE = "/run/aicore-goose-bridge/goose-bridge.sock"
+    status = {}
+    try:
+        status = sock_rpc(ADMIN, {"method": "aicore/status"})
+        if status.get("tools") != manifest_names:
+            ok = False
+            bits.append("mediator tool list != manifest")
+        else:
+            bits.append("mediator live, manifest served")
+    except Exception as e:
+        ok = False
+        bits.append(f"mediator admin door silent: {e}")
+    # write boundary, both directions, over the bridge socket
+    planner_path = os.path.join(STATE, "planner.json")
+    before = ""
+    try:
+        before = open(planner_path).read()
+    except Exception:
+        before = ""
+    probe_text = "battery goose_link probe reminder"
+    try:
+        r1 = sock_rpc(BRIDGE, {
+            "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+            "params": {"name": "planner_add_reminder",
+                       "arguments": {"text": probe_text,
+                                     "due": ""}}})
+        held_txt = ((r1.get("result") or {}).get("content")
+                    or [{}])[0].get("text", "")
+        after = ""
+        try:
+            after = open(planner_path).read()
+        except Exception:
+            after = ""
+        if "Held by the AI Core mediator" in held_txt and \
+                after == before:
+            bits.append("write HELD without approval")
+        else:
+            ok = False
+            bits.append("write without approval was NOT held "
+                        "cleanly")
+        sock_rpc(ADMIN, {"method": "aicore/approve",
+                         "params": {
+                             "tools": ["planner_add_reminder"],
+                             "ttl_s": 120}})
+        r2 = sock_rpc(BRIDGE, {
+            "jsonrpc": "2.0", "id": 2, "method": "tools/call",
+            "params": {"name": "planner_add_reminder",
+                       "arguments": {"text": probe_text,
+                                     "due": ""}}})
+        exec_txt = ((r2.get("result") or {}).get("content")
+                    or [{}])[0].get("text", "")
+        pl = {}
+        try:
+            pl = json.load(open(planner_path))
+        except Exception:
+            pl = {}
+        rems = pl.get("reminders", [])
+        if probe_text in exec_txt and \
+                any(r.get("text") == probe_text for r in rems):
+            bits.append("write EXECUTED with one-shot approval")
+            # leave no probe residue in the owner's planner
+            pl["reminders"] = [r for r in rems
+                               if r.get("text") != probe_text]
+            with open(planner_path, "w") as f:
+                json.dump(pl, f, indent=1)
+        else:
+            ok = False
+            bits.append("approved write did NOT execute")
+    except Exception as e:
+        ok = False
+        bits.append(f"write probe error: {e}")
+    # live ACP session over the socket-activated service
+    log_path = os.path.join(STATE, "goose",
+                            "bridge-sessions.jsonl")
+    log_before = 0
+    try:
+        log_before = os.path.getsize(log_path)
+    except Exception:
+        log_before = 0
+    try:
+        s = _socket.socket(_socket.AF_UNIX, _socket.SOCK_STREAM)
+        s.settimeout(120)
+        s.connect("/run/aicore-goose.sock")
+        f = s.makefile("rwb", buffering=0)
+
+        def send(o):
+            f.write((json.dumps(o) + "\n").encode())
+
+        def read_until(mid, budget_s):
+            deadline = time.time() + budget_s
+            while time.time() < deadline:
+                line = f.readline()
+                if not line:
+                    raise ConnectionError("acp closed")
+                m = json.loads(line)
+                if m.get("method") == \
+                        "session/request_permission" and \
+                        "id" in m:
+                    tc = (m.get("params") or {}).get(
+                        "toolCall") or {}
+                    title = tc.get("title") or ""
+                    want = "allow_once" if title.startswith(
+                        "aicore:") else "reject_once"
+                    pick = None
+                    for o in (m.get("params") or {}).get(
+                            "options") or []:
+                        if o.get("kind") == want:
+                            pick = o.get("optionId")
+                            break
+                    send({"jsonrpc": "2.0", "id": m["id"],
+                          "result": {"outcome": {
+                              "outcome": "selected",
+                              "optionId": pick}}})
+                    continue
+                if "id" in m and m.get("id") == mid and \
+                        ("result" in m or "error" in m):
+                    return m
+            raise TimeoutError("acp call")
+
+        send({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+              "params": {"protocolVersion": 1,
+                         "clientCapabilities": {
+                             "fs": {"readTextFile": False,
+                                    "writeTextFile": False},
+                             "terminal": False},
+                         "clientInfo": {
+                             "name": "aicore-battery",
+                             "version": "1.0"}}})
+        r = read_until(1, 30)
+        if "result" not in r:
+            raise RuntimeError("initialize refused")
+        send({"jsonrpc": "2.0", "id": 2, "method": "session/new",
+              "params": {"cwd": "/var/lib/aicore/goose/data",
+                         "mcpServers": []}})
+        r = read_until(2, 60)
+        sid = (r.get("result") or {}).get("sessionId")
+        if not sid:
+            raise RuntimeError("no session")
+        send({"jsonrpc": "2.0", "id": 3,
+              "method": "session/prompt",
+              "params": {"sessionId": sid,
+                         "prompt": [{"type": "text",
+                                     "text": "Say hello in "
+                                             "one short "
+                                             "sentence."}]}})
+        r = read_until(3, 240)
+        if (r.get("result") or {}).get("stopReason"):
+            bits.append("live ACP session round-tripped")
+        else:
+            ok = False
+            bits.append("ACP prompt gave no stopReason")
+        s.close()
+    except Exception as e:
+        ok = False
+        bits.append(f"live ACP leg failed: "
+                    f"{type(e).__name__}: {e}")
+    # the mediator must have served tools/list == manifest to
+    # that session
+    try:
+        with open(log_path) as fh:
+            fh.seek(log_before)
+            new = fh.read()
+        served = []
+        for ln in new.splitlines():
+            try:
+                d = json.loads(ln)
+            except Exception:
+                continue
+            if d.get("event") == "tools/list":
+                served = d.get("tools") or []
+        if served == manifest_names:
+            bits.append("mediator served exactly the manifest "
+                        "to the live session")
+        else:
+            ok = False
+            bits.append(f"tools/list served {served} != "
+                        f"manifest")
+    except Exception as e:
+        ok = False
+        bits.append(f"bridge session log unreadable: {e}")
+    skills = _glob.glob("/var/lib/aicore/goose/**/SKILL.md",
+                        recursive=True)
+    if skills:
+        ok = False
+        bits.append(f"SKILL.md present in the goose world: "
+                    f"{skills[:2]}")
+    else:
+        bits.append("no skills in the goose world "
+                    "(load_skill inert)")
+    return {"name": "goose_link", "pass": bool(ok), "ms": 0,
+            "detail": "; ".join(bits)[:400]}
+
+
 def check_apt_sources():
     # Kernel patch path, source leg (respin fix, 2026-12-12): the
     # installer left the respin's first rig install with ONLY the
@@ -847,7 +1155,8 @@ def main():
                check_frigate_active, check_ha_active,
                check_frigate_loopback, check_ha_version,
                check_update_window, check_reboot_announcer,
-               check_test_link, check_apt_sources):
+               check_test_link, check_goose_link,
+               check_apt_sources):
         try:
             checks.append(fn())
         except Exception as e:

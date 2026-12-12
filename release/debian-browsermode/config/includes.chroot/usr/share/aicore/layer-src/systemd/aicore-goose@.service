@@ -1,0 +1,31 @@
+# AI Core harness leg (Goose, ACP over stdio) — one instance
+# per dashboard connection, spawned by aicore-goose.socket.
+# Goose runs as the dedicated aicore-goose user with ONLY its
+# data dir writable: its config dir is root-owned (rendered at
+# install by aicore-goose-bridge render-config), it holds no
+# keys (the provider is the local seat through the conduit's
+# OpenAI-compatible endpoint on loopback; OPENAI_API_KEY is a
+# dummy the local seat ignores), and its only tool surface is
+# the aicore bridge extension in that config.
+[Unit]
+Description=AI Core harness leg (Goose ACP, socket-activated)
+After=aicore-goose-bridge.service aicore-cpp-seat.service
+Wants=aicore-goose-bridge.service
+
+[Service]
+User=aicore-goose
+Group=aicore-goose
+Environment=OPENAI_HOST=http://127.0.0.1:11435
+Environment=OPENAI_API_KEY=aicore-local-loopback
+Environment=GOOSE_TELEMETRY_ENABLED=false
+Environment=XDG_CONFIG_HOME=/var/lib/aicore/goose/config
+Environment=XDG_DATA_HOME=/var/lib/aicore/goose/data
+Environment=HOME=/var/lib/aicore/goose/data
+ExecStart=/usr/lib/aicore/goose/goose-acp
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/aicore/goose/data
+PrivateTmp=true

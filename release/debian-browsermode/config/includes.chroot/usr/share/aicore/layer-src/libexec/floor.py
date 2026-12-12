@@ -18,6 +18,36 @@ COMMAND_ACTIONS = ("camera_snapshot", "transcribe_queue",
                    "seat_status", "time", "disk", "uptime")
 
 
+def _frigate_snapshot(capdir, path):
+    """Frigate is the camera tier: when it is live on loopback
+    it already holds the node's cameras (its capture ffmpeg
+    owns /dev/video0 — a direct fswebcam grab then fails
+    'device busy', found in the 2026-12-12 rig grade), and
+    its latest.jpg IS the current frame. Returns (ok, note)
+    or None when Frigate is not the camera's owner here."""
+    try:
+        with urllib.request.urlopen(
+                "http://127.0.0.1:5000/api/config",
+                timeout=5) as r:
+            cfg = json.load(r)
+        cams = sorted((cfg.get("cameras") or {}).keys())
+        if not cams:
+            return None
+        cam = cams[0]
+        with urllib.request.urlopen(
+                "http://127.0.0.1:5000/api/%s/latest.jpg" % cam,
+                timeout=10) as r:
+            data = r.read()
+        if len(data) < 1000:
+            return None
+        with open(path, "wb") as f:
+            f.write(data)
+        return True, (f"camera snapshot saved (via Frigate "
+                      f"camera '{cam}'): {path}")
+    except Exception:
+        return None
+
+
 def _cmd_camera_snapshot():
     devs = sorted(glob.glob("/dev/video*"))
     if devs:
@@ -25,6 +55,9 @@ def _cmd_camera_snapshot():
         os.makedirs(capdir, exist_ok=True)
         path = os.path.join(
             capdir, "snap-" + time.strftime("%Y%m%d-%H%M%S") + ".jpg")
+        got = _frigate_snapshot(capdir, path)
+        if got:
+            return got
         r = subprocess.run(["fswebcam", "-d", devs[0], "-r",
                             "1280x720", "--no-banner", path],
                            capture_output=True, text=True, timeout=30)

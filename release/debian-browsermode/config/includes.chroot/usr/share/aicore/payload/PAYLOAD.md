@@ -36,3 +36,12 @@ GLOSSARY ship with the corpus) and the protected-payload list
 | /usr/share/aicore/python314/ (tree) | CPython 3.14.11, python-build-standalone (astral-sh) release 20261211, cpython-3.14.11+20261211-x86_64-unknown-linux-gnu-install_only.tar.gz, 68,343,532 B — the tarball's sha256 cross-checked against the release's own SHA256SUMS. Staged by the bm6 security respin (2026-12-11) for ONE purpose: the Home Assistant venv (hook 0300) — the clean HA line (2026.12) requires Python >= 3.14.2 and Debian trixie ships 3.13.5. The system Python is untouched; only HA runs on 3.14. Extracted at staging time into usr/share/aicore/python314/ (the tarball's python/ tree), modes normalized a+rX | tarball f6950575f0de7fd0ef59a93842fbaa104d1261b72c5264e03ca36bd5ffb08b09 |
 | /usr/share/aicore/cpp-seats/conduit_control | built IN the LAB guest (g++ -O2 -std=c++17) from the shipped conduit_control.cpp (source sha256 132b018adea70f428bce1bedce556abcae6b00993d29f03038da73a1ecbdb125; one comment scrubbed vs upstream — see cpp-seats/README.md) | 53785f905b2f49b2… (full hash in the build record) |
 | /usr/share/alsa/ucm2/Intel/sof-rt5682/* + conf.d symlink | the D2 UCM profile, adapted from the chromebook-linux community profile (upstream alsa-ucm-conf has none) — provenance in the build record | (tree files, in git) |
+
+## Goose harness-leg additions (2026-12-12, the swap-in build)
+
+| file (in image) | source | sha256 |
+|---|---|---|
+| /usr/lib/aicore/goose/goose | aaif-goose/goose v1.63.0 release asset goose-x86_64-unknown-linux-gnu.tar.bz2 (tarball sha256 0d05907fc27413e74c9b1cde6d53a3756aeffac6f2ceca17eb161e7030a4ea6e, digest as published by the GitHub release API; the desktop .deb/.rpm are NOT used — the dashboard is the surface) | 19b040d3e302afc97141b3fb71c22d0f6c79316bf818e18eb408e156cfa6a5ae |
+| /usr/lib/aicore/goose/goose-acp | aaif-goose/goose v1.63.0 release asset goose-acp-x86_64-unknown-linux-gnu.tar.gz (tarball sha256 2f0a9b3a75d7fa6d537392171fe9952bc0e3781a750b3783fbe706a081bd9ff7) | 99f21597450f5fe51f1f2f91324a78c2a05d699c51215379580ed879a673d4f0 |
+
+Staged the same way as the other payloads: hash-verified copies from the goose-stage staging area -> the LAB guest build tree's includes.chroot/usr/lib/aicore/goose/ before build.sh. install-layer.sh verifies both hashes again at bake-in and refuses to seat the leg on a mismatch (GOOSE_PAYLOAD_HASH_MISMATCH, a named gap — never silent).

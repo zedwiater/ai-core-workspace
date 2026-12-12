@@ -28,6 +28,13 @@ systemctl enable ssh.service || true
 # nothing on a production build or after `aicore-test-link
 # off` — it arms only on a test build, after Tailscale auth.
 systemctl enable aicore-testlink.service || true
+# Goose harness leg (the swap-in build, 2026-12-12): the
+# bridge mediator runs from boot; the ACP service itself is
+# socket-activated (aicore-goose.socket) — goose-acp exists
+# only while the dashboard is asking. If the payload was not
+# staged, install-layer said GOOSE_PAYLOAD_ABSENT and these
+# units fail honestly at runtime rather than pretending.
+systemctl enable aicore-goose-bridge.service aicore-goose.socket || true
 # The staged authorized_keys path keeps strict SSH permissions.
 if [ -d /etc/skel/.ssh ]; then
   chmod 700 /etc/skel/.ssh
