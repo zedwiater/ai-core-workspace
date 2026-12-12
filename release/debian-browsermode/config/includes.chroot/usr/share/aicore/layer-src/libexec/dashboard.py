@@ -840,6 +840,12 @@ class H(BaseHTTPRequestHandler):
                 "kernel_update": load_json(
                     os.path.join(STATE,
                                  "kernel-update-state.json"), {}),
+                "update_window": load_json(
+                    os.path.join(STATE, "update-window.json"), {}),
+                "reboot_announce": load_json(
+                    os.path.join(STATE, "reboot-announce.json"), {}),
+                "ha_onboarding": load_json(
+                    os.path.join(STATE, "ha-onboarding.json"), {}),
                 "seat_choice": load_json(
                     os.path.join(STATE, "seat-choice.json"), {}),
                 "api": {"provider": cfg.get("provider"),

@@ -1,0 +1,4 @@
+Zak|Heather|Maddie|Madison|Mason|Mitchell|Bentley|Yvonne|Gammy|dezritawre|zedwiater|Wiater
+george-lab|/home/dezritawre|100\.82\.181\.57|george-14|vm-coder|nomic-embed
+hillbilly|livingroomV3|backporchV3|basement_pan|kitchen_stop
+house PC|house-PC|George's|George\b

@@ -13,6 +13,91 @@ mkdir -p "$STATE"
 echo "AI Core greeter — Debian track (base-agnostic layer)"
 echo "Threshold numbers are PROPOSED (spec SS3), the owner's red pen pending."
 
+# --- (0) APT SOURCES (kernel patch path, respin fix 2026-12-12) -----
+# The debian-installer live install leaves the installed system
+# with ONLY the install-medium cdrom line in /etc/apt/sources.list
+# and no network source at all (measured on the respin rig
+# install: apt-get update fetched nothing, unattended-upgrades
+# found nothing, the kernel patch path was dead while its state
+# file claimed health). The owner's Dec-9 ruling -- kernel
+# auto-updates in the background -- is impossible in that state.
+# This stage runs FIRST, before any network-dependent stage: if
+# no network (http/https) source is configured, write the stock
+# trixie + trixie-updates + trixie-security deb822 source and
+# comment out any cdrom line (install media is not a patch
+# path). Idempotent; an owner's own sources are never touched
+# beyond the cdrom comment. Outcome recorded to
+# /var/lib/aicore/apt-sources.json; the first-boot battery's
+# apt_sources check grades it.
+python3 - <<'PYEOF' || true
+import glob, json, os, re, time
+SRC = "/etc/apt/sources.list.d/debian.sources"
+CONTENT = (
+    "Types: deb\n"
+    "URIs: http://deb.debian.org/debian\n"
+    "Suites: trixie trixie-updates\n"
+    "Components: main non-free-firmware\n"
+    "Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg\n"
+    "\n"
+    "Types: deb\n"
+    "URIs: http://security.debian.org/debian-security\n"
+    "Suites: trixie-security\n"
+    "Components: main non-free-firmware\n"
+    "Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg\n")
+def has_network_source():
+    files = ["/etc/apt/sources.list"] + glob.glob(
+        "/etc/apt/sources.list.d/*")
+    for f in files:
+        try:
+            for ln in open(f):
+                ln = ln.strip()
+                if ln.startswith("#"):
+                    continue
+                if re.match(r"deb(\s+\[[^]]*\])?\s+https?://", ln):
+                    return True
+                if ln.startswith("URIs:") and "http" in ln:
+                    return True
+        except Exception:
+            continue
+    return False
+# A sources file the image carried in with tight permissions is
+# unreadable to apt's unprivileged sandbox user (measured on the
+# respin's second rig install: mode 640 -> apt-cache policy
+# warned Permission denied and dropped the repo table). The
+# patch path must be readable by everyone apt runs as.
+try:
+    if os.path.exists(SRC):
+        os.chmod(SRC, 0o644)
+except Exception:
+    pass
+rec = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+       "network_source_before": has_network_source(),
+       "wrote_sources": False, "commented_cdrom": False}
+if not rec["network_source_before"]:
+    with open(SRC, "w") as f:
+        f.write(CONTENT)
+    rec["wrote_sources"] = True
+try:
+    p = "/etc/apt/sources.list"
+    lines = open(p).read().splitlines()
+    out = []
+    for ln in lines:
+        if ln.strip().startswith("deb cdrom:"):
+            out.append("# " + ln + "  # install medium -- not a patch path (aicore greeter)")
+            rec["commented_cdrom"] = True
+        else:
+            out.append(ln)
+    if rec["commented_cdrom"]:
+        open(p, "w").write("\n".join(out) + "\n")
+except Exception:
+    pass
+rec["network_source_after"] = has_network_source()
+os.makedirs("/var/lib/aicore", exist_ok=True)
+open("/var/lib/aicore/apt-sources.json", "w").write(
+    json.dumps(rec, indent=1))
+print("apt-sources:", rec)
+PYEOF
+
 # --- (1) census ---------------------------------------------------
 python3 /usr/libexec/aicore/census.py --out "$STATE/census" || echo "census: FAILED (floor still answers; expectation table says so)"
 TIER="floor-only"
@@ -203,6 +288,95 @@ chown -R aicore:aicore "$STATE/ha-config" 2>/dev/null || true
 python3 /usr/libexec/aicore/frigate-config.py 2>/dev/null || \
   echo "frigate: config generation deferred"
 
+# --- (2c2) HA ONBOARDING RECORD (the owner's D-2 ruling, ------
+# 2026-12-11): what had to be done to get Home Assistant
+# functional on THIS node is guided onboarding content — for
+# the user and for any agent working on this machine — fitted
+# to the devices this install actually found, never silent
+# machinery. The record is written from this machine's own
+# facts (the HA build receipt, the seeded config, the found
+# devices); the dashboard's Home/Setup surfaces show it, and
+# AICORE-START-HERE.txt carries the plain-language version.
+python3 - <<'PYEOF' || true
+import glob, json, os, time
+STATE = "/var/lib/aicore"
+ha = {"written": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
+ver = ""
+try:
+    ver = open("/usr/share/aicore/ha-venv/HA-VERSION.txt").read().strip()
+except Exception:
+    pass
+ha["version_receipt"] = ver or "HA-VERSION.txt absent at greeter time"
+ha["what_was_done"] = [
+    "Home Assistant Core was installed at image build time "
+    "into its own Python venv at /usr/share/aicore/ha-venv "
+    "(HA's documented bare-metal path) and runs as the "
+    "aicore-ha.service unit, as the aicore user, against "
+    "this machine's own config dir /var/lib/aicore/ha-config.",
+    "The venv's interpreter is a staged Python 3.14 "
+    "(/usr/share/aicore/python314): the clean HA line "
+    "(2026.12) requires Python >= 3.14.2 and this system's "
+    "stock Python is 3.13, which stays untouched — only HA "
+    "runs on 3.14. (If the build fell back to the newest "
+    "line the stock Python can install, HA-VERSION.txt "
+    "says so on its face, with the reason.)",
+    "Two small auth libraries ride in the venv AT HOME "
+    "ASSISTANT'S OWN VERSION PINS (pyotp + PyQRCode, from "
+    "HA's requirements for this line). Why: HA's first-start "
+    "auth setup installs them itself; if different versions "
+    "are already present it tries to swap them inside a "
+    "venv it cannot write to and lands in recovery mode "
+    "with :8123 unanswered (a measured failure on this "
+    "project, 2026-12-10 — the pins exist so it never "
+    "recurs).",
+    "A minimal config was seeded for THIS machine only: "
+    "name 'AI Core Node' and the timezone the installer "
+    "chose. No other install's HA configuration exists on "
+    "this node (profile scrub).",
+]
+tz = "UTC"
+try:
+    tz = open("/etc/timezone").read().strip() or "UTC"
+except Exception:
+    pass
+vids = sorted(glob.glob("/dev/video*"))
+cards = []
+try:
+    for ln in open("/proc/asound/cards"):
+        ln = ln.strip()
+        if ln and ln[0].isdigit():
+            cards.append(ln)
+except Exception:
+    pass
+ha["fitted_to_this_install"] = {
+    "time_zone": tz,
+    "video_devices_found": vids,
+    "audio_cards_found": cards,
+    "note": "Cameras this install found are enrolled in "
+            "Frigate (this node's security surface). Home "
+            "Assistant discovers the home's own devices "
+            "(lights, switches, sensors on the local "
+            "network) itself once the owner account exists — "
+            "what it finds depends on this home, so nothing "
+            "about any other home is pre-loaded."}
+ha["your_steps"] = [
+    "Create the owner account: open the dashboard's Home "
+    "tab (or http://127.0.0.1:8123) and follow HA's own "
+    "first-visit onboarding — that account is yours; the "
+    "system ships with no HA user and no HA password.",
+    "Then add your home's devices from HA's Settings -> "
+    "Devices & Services; HA proposes integrations for what "
+    "it discovers on your network.",
+    "Everything stays editable: the config is "
+    "/var/lib/aicore/ha-config/configuration.yaml and the "
+    "service is aicore-ha.service."]
+with open(os.path.join(STATE, "ha-onboarding.json"), "w") as f:
+    json.dump(ha, f, indent=1)
+print("ha-onboarding: record written "
+      "(fitted: %d video device(s), %d audio card(s), tz %s)"
+      % (len(vids), len(cards), tz))
+PYEOF
+
 # --- (2d) MODEL NETPULLER (browsermode6, the owner's correction) ----
 # Census -> aptitude (2) -> NOW the payload: netpuller is the
 # default — download the aptitude-matched model, hash-verify it,
@@ -306,7 +480,26 @@ design — everything else already ran:
    own; if you want a big cloud model for hard questions, open
    the dashboard's API tab and paste your provider key. It is
    stored on this machine only.
-5. SUDO — stays your hand. Nothing here sends or publishes.
+5. HOME ASSISTANT — installed and running on this machine,
+   waiting on its owner account: open the dashboard's Home
+   tab and follow Home Assistant's first-visit onboarding.
+   What was done to make HA work here (its own Python 3.14,
+   its pinned auth libraries, the seeded config) and why is
+   written up in the dashboard's Setup surface and in
+   /var/lib/aicore/ha-onboarding.json — fitted to the
+   devices this install found.
+6. SUDO — stays your hand. Nothing here sends or publishes.
+7. TESTING WITH CLAUDE — this is a TEST build, so it carries
+   a testing-only door (the Muse Test Link): once step 1's
+   Tailscale sign-in completes, this machine announces
+   itself ready on your tailnet ONLY (never the LAN, never
+   the public internet) and Muse can be approved — in
+   your Muse app, per address — to reach SSH and the
+   dashboard directly for the test session. SSH stays
+   key-only; no password opens this door. It is ON by
+   default in test builds; turn it off any time with:
+   aicore-test-link off   (status: aicore-test-link status)
+   Production builds do not carry this door at all.
 
 Already done for you at first boot: the crawl (hardware ->
 driver conformance -> model sizing -> index), the headroom-
@@ -318,10 +511,20 @@ through the conduit, packet and all), offline dictation and
 transcription (the Ask tab's mic button works with no key;
 recorded audio segments are transcribed on this machine),
 kernel auto-update, and the Herdr window (taskbar button
-or: aicore-herdr). Frigate and Home Assistant are installed
+or: aicore-herdr). Kernel updates install in the background;
+when one needs a reboot, the machine reboots ONLY at your
+update window — 03:30 by default, recorded at install in
+/var/lib/aicore/update-window.json, changeable any time
+(aicore-update-window set HH:MM, or the dashboard's Setup
+surface) — and you are told 2 hours ahead: a desktop
+notification, a dashboard notice, and the assistant answers
+"reboot" with the scheduled time. Frigate and Home
+Assistant are installed
 and running on this machine (the dashboard's Frigate and
 Home tabs open them) — cameras this install found are
-already enrolled in Frigate. To grow this machine — add a
+already enrolled in Frigate, and Frigate listens on this
+machine only (loopback): its API is unauthenticated by
+design, so it is not offered to your network. To grow this machine — add a
 camera, enroll it in Frigate, add a mic-watch loop, a voice
 command — each tab carries its own add/adjust controls, and
 the dashboard's Setup tab has an Expansion section that
@@ -335,6 +538,32 @@ done
 
 # --- (4e) kernel auto-update state export, first copy -------------
 python3 /usr/libexec/aicore/kernel-update-state.py || echo "kernel-update-state: export failed (Updates view will show it absent)"
+
+# --- (4e2) REBOOT WINDOW (the owner's D-3 ruling, 2026-12-11) ------
+# Updates install in the background, but a kernel only takes
+# effect at a reboot — and a reboot is never a surprise. The
+# scheduler choice is recorded NOW, at install: the default
+# window (03:30) unless the owner has already set their own,
+# rendered into the unattended-upgrades config, and printed
+# here + in START-HERE so it is CHOSEN AND KNOWN. The
+# aicore-reboot-care timer announces any pending kernel
+# reboot 2 hours ahead (delta + dashboard + toast + the
+# floor's `reboot` answer).
+python3 /usr/libexec/aicore/update-window.py ensure || \
+  echo "update-window: FAILED (the Setup surface will show it absent)"
+
+# --- (4h) MUSE TEST LINK (the owner's ruling, 2026-12-11) --------
+# A testing-only door, baked into TEST builds only: the
+# greeter records the "Testing with Muse" toggle here —
+# default ON on a test build, absent on a production build
+# (the build flavor stamp in /etc/aicore/build-flavor.conf
+# decides). The aicore-testlink service does the rest once
+# Tailscale authenticates: key-only sshd up, Tailscale SSH,
+# and a ready endpoint bound to the tailnet interface only.
+# The owner's own record is never clobbered; the toggle is
+# theirs any time after: aicore-test-link on|off|status.
+python3 /usr/libexec/aicore/test-link.py ensure || \
+  echo "test-link: FAILED (the first-boot battery names it)"
 
 # --- (4f) gate state, initial (first-boot test refines it) --------
 if [ ! -f "$STATE/gate-state.json" ]; then

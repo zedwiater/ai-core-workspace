@@ -14,6 +14,10 @@ let gateData = null, gateMsg = "", gateBusy = false, gateEditId = null;
 let apiData = null, apiMsg = "", apiBusy = false, apiKeyDraft = "";
 let setupData = null, setupMsg = "";
 let planData = null, planMsg = "", planBusy = false;
+/* Expansion surface state (browsermode6, D7 + the
+   2026-12-10 expansion spec): every capability tab carries
+   its own add/adjust controls; this is their shared state. */
+let EXP = null, expMsg = "", expBusy = false;
 let localData = null, localMsg = "", localBusy = false;
 
 const TABS = [
@@ -82,40 +86,51 @@ function details(title, bodyHtml, open) {
 /* ---------------- Overview ---------------- */
 function vOverview() {
   const h = S.host || {}, seats = T.seats || [];
-  const deep = seats.find(s => (s.port === 11434 || s.port === "11434") && s.live) || seats.find(s => s.port === 11434 || s.port === "11434") || {};
   const d = T.deltas || {};
   let html = "<h2>Overview</h2>" + srcLine("this machine's own status.json + tabs.json (the in-image collector)");
   if (T.held && T.held.kitchen_gate) {
     html += '<div class="alert"><h4>Kitchen speaker gate is IN FORCE</h4><p>' +
-      "George's answers route to the basement speaker while state/kitchen_stop.json exists. " +
-      "Whether this gate is standing or was moment-bound is Zak's open ruling — see the Rules tab.</p></div>";
+      "A speaker gate reported by this node's configured integrations is standing. " +
+      "See the Rules tab for the records behind it.</p></div>";
   }
   html += '<div class="grid">';
-  html += card("Deep seat (the big brain)",
-    dot(deep.live) + "<b>" + esc(deep.name || "george-14-cpp") + "</b><p class='kv'>Model: <b>" +
-    esc(deep.model || "?") + "</b><br>Port <b>:11434</b> · role: <b>" + esc(deep.role || "deep seat") +
-    "</b></p>", deep.live ? badge("healthy") : badge("NOT ANSWERING", true));
+  html += card("Seats on this node",
+    seats.length ? seats.map(s =>
+      dot(s.live) + "<b>" + esc(s.name) + "</b> <span class='kv'>:" + esc(s.port) +
+      (s.live ? " — answering" : " — not answering") + "</span>").join("<br>") +
+      "<p class='kv'>This node's deep tier is its frontier route (the API tab) when a key is set; without one, both budgets are the bundled small model — labeled as itself, never as a bigger brain.</p>"
+    : "<p class='kv'>The seat roster has not been collected yet.</p>");
   const fc = (d.by_class_recent || {});
-  html += card("Never-silent spine",
+  html += card("Memory — deltas → relevance (growth)",
     "<p>Failures on record: <b>" + esc(d.failures_total != null ? d.failures_total : "?") +
     "</b></p><p class='kv'>Recent classes — Function: <b>" + esc(fc.Function || 0) +
     "</b> · Relevance: <b>" + esc(fc.Relevance || 0) + "</b> · Ambient: <b>" + esc(fc.Ambient || 0) +
     "</b></p><p class='kv'>Uncovered asks logged: <b>" + esc(d.uncovered_total != null ? d.uncovered_total : "?") +
-    "</b> — the Deltas tab is the upgrade list.</p>");
+    "</b> — the Deltas tab is the upgrade list.</p>" +
+    (S.memory_domain ? "<p class='kv'>Delta stream: <b>" + esc(S.memory_domain.deltas_total) +
+      "</b> records · transcripts: <b>" + esc(S.memory_domain.transcripts) +
+      "</b> · adjustments ledgered: <b>" + esc(S.memory_domain.adjustments_ledgered) +
+      "</b> · .cpp launch receipts: <b>" + esc(S.memory_domain.cpp_launch_receipts) +
+      "</b> · index entries: <b>" + esc(S.memory_domain.index_entries) + "</b></p>" : ""));
   const fr = S.frigate;
   html += card("Frigate (cameras)",
-    fr ? "<p><b>" + Object.keys(fr.cameras || {}).length + " cameras</b> reporting · version " +
-      esc(fr.version || "?") + "</p><p class='kv'>Event records in the database: <b>" +
-      esc((T.frigate_db || {}).total != null ? T.frigate_db.total : "?") + "</b></p>"
-    : "<p class='kv'>Frigate is not configured on this node.</p>");
+    fr ? "<p><b>" + esc(fr.cameras != null ? fr.cameras : "?") + " cameras</b> enrolled · version " +
+      esc(fr.version || "?") + "</p><p class='kv'>" + esc(fr.source || "") + "</p>"
+    : "<p class='kv'>Frigate is installed on this node; it is not answering yet (first start loads its image).</p>");
   const ha = S.ha;
   html += card("Home Assistant",
-    ha ? "<p><b>" + esc(ha.total) + " entities</b></p><p class='kv'>Calendars: <b>" +
-      ((T.ha_extra || {}).calendars || []).length + "</b> · People tracked: <b>" +
-      ((T.ha_extra || {}).people || []).length + "</b></p>"
-    : "<p class='kv'>Home Assistant is not configured on this node (it lives on the house PC).</p>");
+    ha ? "<p><b>answering on this node</b></p><p class='kv'>" + esc(ha.source || "") +
+      " — entity detail lands after the owner's HA onboarding (Home tab).</p>"
+    : "<p class='kv'>Home Assistant is installed on this node; it is not answering yet (first run takes a minute).</p>");
+  const sec = S.security || {};
+  html += card("Security — Frigate · tailnet · keys",
+    "<p class='kv'>Frigate: <b>" + (sec.frigate_answering ? "answering, " + esc(sec.frigate_cameras != null ? sec.frigate_cameras : "?") + " cameras" : "not answering yet") +
+    "</b><br>Tailnet: <b>" + esc(sec.tailscale_state || "?") + "</b> (tailscaled " + esc(sec.tailscale_unit || "?") +
+    ")<br>SSH door: <b>" + (sec.ssh_key_only ? "key-only" : "drop-in not found") + "</b> · owner key on this machine: <b>" +
+    (sec.ssh_authorized_keys ? "yes" : "no") + "</b><br>Frontier API key: <b>" +
+    (sec.api_key_present ? "set (stored 0600, never served)" : "not set — the API tab is its home") + "</b></p>");
   html += card("This PC",
-    "<p class='kv'>Load: <b>" + esc((h.loadavg || []).join(", ")) + "</b><br>Memory used: <b>" +
+    "<p class='kv'>Load: <b>" + esc((h.loadavg || []).join(", ")) + "</b><br>RAM used: <b>" +
     esc(h.mem_used_pct != null ? h.mem_used_pct + "%" : "?") + "</b><br>Uptime: <b>" +
     esc(h.uptime_s ? Math.floor(h.uptime_s / 3600) + "h" : "?") + "</b></p>");
   const heldAge = T.held ? T.held.age_s : null;
@@ -210,7 +225,7 @@ function vRouter() {
   html += '<div class="grid"><div>' + tallyTable(r.by_class, "By phrase class") +
     "</div><div>" + tallyTable(r.by_route, "By route") + "</div></div>";
   if (r.miss_table) {
-    html += "<h3>Near-miss table</h3><p class='kv'>Near-misses are tallied for Zak's red pen — they never change routing by themselves.</p><pre class='doc'>" +
+    html += "<h3>Near-miss table</h3><p class='kv'>Near-misses are tallied for the owner's red pen — they never change routing by themselves.</p><pre class='doc'>" +
       esc(JSON.stringify(r.miss_table, null, 1)).slice(0, 4000) + "</pre>";
   }
   html += "<p class='kv'>Asks that fell through every pipe live on the Deltas tab (uncovered asks).</p>";
@@ -267,7 +282,7 @@ function vSeats() {
     esc(held.soul_limit) + " chars</b></p>" +
     (pct != null ? '<div class="bar"><i style="width:' + pct + '%"></i></div><p class="kv">' +
       pct + "% of the soul limit — a new core line needs an offload trade.</p>" : "")) + "</div>";
-  html += "<h3>Held logic — the records George answers from</h3>";
+  html += "<h3>Held logic — the records AI Core answers from</h3>";
   html += "<p class='kv'>Compiled " + (held.age_s == null ? "?" : held.age_s + "s ago") +
     " · refreshed every 5 minutes by held-logic.timer.</p>";
   for (const [k, v] of Object.entries(held.sections || {})) {
@@ -339,8 +354,8 @@ function vDeltas() {
   html += vDataops();
   html += "<p>Every failure lands here as a delta. The log <b>is</b> the upgrade backlog, " +
     "classified against the joy gradient: <b>Function</b> (the house stops working) first, " +
-    "<b>Relevance</b> (George answers worse) next, <b>Ambient</b> (noise the gates already catch) last. " +
-    "Routine fixes are worked silently; Zak hears about one only when its class says it matters.</p>";
+    "<b>Relevance</b> (AI Core answers worse) next, <b>Ambient</b> (noise the gates already catch) last. " +
+    "Routine fixes are worked silently; the owner hears about one only when its class says it matters.</p>";
   html += '<div class="grid">' +
     card("Failures on record", "<p style='font-size:30px;margin:4px 0'><b>" +
       esc(d.failures_total != null ? d.failures_total : "?") + "</b></p>") +
@@ -383,19 +398,51 @@ function vFiles() {
 /* ---------------- Frigate ---------------- */
 function vFrigate() {
   const f = T.frigate_db || {}, live = S.frigate || {};
-  let html = "<h2>Frigate</h2>" + srcLine("frigate-pc/config/frigate.db (read-only — the same record segsearch uses) + live stats");
-  /* Browsermode5 (BM4 M5): the :8971 door pointed at THIS host —
-     dead on every standalone node, where nothing can ever listen
-     there. Show the door only when a Frigate is actually
-     configured/reporting on this machine; otherwise say so. */
-  const configured = !!((live && (live.cameras || live.version)) || f.total != null);
-  if (configured) {
-    html += '<a class="biglink" href="https://' + location.hostname + ':8971" target="_blank" rel="noopener">Open the full Frigate interface</a>';
+  expandLoad();
+  let html = "<h2>Frigate — this node's own camera recorder</h2>" +
+    srcLine("Frigate ships installed and active on this node (dashboard-expansion spec); the collector probes its local API. Cameras enroll from this tab.");
+  /* Browsermode6: Frigate is ON the node — the door is this
+     host's :8971 whenever the local service answers. The
+     enrollment form below is the tab's own add path; an
+     external Frigate can additionally be watched from here. */
+  const answering = !!(live && live.answering);
+  if (answering) {
+    const local = (live.source || "").startsWith("local");
+    const furl = local ? ("http://" + location.hostname + ":8971") : live.url;
+    html += '<a class="biglink" href="' + furl + '" target="_blank" rel="noopener">Open the full Frigate interface</a>';
+    html += "<p class='kv'>" + esc(live.source || "") + " · version <b>" +
+      esc(live.version || "?") + "</b> · cameras: <b>" +
+      esc((live.camera_names || []).join(", ") || "none enrolled yet") + "</b></p>";
+    if (local && (live.camera_names || []).length) {
+      html += "<p class='kv'>Latest frames: " + live.camera_names.map(c =>
+        '<a href="http://' + location.hostname + ":5000/api/" + esc(c) +
+        '/latest.jpg" target="_blank" rel="noopener">' + esc(c) + "</a>").join(" · ") + "</p>";
+    }
   } else {
-    html += card("Not configured on this node",
-      "<p class='kv'>Frigate (the camera recorder) is not set up on this machine, so there is no Frigate interface to open here. On the house PC this tab shows that machine's Frigate. This label replaces a link that used to point at this machine's own :8971 — a door nothing can ever answer on a standalone node.</p>",
-      badge("no dead door"));
+    html += card("Frigate is not answering yet",
+      "<p class='kv'>Frigate is installed on this node and its service is enabled; the first start loads its container image (a minute or two). If it stays silent, restart it here — and enrolling a camera below also restarts it with the new camera in its config.</p>" +
+      "<p><button type='button' class='askbtn' data-local-restart='aicore-frigate.service'>Restart Frigate</button></p>" +
+      (localMsg ? "<p class='kv'><b>" + esc(localMsg) + "</b></p>" : ""),
+      badge("installed, starting"));
   }
+  html += expMsgHTML() + "<div class='grid'>" +
+    card("Enroll a camera in this node's Frigate",
+      "<p class='kv'>A /dev/videoN device on this machine, or an rtsp/http stream URL. The config is regenerated from the node's own state and Frigate restarts with the camera live.</p>" +
+      "<p><input id='fgCamName' size='16' placeholder='name, e.g. porch'> " +
+      "<input id='fgCamPath' size='30' placeholder='/dev/video0 or rtsp://…'></p>" +
+      "<p><button type='button' class='askbtn' data-frigate-enroll>Enroll camera</button></p>" +
+      ((EXP && EXP.frigate_cameras && EXP.frigate_cameras.length)
+        ? "<p class='kv'>Enrolled: " + EXP.frigate_cameras.map(c =>
+            "<b>" + esc(c.name) + "</b> (" + esc(c.kind) + ": " + esc(c.path) + ")").join(", ") + "</p>"
+        : "<p class='kv'>No cameras enrolled yet — cameras the install found enroll automatically at first boot.</p>")) +
+    card("Watch an external Frigate too (optional)",
+      "<p class='kv'>Another Frigate on your network (a bigger recorder, say). This node's own Frigate keeps running either way; the external door is used when the local one is silent.</p>" +
+      "<p><input id='fgExtUrl' size='30' placeholder='http://recorder.local:8971'></p>" +
+      "<p><button type='button' class='askbtn' data-exp-frigate-ext>Set external door</button> " +
+      "<button type='button' class='askbtn' data-exp-frigate-clear>Clear</button></p>" +
+      ((EXP && EXP.frigate_external && EXP.frigate_external.url)
+        ? "<p class='kv'>External door now: <b>" + esc(EXP.frigate_external.url) + "</b></p>" : "")) +
+    "</div>";
   html += '<div class="grid">' +
     card("Event records", "<p style='font-size:30px;margin:4px 0'><b>" + esc(f.total != null ? f.total : "?") +
       "</b></p><p class='kv'>Version: <b>" + esc(live.version || "?") + "</b></p>") +
@@ -406,10 +453,9 @@ function vFrigate() {
     (f.last || []).map(e => "<tr><td>" + esc(e.when) + "</td><td>" + esc(e.camera) +
       "</td><td>" + esc(e.label) + "</td><td class='kv'>" +
       (e.clip ? "clip " : "") + (e.snapshot ? "snapshot" : "") + "</td></tr>").join("") + "</table>";
-  if (live.cameras) {
-    html += "<h3>Live camera rates</h3><table><tr><th>Camera</th><th>Camera fps</th><th>Process fps</th></tr>" +
-      Object.entries(live.cameras).map(([k, v]) => "<tr><td>" + esc(k) + "</td><td>" +
-        esc(v.camera_fps) + "</td><td>" + esc(v.process_fps) + "</td></tr>").join("") + "</table>";
+  if (live.camera_names && live.camera_names.length) {
+    html += "<h3>Cameras Frigate is watching</h3><table><tr><th>Camera</th></tr>" +
+      (live.camera_names || []).map(c => "<tr><td>" + esc(c) + "</td></tr>").join("") + "</table>";
   }
   return html;
 }
@@ -417,20 +463,34 @@ function vFrigate() {
 /* ---------------- Home / HA ---------------- */
 function vHome() {
   const ha = S.ha || {}, x = T.ha_extra || {};
-  let html = "<h2>Home / Home Assistant</h2>" + srcLine("HA API from the PC (token stays server-side; it is never sent to this page)");
-  /* Browsermode5 conformance (Zak 2026-12-10): doors for absent
-     capabilities are labeled as expansion, never presented as
-     live. Home Assistant lives on the house PC; on a node with
-     no HA reporting, the :8123 door would point at this machine
-     itself — dead by construction. Show it only when HA data
-     is actually present. */
-  if (ha && ha.total != null) {
-    html += '<a class="biglink" href="http://' + location.hostname + ':8123" target="_blank" rel="noopener">Open Home Assistant</a>';
+  expandLoad();
+  let html = "<h2>Home / Home Assistant — this node's own</h2>" + srcLine("Home Assistant ships installed and active on this node (dashboard-expansion spec); the collector probes its local API — a token stays server-side and is never sent to this page");
+  /* Browsermode6: HA is ON the node. The door is this host's
+     :8123 whenever the local service answers; first boot takes
+     a minute (HA's first run builds its config). Onboarding —
+     the owner's account — happens in the HA UI itself. */
+  if (ha && ha.answering) {
+    const local = (ha.source || "").startsWith("local");
+    const hurl = local ? ("http://" + location.hostname + ":8123") : ha.url;
+    html += '<a class="biglink" href="' + hurl + '" target="_blank" rel="noopener">Open Home Assistant</a>';
+    html += "<p class='kv'>" + esc(ha.source || "") + (ha.note ? " · " + esc(ha.note) : "") + "</p>";
   } else {
-    html += card("Not configured on this node",
-      "<p class='kv'>Home Assistant is not set up on this machine — it runs on the house PC. This tab is an expansion surface: if you point this node at a Home Assistant, its entities land here. Until then there is no HA door to open, and this label stands where a dead link used to be.</p>",
-      badge("expansion, not live"));
+    html += card("Home Assistant is not answering yet",
+      "<p class='kv'>HA is installed on this node and its service is enabled; its first run takes a minute or two. If it stays silent, restart it here.</p>" +
+      "<p><button type='button' class='askbtn' data-local-restart='aicore-ha.service'>Restart Home Assistant</button></p>" +
+      (localMsg ? "<p class='kv'><b>" + esc(localMsg) + "</b></p>" : ""),
+      badge("installed, starting"));
   }
+  html += expMsgHTML() + "<div class='grid'>" +
+    card("Watch an external Home Assistant too (optional)",
+      "<p class='kv'>Another HA on your network. The token is stored on this machine and never served back to this page.</p>" +
+      "<p><input id='haExtUrl' size='28' placeholder='http://ha.local:8123'> " +
+      "<input id='haExtToken' size='16' placeholder='long-lived token (optional)'></p>" +
+      "<p><button type='button' class='askbtn' data-exp-ha-ext>Set external door</button> " +
+      "<button type='button' class='askbtn' data-exp-ha-clear>Clear</button></p>" +
+      ((EXP && EXP.ha_external && EXP.ha_external.url)
+        ? "<p class='kv'>External door now: <b>" + esc(EXP.ha_external.url) + "</b></p>" : "")) +
+    "</div>";
   html += '<div class="grid">' + card("Entities",
     "<p style='font-size:30px;margin:4px 0'><b>" + esc(ha.total != null ? ha.total : "?") + "</b></p>" +
     Object.entries(ha.by_domain || {}).sort((a, b) => b[1] - a[1]).slice(0, 10)
@@ -438,7 +498,7 @@ function vHome() {
     card("People (HA presence)",
       (x.people || []).map(p => "<p>" + esc(p.entity_id) + ": <b>" + esc(p.state) + "</b></p>").join("") ||
       "<p class='kv'>No person entities answered.</p>") + "</div>";
-  html += "<h3>Calendars (CalDAV — the source George's calendar pipe reads)</h3>";
+  html += "<h3>Calendars (CalDAV — the source AI Core's calendar pipe reads)</h3>";
   html += '<div class="grid">' + (x.calendars || []).map(c =>
     card(c.name || c.entity_id,
       "<p class='kv'>Next: <b>" + esc(c.next || "nothing scheduled") + "</b>" +
@@ -584,7 +644,7 @@ function vSops() {
     n + " (" + docs.filter(d => d.nest === n).length + ")</button>").join("") + "</div>";
   for (const d of docs.filter(x => x.nest === sopNest)) {
     let body = "<p class='kv'>" + esc(d.path) + "</p>";
-    if (String(d.path).indexOf("~/george-lab/") === 0) {
+    if (String(d.path).indexOf("/usr/share/aicore/guidance-corpus/") === 0) {
       body += '<p><button type="button" class="askbtn" data-edit-doc="' + esc(d.path) + '">Edit this document</button></p>';
     }
     body += "<div class='docbody'>" + md(d.text) + "</div>";
@@ -636,7 +696,7 @@ function vRules() {
   if (r.phrases) html += details("The wake contract — PHRASES.md", "<div class='docbody'>" + md(r.phrases) + "</div>", true);
   if (r.agents) html += details("Standing rules & lessons — AGENTS.md (VM snapshot, verbatim)", "<div class='docbody'>" + md(r.agents) + "</div>");
   if (r.engram) html += details("Engram manifest — how held logic is organized", "<div class='docbody'>" + md(r.engram) + "</div>");
-  html += "<p class='kv'>Rules in this tab are shown, never edited — a rule change is Zak's red pen, not a dashboard action.</p>";
+  html += "<p class='kv'>Rules in this tab are shown, never edited — a rule change is the owner's red pen, not a dashboard action.</p>";
   return html;
 }
 
@@ -695,7 +755,7 @@ async function gateSave(id) {
 }
 
 function vGate() {
-  let html = "<h2>Phase 7 Gate</h2>" + srcLine("this machine's own gate-state.json — the Phase 7 gate itself lives on the house PC; here you see this machine's local conditions");
+  let html = "<h2>Phase 7 Gate</h2>" + srcLine("this machine's own gate-state.json — this machine's local conditions; the upstream Phase 7 gate is decided outside this node");
   html += "<p>The push gate for the ai-core repo: nine conditions, each with its state and the " +
     "evidence on file. This is the <b>Phase 7 gate</b> -- not the caps registry shown as " +
     "\u201cHard gates\u201d on the Rules tab, which is a different list. States and evidence are " +
@@ -739,7 +799,7 @@ function vGate() {
 
 
 /* ---------------- Changes (Phase 4) ---------------- */
-const REGISTRY_TARGET = "~/george-lab/dashboard/registry.json";
+const REGISTRY_TARGET = "/var/lib/aicore/dashboard/registry.json";
 
 function editPanel() {
   const e = editState;
@@ -911,7 +971,7 @@ function vChanges() {
   let html = "<h2>Changes</h2>" + srcLine("dashboard/changes.jsonl — the append-only ledger of every dashboard change");
   html += "<p>Nothing in this dashboard edits anything bare. Every change is snapshotted first " +
     "(a <b>.bak</b> copy beside the target), applied, re-read to prove it landed, committed in the " +
-    "george-lab git repo, and listed here. A change whose verify fails is auto-reverted and shown " +
+    "the project git repo, and listed here. A change whose verify fails is auto-reverted and shown " +
     "plainly. Any landed change can be patched back with its Revert button — the revert is ledgered too.</p>";
   if (changesMsg) {
     html += '<div class="alert"><h4>Change desk</h4><p>' + esc(changesMsg) + "</p></div>";
@@ -962,7 +1022,7 @@ async function refreshActions() {
 async function actRun(action, params) {
   if (actBusy) return;
   actBusy = true;
-  actMsg = "Running " + action + " through George's own pipe…";
+  actMsg = "Running " + action + " through AI Core's own pipe…";
   render();
   try {
     const r = await fetch("/api/action/run", {
@@ -993,7 +1053,7 @@ function actCard(c, controls) {
 }
 
 function vActions() {
-  let html = "<h2>Actions</h2>" + srcLine("dashboard/actions.py — every button calls a pipe George already owns; executions land on the Changes tab");
+  let html = "<h2>Actions</h2>" + srcLine("dashboard/actions.py — every button calls a pipe AI Core already owns; executions land on the Changes tab");
   html += "<p>These buttons grow no new actuation code. Each one calls the same machinery the " +
     "voice and Telegram doors use, shows its target, machinery, verify step and revert story " +
     "<b>before</b> it runs, and ledgers the result on the Changes tab. Frigate config, HA config, " +
@@ -1034,7 +1094,7 @@ function vActions() {
     if (c.id === "announce") {
       controls = '<div class="askrow"><select id="actAnnWhere">' +
         (actData.announce_where || []).map(w => '<option value="' + esc(w) + '">' + esc(w) + "</option>").join("") +
-        '</select><input type="text" id="actAnnText" placeholder="What should George say?">' +
+        '</select><input type="text" id="actAnnText" placeholder="What should AI Core say?">' +
         '<button type="button" data-act-run="announce"' + dis + ">Announce</button></div>";
     } else if (c.id === "snapshot") {
       controls = '<div class="askrow"><select id="actSnapCam">' +
@@ -1158,7 +1218,7 @@ function vAsk() {
             '<p class="kv"><a href="' + esc(r.url) + '" target="_blank" rel="noopener">' +
             esc(r.url) + "</a></p><p>" + esc(r.snippet) + "</p>" +
             '<button type="button" class="askbtn" data-ask-about="' + i +
-            '">Ask George about this</button>')).join("") + "</div>";
+            '">Ask AI Core about this</button>')).join("") + "</div>";
       } else {
         html += "<p class='kv'>No web results came back.</p>";
       }
@@ -1180,13 +1240,13 @@ function vAsk() {
     "<p>" + esc(m.text) + "</p>" +
     (m.notes || []).map(n => '<p class="kv" style="color:var(--amber)">' + esc(n) + "</p>").join("") +
     "</div>").join("") + "</div>";
-  html += '<div class="askrow"><input type="text" id="askInput" placeholder="Ask George something…" value="' +
+  html += '<div class="askrow"><input type="text" id="askInput" placeholder="Ask AI Core something…" value="' +
     esc(askDraft) + '"' + (askBusy ? " disabled" : "") + '><button type="button" data-ask-send' +
     (askBusy ? " disabled" : "") + ">Ask</button>" +
     '<button type="button" data-dictate' + (askBusy ? " disabled" : "") + ">" +
     (dictOn ? "■ Stop & transcribe" : "🎙 Dictate") + "</button></div>";
   html += "<p class='kv'>This tab only talks. It never runs actions, writes files, or calls the " +
-    "action pipes — actions live on the Actions tab, which runs them over George's own pipes.</p>";
+    "action pipes — actions live on the Actions tab, which runs them over AI Core's own pipes.</p>";
   return html;
 }
 
@@ -1198,7 +1258,7 @@ async function refreshSeat() {
   } catch (e) { el.innerHTML = '<p class="kv">Seat check failed — the Ask backend did not answer.</p>'; return; }
   const d = askSeat.deep || {}, q = askSeat.quick || {};
   let html = "<p>" + dot(d.up) + "<b>Deep seat :11434</b> — " +
-    (d.up ? "up · " + esc(d.model || "george-14") : "DOWN") +
+    (d.up ? "up · " + esc(d.model || "aicore-seat") : "DOWN") +
     " &nbsp; " + dot(q.up) + "<b>Quick tier :8091</b> — " +
     (q.up ? "up · " + esc(q.model || "george-chat") : "DOWN") +
     "<br><span class='kv'>Auto-seat: <b>" +
@@ -1213,7 +1273,7 @@ async function refreshSeat() {
 
 async function askPost(entry, body) {
   askBusy = true;
-  askLog.push(entry, { who: "George", text: "…thinking" });
+  askLog.push(entry, { who: "AI Core", text: "…thinking" });
   render();
   try {
     const r = await fetch("/api/ask", {
@@ -1221,12 +1281,12 @@ async function askPost(entry, body) {
       body: JSON.stringify(body)
     }).then(x => x.json());
     askLog[askLog.length - 1] = {
-      who: "George", text: r.answer || r.error || "No answer came back.",
+      who: "AI Core", text: r.answer || r.error || "No answer came back.",
       tier: r.tier_label, seconds: r.seconds, notes: r.notes || []
     };
   } catch (e) {
     askLog[askLog.length - 1] = {
-      who: "George",
+      who: "AI Core",
       text: "The Ask backend did not answer (" + e + "). Nothing was sent anywhere else.",
       notes: []
     };
@@ -1266,11 +1326,11 @@ async function oneGo() {
       askResults = (r.web && r.web.ok) ? (r.web.results || []) : [];
     } else {
       oneData = null;
-      askLog.push({ who: "George", text: "One-bar search failed: " + (r.error || "unknown"), notes: [] });
+      askLog.push({ who: "AI Core", text: "One-bar search failed: " + (r.error || "unknown"), notes: [] });
     }
   } catch (e) {
     oneData = null;
-    askLog.push({ who: "George", text: "One-bar search failed — the Ask backend did not answer (" + e + ").", notes: [] });
+    askLog.push({ who: "AI Core", text: "One-bar search failed — the Ask backend did not answer (" + e + ").", notes: [] });
   }
   oneBusy = false;
   render();
@@ -1289,13 +1349,13 @@ async function searchGo() {
     if (r.ok) {
       askResults = r.results || [];
       if (!askResults.length) {
-        askLog.push({ who: "George", text: "The web search for \"" + q + "\" returned no results.", notes: [] });
+        askLog.push({ who: "AI Core", text: "The web search for \"" + q + "\" returned no results.", notes: [] });
       }
     } else {
-      askLog.push({ who: "George", text: "Search failed: " + (r.error || "unknown"), notes: [] });
+      askLog.push({ who: "AI Core", text: "Search failed: " + (r.error || "unknown"), notes: [] });
     }
   } catch (e) {
-    askLog.push({ who: "George", text: "Search failed — the Ask backend did not answer (" + e + ").", notes: [] });
+    askLog.push({ who: "AI Core", text: "Search failed — the Ask backend did not answer (" + e + ").", notes: [] });
   }
   render();
 }
@@ -1391,7 +1451,7 @@ function ctlDevRow(d, kind, i) {
   let b = "<p class='kv'>State: <b>" + esc(d.state) + "</b>";
   if (d.brightness_pct != null) b += " · brightness <b>" + d.brightness_pct + "%</b>";
   if (d.volume != null) b += " · volume <b>" + Math.round(d.volume * 100) + "%</b>";
-  if (d.kitchen) b += " " + badge("kitchen — George's answers capped at 50% until 4:40 PM; a volume set from this board clamps the same way");
+  if (d.kitchen) b += " " + badge("kitchen speaker gate reported by the configured Home Assistant");
   b += "</p>";
   const eid = esc(d.entity_id);
   if (kind === "light" || kind === "switch") {
@@ -1412,7 +1472,7 @@ function ctlDevRow(d, kind, i) {
 
 function vControl() {
   let html = "<h2>Control</h2>" + srcLine("dashboard/control.py + changes.py + actions.py — every touch runs through the stack's own machinery and lands on the Changes tab");
-  html += "<p>The direct control board (Zak, 2026-12-03): see the house, talk to it, change it — from anywhere. " +
+  html += "<p>The direct control board (design ruling, 2026-12-03): see the house, talk to it, change it — from anywhere. " +
     "Device changes are Home Assistant service calls proven by HA's own readback; schedule changes ride the same pipes the " +
     "voice and Telegram doors use; config changes go through the snapshot → verify → ledger machinery, never around it. " +
     "This board controls <b>state</b> — it does not edit HA entity config or renames; those stay in HA, and the propose-only " +
@@ -1425,13 +1485,13 @@ function vControl() {
   html += localSection();
 
   html += "<h3>Talk to the house</h3><div class='grid'>";
-  html += card("Ask George",
+  html += card("Ask AI Core",
     "<p class='kv'>Conversation and questions live on the Ask tab — the one search bar (router catches, house memory, web, local model).</p>" +
     '<p><button type="button" class="askbtn" data-tab="ask">Open the Ask tab</button></p>');
   html += card("Announce (speak in a room)",
-    "<p class='kv'>George's own announce pipe — the same one the voice and Telegram doors use. A spoken sentence is momentary: it cannot be un-rung, and the ledger is its record.</p>" +
+    "<p class='kv'>AI Core's own announce pipe — the same one the voice and Telegram doors use. A spoken sentence is momentary: it cannot be un-rung, and the ledger is its record.</p>" +
     '<div class="askrow"><select id="ctlAnnWhere"><option value="basement">basement</option><option value="kitchen">kitchen</option></select>' +
-    '<input type="text" id="ctlAnnText" placeholder="What should George say?">' +
+    '<input type="text" id="ctlAnnText" placeholder="What should AI Core say?">' +
     '<button type="button" data-ctl-announce' + dis + ">Announce</button></div>");
   html += "</div>";
 
@@ -1451,11 +1511,11 @@ function vControl() {
     html += "</div>";
   }
 
-  html += "<h3>Schedules — George's reminders</h3>";
+  html += "<h3>Schedules — AI Core's reminders</h3>";
   html += '<div class="askrow"><input type="text" id="ctlRemText" placeholder="e.g. remind me in 20 minutes to check the oven">' +
           '<button type="button" data-ctl-rem-create' + dis + ">Set reminder</button></div>";
   const rems = ctlData.reminders || [];
-  if (!rems.length) html += "<p class='kv'>No reminders pending — set one above, or ask George by voice or Telegram ('remind me in 20 minutes to…') and it lands here.</p>";
+  if (!rems.length) html += "<p class='kv'>No reminders pending — set one above, or ask AI Core by voice or Telegram ('remind me in 20 minutes to…') and it lands here.</p>";
   for (const r of rems) {
     html += card(r.text, "<p class='kv'>Fires: <b>" + esc(r.fire_at) + "</b> · set via <b>" + esc(r.door) + "</b></p>" +
       '<p><button type="button" class="askbtn" data-ctl-rem-cancel="' + esc(r.id) + '"' + dis + ">Cancel</button></p>", badge(r.id));
@@ -1472,7 +1532,7 @@ function vControl() {
   html += "</div>";
 
   html += "<h3>Schedules — systemd timers on the PC</h3>";
-  html += "<p class='kv'>Toggling is allowlisted to the dashboard / George timers. Everything else lists read-only — the board never touches an arbitrary unit.</p>";
+  html += "<p class='kv'>Toggling is allowlisted to the dashboard / AI Core timers. Everything else lists read-only — the board never touches an arbitrary unit.</p>";
   html += "<table><tr><th>Timer</th><th>Next run</th><th>Enabled</th><th>Active</th><th></th></tr>";
   for (const t of ctlData.timers || []) {
     html += "<tr><td>" + esc(t.unit) + "</td><td>" + esc(t.next || "—") + "</td><td>" +
@@ -1613,6 +1673,21 @@ function vSetup() {
     "<p class='kv'>Mode: <b>" + esc((D.network_tier || {}).mode || "?") + "</b> · state: <b>" + esc((D.network_tier || {}).state || "?") + "</b></p><p class='kv'>" + esc((D.network_tier || {}).note || "") + "</p>");
   html += card("Kernel auto-update",
     "<p class='kv'>Enabled: <b>" + esc((D.kernel_update || {}).enabled != null ? String((D.kernel_update || {}).enabled) : "?") + "</b> · pending kernel: <b>" + esc((D.kernel_update || {}).pending_kernel || "none") + "</b></p>");
+  const uw = D.update_window || {}, ra = D.reboot_announce || {};
+  html += card("Reboot window",
+    "<p class='kv'>Window: <b>" + esc(uw.window || "not recorded yet") + "</b> (" + esc(uw.source || "?") + ") — a kernel reboot happens only at this time, and is announced 2 hours ahead (desktop notification, this surface, and the assistant's <b>reboot</b> answer).</p>" +
+    (ra.state === "announced" ? "<p class='kv'>⚠ <b>Reboot scheduled:</b> kernel " + esc(ra.pending_kernel || "") + " at <b>" + esc(ra.reboot_at || "") + "</b> (announced " + esc(ra.announced_ts || "") + ").</p>" : "<p class='kv'>No reboot currently announced.</p>") +
+    "<p class='kv'>Change it in a terminal: <b>aicore-update-window set HH:MM</b> (ledgered on the Changes tab).</p>",
+    badge("update-window.json"));
+  const ho = D.ha_onboarding || {};
+  if (ho.what_was_done) {
+    html += card("Home Assistant — how it got here",
+      (ho.what_was_done || []).map(s => "<p class='kv'>" + esc(s) + "</p>").join("") +
+      "<p class='kv'><b>Your steps:</b></p>" +
+      (ho.your_steps || []).map(s => "<p class='kv'>• " + esc(s) + "</p>").join("") +
+      "<p class='kv'>" + esc(ho.version_receipt || "") + "</p>",
+      badge("ha-onboarding.json"));
+  }
   html += card("Frontier API",
     "<p class='kv'>Provider: <b>" + esc((D.api || {}).provider || "none set") + "</b> · key: <b>" + ((D.api || {}).key_present ? "set (stored 0600)" : "not set") + "</b></p>" +
     '<p><button type="button" class="askbtn" data-tab="api">Open the API tab</button></p>');
@@ -1620,6 +1695,7 @@ function vSetup() {
     Object.entries(P).map(([k, v]) => "<tr><td>" + esc(k.replace(/_/g, " ")) + "</td><td class='kv'>" + esc(v) + "</td></tr>").join("") +
     "</table>";
   html += "<p class='kv'>Loop sizing lives in loopconfig.json — change it with <b>aicore-adjust</b> in a terminal (it snapshots first and ledgers every change), or from the Herdr window's Help &amp; Adjust tab. Setup choices made at the greeter stay adjustable afterwards; nothing here is one-way.</p>";
+  html += expansionFormsHTML();
   return html;
 }
 
@@ -1649,6 +1725,111 @@ async function planAct(payload, label) {
   }
   planBusy = false;
   render();
+}
+
+async function expandLoad() {
+  if (EXP || expBusy) return;
+  try {
+    EXP = await fetch("/api/expand", { cache: "no-store" }).then(x => x.json());
+    render();
+  } catch (e) { /* the forms render their loading state */ }
+}
+
+async function expandAct(body, label) {
+  if (expBusy) return;
+  expBusy = true;
+  expMsg = "Working: " + label + "…";
+  render();
+  try {
+    const r = await fetch("/api/expand", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }).then(x => x.json());
+    expMsg = r.ok ? ("Done — " + (r.summary || label) + " (ledgered on the Changes tab)")
+                  : ("Refused / failed: " + (r.error || "unknown"));
+    if (r.ok) { EXP = null; changesList = null; expandLoad(); }
+  } catch (err) {
+    expMsg = "The expansion backend did not answer (" + err + ").";
+  }
+  expBusy = false;
+  render();
+}
+
+async function frigateEnroll() {
+  if (expBusy) return;
+  const n = document.getElementById("fgCamName"), p = document.getElementById("fgCamPath");
+  expBusy = true;
+  expMsg = "Enrolling the camera in this node's Frigate (config regenerated, Frigate restarts)…";
+  render();
+  try {
+    const r = await fetch("/api/local/frigate-camera", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: n ? n.value : "", path: p ? p.value : "" })
+    }).then(x => x.json());
+    expMsg = r.ok ? ("Done — " + (r.summary || "camera enrolled") + " (ledgered on the Changes tab)")
+                  : ("Refused / failed: " + (r.error || "unknown"));
+    if (r.ok) { EXP = null; changesList = null; expandLoad(); refreshNow(); }
+  } catch (err) {
+    expMsg = "The local-control backend did not answer (" + err + ").";
+  }
+  expBusy = false;
+  render();
+}
+
+function expMsgHTML() {
+  return expMsg ? "<p class='kv' style='margin:10px 0'><b>" + esc(expMsg) + "</b></p>" : "";
+}
+
+/* The Setup tab's Expansion section: the add/adjust forms for
+   devices, A/V paths, the mic-watch loop and voice commands.
+   Frigate camera enrollment lives on the Frigate tab and the
+   external doors on their own tabs (each tab carries its own
+   add path — the 2026-12-10 expansion spec). */
+function expansionFormsHTML() {
+  expandLoad();
+  let h = "<h3>Expansion — grow this machine from here</h3>" +
+    "<p class='kv'>Every addition lands in this machine's own state with a change-ledger entry — no hand-edited files. Frigate cameras enroll on the Frigate tab; external Frigate / Home Assistant doors are set on their own tabs.</p>" +
+    expMsgHTML();
+  if (!EXP) { h += "<p class='kv'>Loading expansion state…</p>"; return h; }
+  const devs = (EXP.devices || []).map(d =>
+    "<p class='kv'>" + esc(d.kind) + ": <b>" + esc(d.ref) + "</b>" +
+    (d.label ? " — " + esc(d.label) : "") + "</p>").join("");
+  const paths = (EXP.av_paths || []).map(d =>
+    "<p class='kv'>" + esc(d.kind) + ": <b>" + esc(d.ref) + "</b>" +
+    (d.purpose ? " — " + esc(d.purpose) : "") + "</p>").join("");
+  h += "<div class='grid'>" +
+    card("Add a device",
+      "<p class='kv'>Devices on this node now:</p>" + (devs || "<p class='kv'>none added yet</p>") +
+      "<p><select id='expDevKind'><option>camera</option><option>microphone</option><option>speaker</option><option>other</option></select> " +
+      "<input id='expDevRef' size='26' placeholder='/dev/video0 or rtsp://…'> " +
+      "<input id='expDevLabel' size='14' placeholder='label (optional)'></p>" +
+      "<p><button type='button' class='askbtn' data-exp-device>Add device</button></p>") +
+    card("Add an audio / video path",
+      "<p class='kv'>Paths the loops record from:</p>" + (paths || "<p class='kv'>none added yet — the loops use the devices the install found</p>") +
+      "<p><select id='expPathKind'><option>video</option><option>audio</option></select> " +
+      "<input id='expPathRef' size='26' placeholder='/dev/video1 or http://…/stream'> " +
+      "<input id='expPathPurpose' size='14' placeholder='purpose (optional)'></p>" +
+      "<p><button type='button' class='askbtn' data-exp-avpath>Add path</button></p>") +
+    card("Mic-watch loop",
+      "<p class='kv'>State: <b>" + (EXP.mic_watch && EXP.mic_watch.enabled ? "ON — ambient audio segments are kept and queued for transcription" : "off") + "</b></p>" +
+      "<p class='kv'>" + esc((EXP.mic_watch || {}).note || "") + "</p>" +
+      "<p><button type='button' class='askbtn' data-exp-micwatch='" + (EXP.mic_watch && EXP.mic_watch.enabled ? "off" : "on") + "'>" +
+      (EXP.mic_watch && EXP.mic_watch.enabled ? "Turn mic-watch off" : "Turn mic-watch on") + "</button></p>",
+      badge("a loop you adopt, not a default")) +
+    card("Voice commands",
+      "<p class='kv'>Saying a registered phrase — to the Ask box or the floor — runs its action:</p>" +
+      ((EXP.commands || []).map(c =>
+        "<p class='kv'>“" + esc(c.phrase) + "” → <b>" + esc(c.action) + "</b></p>").join("") ||
+        "<p class='kv'>none registered yet</p>") +
+      "<p><input id='expCmdPhrase' size='20' placeholder='phrase, e.g. take a picture'> " +
+      "<select id='expCmdAction'>" +
+      (EXP.command_actions || []).map(a => "<option>" + esc(a) + "</option>").join("") +
+      "</select></p>" +
+      "<p><button type='button' class='askbtn' data-exp-command>Register command</button></p>" +
+      "<p><input id='expFirePhrase' size='20' placeholder='phrase to run now'> " +
+      "<button type='button' class='askbtn' data-exp-fire>Run it</button></p>") +
+    "</div>";
+  return h;
 }
 
 function vPlanner() {
@@ -1809,9 +1990,9 @@ async function dictateToggle() {
           body: JSON.stringify({ audio_b64: b64 })
         }).then(x => x.json());
         if (r.ok && r.text) { askDraft = r.text; }
-        else askLog.push({ who: "George", text: r.error || "Dictation did not answer.", notes: [] });
+        else askLog.push({ who: "AI Core", text: r.error || "Dictation did not answer.", notes: [] });
       } catch (err) {
-        askLog.push({ who: "George", text: "Dictation backend did not answer (" + err + ").", notes: [] });
+        askLog.push({ who: "AI Core", text: "Dictation backend did not answer (" + err + ").", notes: [] });
       }
       render();
     };
@@ -1819,7 +2000,7 @@ async function dictateToggle() {
     dictOn = true;
     render();
   } catch (err) {
-    askLog.push({ who: "George", text: "The microphone did not open (" + err + ").", notes: [] });
+    askLog.push({ who: "AI Core", text: "The microphone did not open (" + err + ").", notes: [] });
     render();
   }
 }
@@ -1944,6 +2125,31 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("[data-plan-rem]")) {
     const t = document.getElementById("planRemText"), d = document.getElementById("planRemDue");
     planAct({ action: "add_reminder", text: t ? t.value : "", due: d ? d.value.replace("T", " ") : "" }, "Adding the reminder"); return; }
+  if (e.target.closest("[data-exp-device]")) {
+    const k = document.getElementById("expDevKind"), r = document.getElementById("expDevRef"), l = document.getElementById("expDevLabel");
+    expandAct({ action: "add_device", kind: k ? k.value : "", ref: r ? r.value : "", label: l ? l.value : "" }, "adding the device"); return; }
+  if (e.target.closest("[data-exp-avpath]")) {
+    const k = document.getElementById("expPathKind"), r = document.getElementById("expPathRef"), p = document.getElementById("expPathPurpose");
+    expandAct({ action: "add_av_path", kind: k ? k.value : "", ref: r ? r.value : "", purpose: p ? p.value : "" }, "adding the path"); return; }
+  const mw = e.target.closest("[data-exp-micwatch]");
+  if (mw) { expandAct({ action: "set_mic_watch", enabled: mw.dataset.expMicwatch === "on" }, "setting the mic-watch loop"); return; }
+  if (e.target.closest("[data-exp-command]")) {
+    const p = document.getElementById("expCmdPhrase"), a = document.getElementById("expCmdAction");
+    expandAct({ action: "add_command", phrase: p ? p.value : "", command_action: a ? a.value : "" }, "registering the voice command"); return; }
+  if (e.target.closest("[data-exp-fire]")) {
+    const p = document.getElementById("expFirePhrase");
+    expandAct({ action: "fire_command", phrase: p ? p.value : "" }, "running the phrase"); return; }
+  if (e.target.closest("[data-frigate-enroll]")) { frigateEnroll(); return; }
+  if (e.target.closest("[data-exp-frigate-ext]")) {
+    const u = document.getElementById("fgExtUrl");
+    expandAct({ action: "set_frigate", url: u ? u.value : "" }, "setting the external Frigate door"); return; }
+  if (e.target.closest("[data-exp-frigate-clear]")) {
+    expandAct({ action: "set_frigate", url: "" }, "clearing the external Frigate door"); return; }
+  if (e.target.closest("[data-exp-ha-ext]")) {
+    const u = document.getElementById("haExtUrl"), t = document.getElementById("haExtToken");
+    expandAct({ action: "set_ha", url: u ? u.value : "", token: t ? t.value : "" }, "setting the external Home Assistant door"); return; }
+  if (e.target.closest("[data-exp-ha-clear]")) {
+    expandAct({ action: "set_ha", url: "" }, "clearing the external Home Assistant door"); return; }
   const pd = e.target.closest("[data-plan-done]");
   if (pd) { planAct({ action: "done_reminder", id: pd.dataset.planDone }, "Marking the reminder done"); return; }
   const px = e.target.closest("[data-plan-del]");
@@ -2161,8 +2367,8 @@ function perKnobCard(k, i) {
 
 function vPersonalize() {
   let html = "<h2>Personalize</h2>" + srcLine("dashboard/personalize.py + changes.py (knobs, MD caps) + memory_bank.py — every write is snapshot → verify → ledger, patch-back on the Changes tab");
-  html += "<p>Where George's personality is tuned: the safe Hermes settings as knobs, the memory files as "
-    + "cap-enforced editors, and the memory bank — a script that reads how the house actually used George "
+  html += "<p>Where AI Core's personality is tuned: the safe Hermes settings as knobs, the memory files as "
+    + "cap-enforced editors, and the memory bank — a script that reads how the house actually used AI Core "
     + "and proposes changes with their evidence attached. Nothing here applies a proposal by itself, and "
     + "nothing here restarts the gateway unasked. The full manual path is the Personalization SOP on the "
     + "SOPs tab; the rollup's is the Matmul Rollup SOP.</p>";
@@ -2217,7 +2423,7 @@ function vPersonalize() {
         "<div style='height:100%;width:" + Math.min(100, pct) + "%;background:" +
         (m.over ? "#d33" : pct >= 90 ? "#e8a13a" : "#4a9") + "'></div></div>" +
         "<p class='kv'>" + (m.cap - m.chars) + " chars of headroom (" + pct + "% of cap)</p>"; }
-    if (m.name === "SOUL.md") b += "<p class='kv'><i>At its limit: a new core line needs an offload trade first (Personalization SOP). Content is Zak's red pen.</i></p>";
+    if (m.name === "SOUL.md") b += "<p class='kv'><i>At its limit: a new core line needs an offload trade first (Personalization SOP). Content is the owner's red pen.</i></p>";
     b += '<textarea id="perMd-' + i + '" rows="10" style="width:100%">' + esc(m.content) + "</textarea>";
     b += '<p><button type="button" class="askbtn" data-per-md="' + esc(m.target) + '" data-i="' + i + '"' + dis +
       ">Save " + esc(m.name) + "</button></p>";
@@ -2275,11 +2481,11 @@ function vPersonalize() {
 
   html += "<h3>Not knobs — read-only, with the reason</h3><div class='grid'>";
   const held = [
-    ["Model, providers, auth", "Which brain answers: the local seat is the floor and always answers first. A frontier provider key lives on the API tab — pick a provider, paste your key; it is stored on this machine only (mode 0600), shown back only as present/absent, and the deep tier escalates to it when it is there. (Browsermode5: this replaced the old 'credentials are never a dashboard surface' refusal — that was house-PC policy, wrong for an OS its owner configures.)"],
-    ["Toolsets, command allowlist, approvals", "The capability surface — what George is allowed to do at all. Zak's red pen, changed at the source. Personalization SOP §1."],
+    ["Model, providers, auth", "Which brain answers: the local seat is the floor and always answers first. A frontier provider key lives on the API tab — pick a provider, paste your key; it is stored on this machine only (mode 0600), shown back only as present/absent, and the deep tier escalates to it when it is there. (Browsermode5: this replaced the old 'credentials are never a dashboard surface' refusal — that was reference-install policy, wrong for an OS its owner configures.)"],
+    ["Toolsets, command allowlist, approvals", "The capability surface — what AI Core is allowed to do at all. the owner's red pen, changed at the source. Personalization SOP §1."],
     ["Memory char limits (2200 / 1375)", "These keys ARE the memory contract the editors above enforce. Raising a cap to fit an over-long file would falsify the contract. Personalization SOP §2."],
     ["Gateway, terminal, plugins config", "Transport and execution environment — structural, not tuning. Personalization SOP §1."],
-    ["SOUL.md content", "Editable above within its cap, but who George is stays Zak's red pen; the tab allows the keystrokes, the SOP carries the judgment."]];
+    ["SOUL.md content", "Editable above within its cap, but who AI Core is stays the owner's red pen; the tab allows the keystrokes, the SOP carries the judgment."]];
   for (const [t, w] of held) {
     html += card(t, "<p class='kv'>" + esc(w) + "</p>" +
       '<p><button type="button" class="askbtn" data-tab="sops">Open the SOPs tab</button></p>',

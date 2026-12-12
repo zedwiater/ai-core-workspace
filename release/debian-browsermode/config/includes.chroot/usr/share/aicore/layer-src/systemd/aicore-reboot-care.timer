@@ -1,0 +1,10 @@
+[Unit]
+Description=Every 15 minutes: reboot window render + 2-hour reboot announcement (D-3)
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

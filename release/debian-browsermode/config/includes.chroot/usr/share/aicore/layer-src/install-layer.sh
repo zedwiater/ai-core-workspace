@@ -54,6 +54,40 @@ install -m755 "$SRC/libexec/stt.py" /usr/libexec/aicore/stt.py
 install -m755 "$SRC/libexec/transcribe-worker.py" /usr/libexec/aicore/transcribe-worker.py
 install -m755 "$SRC/libexec/frigate-config.py" /usr/libexec/aicore/frigate-config.py
 install -m755 "$SRC/libexec/frigate-run.sh" /usr/libexec/aicore/frigate-run.sh
+# bm6 security respin (D-3): the reboot window + its
+# announcer. update-window.py renders the owner's window
+# into the unattended-upgrades config; reboot-announcer.py
+# warns 2 hours ahead (delta + dashboard + toast + the
+# floor's `reboot` answer); aicore-reboot-care.timer drives
+# both. The CLI door is /usr/local/bin/aicore-update-window.
+install -m755 "$SRC/libexec/update-window.py" /usr/libexec/aicore/update-window.py
+install -m755 "$SRC/libexec/reboot-announcer.py" /usr/libexec/aicore/reboot-announcer.py
+cat > /usr/local/bin/aicore-update-window <<'EOF'
+#!/bin/sh
+# aicore-update-window — show / set this machine's kernel
+# reboot window (D-3). The record lives in
+# /var/lib/aicore/update-window.json; rendering into
+# /etc/apt needs root and otherwise happens within
+# 15 minutes via aicore-reboot-care.timer.
+exec /usr/bin/python3 /usr/libexec/aicore/update-window.py "$@"
+EOF
+chmod 755 /usr/local/bin/aicore-update-window
+# Muse Test Link (the owner's ruling, 2026-12-11): the
+# testing-only door. test-link.py is the greeter toggle
+# record + the service body; the build flavor stamp decides
+# whether the door exists at all (test builds: yes, toggle
+# default ON; production builds: absent, service inert).
+# The CLI door is /usr/local/bin/aicore-test-link.
+install -m755 "$SRC/libexec/test-link.py" /usr/libexec/aicore/test-link.py
+cat > /usr/local/bin/aicore-test-link <<'EOF'
+#!/bin/sh
+# aicore-test-link — the "Testing with Muse" toggle:
+# on | off | status | ensure. The record lives in
+# /var/lib/aicore/test-link.json; on a production build
+# the door does not exist and `on` refuses on its face.
+exec /usr/bin/python3 /usr/libexec/aicore/test-link.py "$@"
+EOF
+chmod 755 /usr/local/bin/aicore-test-link
 # The .cpp conduit seat wrapper (D4): probe the seat table.
 cat > /usr/local/bin/aicore-seat-cpp <<'EOF'
 #!/bin/sh
@@ -73,6 +107,10 @@ for u in aicore-greeter aicore-census aicore-floor aicore-dashboard aicore-first
 done
 install -m644 "$SRC/systemd/aicore-kernel-update-state.service" /etc/systemd/system/aicore-kernel-update-state.service
 install -m644 "$SRC/systemd/aicore-kernel-update-state.timer" /etc/systemd/system/aicore-kernel-update-state.timer
+install -m644 "$SRC/systemd/aicore-reboot-care.service" /etc/systemd/system/aicore-reboot-care.service
+install -m644 "$SRC/systemd/aicore-reboot-care.timer" /etc/systemd/system/aicore-reboot-care.timer
+install -m644 "$SRC/systemd/aicore-testlink.service" /etc/systemd/system/aicore-testlink.service
+install -m644 "$SRC/etc-aicore/build-flavor.conf" /etc/aicore/build-flavor.conf
 install -m644 "$SRC/polkit/49-aicore.rules" /etc/polkit-1/rules.d/49-aicore.rules
 install -m440 "$SRC/sudoers/aicore" /etc/sudoers.d/aicore
 install -m644 "$SRC/etc-aicore/payload-mode.conf" /etc/aicore/payload-mode.conf
@@ -99,6 +137,7 @@ fi
 for d in /usr/share/aicore/cpp-seats /usr/share/aicore/stt \
          /usr/share/aicore/seat /usr/share/aicore/payload \
          /usr/share/aicore/frigate /usr/share/aicore/ha-venv \
+         /usr/share/aicore/python314 \
          /usr/share/alsa/ucm2/Intel/sof-rt5682; do
   [ -d "$d" ] && chmod 755 "$d"
 done

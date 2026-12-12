@@ -1,0 +1,10 @@
+[Unit]
+Description=AI Core reboot care — render the owner's reboot window into the update config, then announce a pending kernel reboot 2 hours ahead (D-3)
+After=network.target
+
+[Service]
+Type=oneshot
+UMask=0002
+ExecStart=/usr/bin/python3 /usr/libexec/aicore/update-window.py render
+ExecStart=/usr/bin/python3 /usr/libexec/aicore/reboot-announcer.py
+User=root

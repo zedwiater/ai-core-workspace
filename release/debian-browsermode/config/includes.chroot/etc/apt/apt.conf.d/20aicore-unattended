@@ -12,4 +12,11 @@ Unattended-Upgrade::Origins-Pattern {
 };
 Unattended-Upgrade::Package-Blacklist {
 };
+// Reboot policy (D-3, 2026-12-11): "false" HERE, on purpose —
+// the reboot itself is governed by the owner's update window,
+// rendered by update-window.py into
+// 52aicore-reboot-window (which sorts after this file and
+// wins): Automatic-Reboot "true" at the recorded window only,
+// announced 2 hours ahead. A kernel never reboots this
+// machine by surprise, and never outside the chosen window.
 Unattended-Upgrade::Automatic-Reboot "false";

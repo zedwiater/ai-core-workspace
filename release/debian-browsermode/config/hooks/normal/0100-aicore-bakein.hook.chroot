@@ -9,11 +9,25 @@ systemctl enable aicore-census.service aicore-greeter.service \
                  aicore-firstboot.service aicore-seat.service \
                  aicore-live-loops.service aicore-autologin.service \
                  aicore-control.service \
-                 aicore-kernel-update-state.timer tailscaled.service
+                 aicore-kernel-update-state.timer tailscaled.service \
+                 aicore-reboot-care.timer
+# browsermode6: the transcription worker (D3), the .cpp conduit
+# seat (D4), and Frigate + Home Assistant installed and active
+# on the node (dashboard-expansion spec). Docker is Frigate's
+# runtime.
+systemctl enable aicore-transcribe.service aicore-cpp-seat.service \
+                 aicore-frigate.service aicore-ha.service \
+                 docker.service || true
 # SSH door (browsermode5, BM4 fix item 1): sshd runs so the owner
 # can reach their own machine; the shipped sshd drop-in makes it
 # KEY-ONLY (no password door on a downloaded OS).
 systemctl enable ssh.service || true
+# Muse Test Link (2026-12-11): the testlink unit is enabled
+# with the rest; the service body itself gates on the build
+# flavor + the owner's toggle, so enabling it here opens
+# nothing on a production build or after `aicore-test-link
+# off` — it arms only on a test build, after Tailscale auth.
+systemctl enable aicore-testlink.service || true
 # The staged authorized_keys path keeps strict SSH permissions.
 if [ -d /etc/skel/.ssh ]; then
   chmod 700 /etc/skel/.ssh
@@ -21,6 +35,13 @@ if [ -d /etc/skel/.ssh ]; then
     chmod 600 /etc/skel/.ssh/authorized_keys
 fi
 /usr/libexec/aicore/payload-select.sh
+# browsermode6 (D2): the sof-rt5682 UCM profile ships under
+# ucm2/Intel/sof-rt5682/ (adapted from the chromebook-linux
+# community profile — upstream alsa-ucm-conf has none); the
+# conf.d driver symlink is the lookup entry alsa-lib uses.
+mkdir -p /usr/share/alsa/ucm2/conf.d/sof-rt5682
+ln -sf ../../Intel/sof-rt5682/sof-rt5682.conf \
+       /usr/share/alsa/ucm2/conf.d/sof-rt5682/sof-rt5682.conf
 # Same normalization for the includes.chroot trees that never
 # pass through install-layer.sh (browsermode4 build B).
 for t in /etc/xdg/tint2 /usr/share/applications /usr/share/themes \
