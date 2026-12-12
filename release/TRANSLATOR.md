@@ -239,3 +239,78 @@ metal test.
 - Metal-only verdicts still owed to Zak's boots: Debian
   sof-rt5682 audio, GPU driver legs on real GPU hardware, the
   Arch metal boot itself.
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                
+## Addendum 2 — 2026-12-12 (Goose swap-in; local commits, unpushed)
+
+### Plain layer — what changed
+
+**The harness leg is now Goose.** When you ask the dashboard
+something that isn't a scripted floor answer, the question no
+longer goes straight to the small local model. It goes to
+Goose (the open-source agent harness, v1.63.0), which drives
+that same local model but can also *use the machine*: thirteen
+named tools — read the time, disk, uptime, seat health, loop
+state, cameras, recent history; and three things that change
+state (take a camera snapshot, queue a transcription, add a
+planner reminder). Every state-changing tool is **held by
+default**: it only runs while a one-shot approval from the
+dashboard covers that exact ask, the approval is spent the
+moment it is used, and anything held is written down as a
+proposal instead of being silently dropped. Goose itself runs
+as its own locked-down user with no root, a config rendered at
+install, and every other built-in extension switched off; the
+deterministic floor still answers the predictable asks first,
+with no model involved. The Muse Test Link also got its real
+dashboard toggle in this build (test builds only): it flips,
+and the state reads back.
+
+**Debian is built and graded; Arch is staged and waiting.**
+The Debian image carrying all of this passed its full battery
+(26/26) on a fresh rig install, walked 35 dashboard controls
+(29 pipe end-to-end, 2 honest stubs, 3 named by-design, 1
+failure — a test-tone playback that hangs on the test rig's
+suspended USB headset, a pre-existing audio trait), and passed
+the first-screen gate on a real screenshot. The Arch revision
+(rev4.2) carries the same swap plus the owed Frigate repair —
+the vulnerable 0.16.3 is replaced by 0.18.4 bound to loopback,
+with Home Assistant bumped to match — and its tree and payload
+are complete and hash-verified, but its ISO build is paused:
+the synced tree archive was flagged by an automated
+execution-risk check on its way into the build guest, and it
+stays unbuilt until Zak says go. No Arch metal boot until
+rev4.2 exists.
+
+**The agency question, answered honestly.** Zak's reason for
+adopting Goose was agency organization — the old harness gave
+"no good experience as of yet" there. On the graded Debian
+install, one ask now fans out to four reads and comes back as
+one organized report, and one ask runs a snapshot plus a
+reminder in sequence with both effects verified outside the
+answer. Open-ended "summarize what's been happening" asks are
+the weak leg: they converge most of the time, not every time,
+and the variance is the small local model's, not the pipes' —
+every attempt served the right tools, mediated the
+permissions, and logged what happened.
+
+### Precise layer — new claims → code / record
+
+| Plain claim | Where it lives / where it is proven |
+|---|---|
+| "Dashboard → Goose (ACP) → bridge → tiers; floor first" | `libexec/dashboard.py` ask lane; `libexec/aicore-goose-bridge.py` (manifest, mediator, held-write store); record `release-20261203/debian/GOOSE-SWAP-BUILD-20261212.md` |
+| "Goose: pinned binaries, locked config, no ambient root" | `install-layer.sh` goose stage (sha256 pins; mismatch = named gap); `systemd/aicore-goose.socket` + `aicore-goose@.service` (socket activation, ProtectSystem=strict); rendered config disables all 13 unlisted platform extensions |
+| "Battery 26/26 incl. live goose_link probes" | `libexec/first-boot-test.py` `check_goose_link`; rig record in the build record above |
+| "Walk 29 PIPE / 2 STUB / 3 NAMED / 1 FAIL (A3 tone)" | `walk-debian-final-iso.json` (build workspace); per-control detail in the build record |
+| "Test Link toggle is real (M3 PIPE)" | `dashboard.py` `/api/testlink` + `test_link` in `/api/setup`; `dashboard-ui/app.js` Setup card (test flavor only) |
+| "Arch rev4.2: Goose + Frigate 0.18.4 loopback + HA 2026.12.2, build paused" | `release/arch-full/` tree + `stage/SHA256SUMS` (frigate `c070025a…`, ha `e0eeba73…`); record `release-20261203/arch/ARCH-REV42-GOOSE-F1-20261212.md` |
+
+### Honest state at this addendum
+
+- The Goose commits are local on the PC repo; **nothing is
+  pushed** — the next push is Zak's word, as before.
+- The Debian Goose ISO (sha256 `fe001c0f…`) is rig-graded,
+  not metal-graded; tonight's laptop metal test remains the
+  respin build's, per Zak's 13:09 ET ruling.
+- The Arch rev4.2 ISO does not exist yet (see above); the
+  no-Arch-metal-boot recommendation stands until it does.
+- AG3-class open-ended synthesis on the 3B seat is
+  intermittent; the record says so with its receipts.
