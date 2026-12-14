@@ -99,7 +99,7 @@ function vOverview() {
     seats.length ? seats.map(s =>
       dot(s.live) + "<b>" + esc(s.name) + "</b> <span class='kv'>:" + esc(s.port) +
       (s.live ? " — answering" : " — not answering") + "</span>").join("<br>") +
-      "<p class='kv'>This node's deep tier is its frontier route (the API tab) when a key is set; without one, both budgets are the bundled small model — labeled as itself, never as a bigger brain.</p>"
+      "<p class='kv'>This node's deep tier is its frontier route (the API tab) when a key is set; without one, both budgets are this machine's seated model — named from the seat records (the pull rewrites them), never as a bigger brain.</p>"
     : "<p class='kv'>The seat roster has not been collected yet.</p>");
   const fc = (d.by_class_recent || {});
   html += card("Memory — deltas → relevance (growth)",
@@ -409,7 +409,7 @@ function vFrigate() {
   const answering = !!(live && live.answering);
   if (answering) {
     const local = (live.source || "").startsWith("local");
-    const furl = local ? ("http://" + location.hostname + ":8971") : live.url;
+    const furl = local ? ("https://" + location.hostname + ":8971") : live.url;
     html += '<a class="biglink" href="' + furl + '" target="_blank" rel="noopener">Open the full Frigate interface</a>';
     html += "<p class='kv'>" + esc(live.source || "") + " · version <b>" +
       esc(live.version || "?") + "</b> · cameras: <b>" +
@@ -438,7 +438,7 @@ function vFrigate() {
         : "<p class='kv'>No cameras enrolled yet — cameras the install found enroll automatically at first boot.</p>")) +
     card("Watch an external Frigate too (optional)",
       "<p class='kv'>Another Frigate on your network (a bigger recorder, say). This node's own Frigate keeps running either way; the external door is used when the local one is silent.</p>" +
-      "<p><input id='fgExtUrl' size='30' placeholder='http://recorder.local:8971'></p>" +
+      "<p><input id='fgExtUrl' size='30' placeholder='https://recorder.local:8971'></p>" +
       "<p><button type='button' class='askbtn' data-exp-frigate-ext>Set external door</button> " +
       "<button type='button' class='askbtn' data-exp-frigate-clear>Clear</button></p>" +
       ((EXP && EXP.frigate_external && EXP.frigate_external.url)
@@ -1139,7 +1139,7 @@ function semCard(r, head) {
 function vAsk() {
   let html = "<h2>Ask — one search bar</h2>" +
     srcLine("one bar, this machine's lanes: the crawl index (this machine's census, registry, glossary and guidance — built after model sizing) · the local seat's chat below · the DuckDuckGo web lane (keyless) · a frontier provider when you set a key on the API tab");
-  html += "<p>Aptitude, honestly: the <b>local seat</b> is this machine's bundled small model — " +
+  html += "<p>Aptitude, honestly: the <b>local seat</b> is this machine's own seated model (named on the Seats card from the seat records) — " +
     "quick on simple questions and this machine's own facts, not frontier-class. A <b>Deep</b> ask, " +
     "or a question the seat declines, escalates to your API-tab provider when a key is set; otherwise " +
     "the web lane answers with sources. A refusal is never dressed as an answer, and every reply is " +
@@ -1690,10 +1690,22 @@ function vSetup() {
   html += card("Audio verdict", "<p>" + esc(D.audio_verdict || "") + "</p>",
     badge(D.audio && D.audio.named_sink ? "speakers work" : "see the verdict", !(D.audio && D.audio.named_sink)));
   const sr = D.setup_record || {};
+  const srAge = sr.age_s == null ? "" :
+    "<p class='kv'>Recorded <b>" + (sr.age_s < 3600 ? Math.max(1, Math.round(sr.age_s / 60)) + " min" : (sr.age_s / 3600).toFixed(1) + " h") + " ago</b>" +
+    (sr.stale ? " — <b>history, not live status</b> (gate 19: a first-boot record never renders as current; live state is the card below)" : "") + "</p>";
   html += card("First-boot test record",
-    "<p class='kv'>Overall: <b>" + (sr.overall_pass == null ? "not run yet" : (sr.overall_pass ? "PASS" : "FAIL — see the rows")) + "</b></p>" +
+    "<p class='kv'>Overall: <b>" + (sr.overall_pass == null ? "not run yet" : (sr.overall_pass ? "PASS" : "FAIL — see the rows")) + "</b></p>" + srAge +
     (sr.checks || []).map(c => "<p class='kv'>" + (c.pass ? "✓" : "✗") + " " + esc(c.name) + "</p>").join(""),
     badge("setup-record.json"));
+  const ln = D.live_now || {};
+  const svc = ln.services || {};
+  const svcRows = Object.entries(svc).map(([u, st]) =>
+    "<p class='kv'>" + (st === "active" ? "✓" : "✗") + " " + esc(u) + " — " + esc(st) + "</p>").join("");
+  html += card("Live now (re-probed)",
+    "<p class='kv'>Probed <b>" + esc(ln.probed_at || "just now") + "</b> · seat: <b>" + (ln.seat_live ? "live" : "not answering") + "</b></p>" +
+    (svcRows || "<p class='kv'>No service states in the probe.</p>") +
+    "<p class='kv'>" + esc(ln.note || "") + "</p>",
+    badge("live probe"));
   html += card("Network tier",
     "<p class='kv'>Mode: <b>" + esc((D.network_tier || {}).mode || "?") + "</b> · state: <b>" + esc((D.network_tier || {}).state || "?") + "</b></p><p class='kv'>" + esc((D.network_tier || {}).note || "") + "</p>");
   html += card("Kernel auto-update",

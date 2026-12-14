@@ -1,15 +1,63 @@
 #!/bin/sh
-# aicore-ask — terminal door to the always-seat (browsermode4).
-# PLAIN: a small read/ask loop over aicore-seat. Quick questions
-# land in seconds; thoughtful ones take longer (the patience
-# gradient) — the prompt says so once, honestly, up front.
+# aicore-ask — the tray/terminal door to the ONE BAR
+# (final-revision gate 10, metal 2026-12-14).
+# PLAIN: this door used to talk to the seat alone, so tray
+# asks never reached the dashboard's ask path at all — no
+# index leg, no memory leg, no web escalation, and no delta
+# record (the owner's own asks left no trace). Now it posts
+# to the dashboard's /api/ask like every other door: floor
+# -> this machine's records -> harness -> seat -> frontier
+# -> web, one behavior everywhere. If the dashboard itself
+# is down, it falls back to the seat CLI and SAYS SO.
 set -u
-echo "Ask the seat (this machine's bundled small model)."
-echo "Simple questions: seconds. Thoughtful ones: longer — it is a"
-echo "small model thinking on CPU. Empty line or Ctrl+C to leave."
+API="http://127.0.0.1:8099"
+LABEL="$(python3 - <<'PYEOF' 2>/dev/null
+import json, urllib.request
+try:
+    with urllib.request.urlopen(
+            "http://127.0.0.1:8099/api/tiers", timeout=3) as r:
+        d = json.load(r)
+    lm = d.get("loaded_model") or {}
+    print(lm.get("name") or "this machine's seat")
+except Exception:
+    print("this machine's seat")
+PYEOF
+)"
+echo "Ask this machine — one bar (floor, its records, the"
+echo "harness, the seat: $LABEL, the web)."
+echo "Simple questions: seconds. Thoughtful ones: longer — the"
+echo "reply names its lane and its wait. Empty line or Ctrl+C"
+echo "to leave."
 while true; do
   printf "\n> "
   IFS= read -r q || break
   [ -n "$q" ] || break
-  aicore-seat "$q" || echo "(the seat did not answer — check: systemctl status aicore-seat.service)"
+  AICORE_Q="$q" python3 - <<'PYEOF'
+import json, os, sys, urllib.request
+q = os.environ.get("AICORE_Q", "")
+try:
+    req = urllib.request.Request(
+        "http://127.0.0.1:8099/api/ask",
+        data=json.dumps({"text": q}).encode(),
+        headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=200) as r:
+        d = json.load(r)
+    print(d.get("answer") or d.get("error") or "(no answer)")
+    lab = d.get("tier_label") or ""
+    sec = d.get("seconds")
+    if lab:
+        print("  [%s%s]" % (lab,
+                             (" · %ss" % sec) if sec is not None
+                             else ""))
+    for n in d.get("notes") or []:
+        print("  · " + n)
+except Exception as e:
+    print("(the dashboard's ask path did not answer: %s)" % e)
+    sys.exit(7)
+PYEOF
+  if [ $? -eq 7 ]; then
+    echo "(falling back to the seat directly — records, web and"
+    echo " delta legs are the dashboard's, and it is down)"
+    aicore-seat "$q" || echo "(the seat did not answer either — check: systemctl status aicore-seat.service aicore-dashboard.service)"
+  fi
 done

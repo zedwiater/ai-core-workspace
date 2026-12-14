@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Ask the Seat
-Comment=Ask this machine's bundled small model a question
+Comment=Ask this machine a question — one bar: floor, its records, the harness, the seat, the web
 Exec=alacritty -e aicore-ask
 Icon=help-contents
 Terminal=false
