@@ -73,6 +73,14 @@ apt-get install -y --no-install-recommends gcc python3-dev
 # design -- see the header. A miss is receipted, not fatal.
 TURBOJPEG_OK=yes
 apt-get install -y --no-install-recommends libturbojpeg0 || TURBOJPEG_OK=no
+# apt-mark manual is load-bearing: this hook ends with a
+# toolchain purge + autoremove, and an auto-marked
+# libturbojpeg0 is exactly what autoremove sweeps (first
+# finalrev build, 2026-12-14: the install receipts said the
+# closure shipped while the installed system had no
+# libturbojpeg.so — battery ha_requirement_closure caught
+# the disagreement).
+[ "" = yes ] && apt-mark manual libturbojpeg0
 PY314=/usr/share/aicore/python314/bin/python3.14
 if [ -x "$PY314" ]; then
   PY="$PY314"
@@ -130,3 +138,11 @@ cat /usr/share/aicore/ha-venv/HA-VERSION.txt
 apt-get purge -y gcc python3-dev
 apt-get autoremove -y --purge
 apt-get clean
+# Final-state receipt for the native lib, written AFTER the
+# purge so it grades what actually ships (the closure block
+# above can only receipt the install, not the survival).
+if ldconfig -p | grep -q "libturbojpeg"; then
+  echo "turbojpeg-native: present (	libturbojpeg.so.0 (libc6,x86-64) => /usr/lib/libturbojpeg.so.0)"     >> /usr/share/aicore/ha-venv/HA-VERSION.txt
+else
+  echo "HA_TURBOJPEG_MISSING: libturbojpeg not in the ldconfig cache after the toolchain purge; PyTurboJPEG ships without its native lib"     >> /usr/share/aicore/ha-venv/HA-VERSION.txt
+fi
