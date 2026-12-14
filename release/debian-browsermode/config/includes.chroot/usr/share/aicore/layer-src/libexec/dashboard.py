@@ -1007,9 +1007,18 @@ def memory_search(q):
                 continue
             if not isinstance(rec, dict):
                 continue
-            body = " ".join(str(rec.get(k) or "") for k in
-                            ("note", "q", "text", "summary",
-                             "phrase"))
+            # An ask record's own "q" is the QUESTION, not
+            # knowledge: matching it makes the memory leg
+            # "answer" a repeated question with the log of
+            # its last asking (caught on the metal the day
+            # this shipped — the NASA repro matched the
+            # 08:40 ask delta verbatim and never escalated).
+            # Ask records recall by their note/outcome only;
+            # every other kind recalls by its full body.
+            keys = ("note", "text", "summary", "phrase") \
+                if rec.get("kind") == "ask" else \
+                ("note", "q", "text", "summary", "phrase")
+            body = " ".join(str(rec.get(k) or "") for k in keys)
             if not body.strip():
                 continue
             score, matched = _ranked(rec.get("kind", ""), body,
