@@ -49,6 +49,16 @@ fi
 mkdir -p /usr/share/alsa/ucm2/conf.d/sof-rt5682
 ln -sf ../../Intel/sof-rt5682/sof-rt5682.conf \
        /usr/share/alsa/ucm2/conf.d/sof-rt5682/sof-rt5682.conf
+# Final-revision gate 2/18 (metal, 2026-12-14): the board UCM
+# files shipped 0640 root:root -- git records 0644, but the
+# working-tree/import copy lost the other-read bit and live-build
+# preserved it, so WirePlumber (running as the session user)
+# could not open the HiFi profile and PipeWire fell back to
+# Dummy Output. Normalize the whole ucm2 tree after the layer
+# copy so no future import re-ships an unreadable profile.
+if [ -d /usr/share/alsa/ucm2 ]; then
+  find /usr/share/alsa/ucm2 -type f ! -perm -o=r -exec chmod a+r {} + || true
+fi
 # Same normalization for the includes.chroot trees that never
 # pass through install-layer.sh (browsermode4 build B).
 for t in /etc/xdg/tint2 /usr/share/applications /usr/share/themes \

@@ -42,6 +42,24 @@
 # Pins: 2026.12 line -> pyotp==2.10.0, PyQRCode==1.2.1;
 #       2026.2  line -> pyotp==2.9.0,  PyQRCode==1.2.1.
 #
+# REQUIREMENT CLOSURE (final-revision gate 14, metal
+# 2026-12-14): the core wheel's dependency set does NOT cover
+# the integrations HA's default_config loads; on metal the
+# venv lacked home-assistant-frontend entirely, so the UI
+# 404'd while core answered -- and HA cannot self-install
+# into this read-only venv. After the install below, this
+# hook re-derives the exact pins for the default_config
+# closure set from the installed line's own
+# requirements_all.txt and installs them into the venv,
+# receipting HA_VER + pins into HA-VERSION.txt. A missing
+# (renamed) package fails the build LOUDLY, naming the
+# package -- never a silent partial closure. PyTurboJPEG
+# additionally dlopens the native libturbojpeg.so: the hook
+# tries libturbojpeg0 in its apt step and, if the package is
+# unavailable, receipts HA_TURBOJPEG_MISSING into
+# HA-VERSION.txt instead of killing the build (the battery
+# grades the truth).
+#
 # One HA dependency (lru-dict) ships no wheel for this
 # platform and builds from source: a compiler is installed
 # for the duration of this hook and PURGED before it ends —
@@ -51,6 +69,10 @@
 set -eu
 apt-get update
 apt-get install -y --no-install-recommends gcc python3-dev
+# Native lib for PyTurboJPEG (gate 14 closure): best-effort by
+# design -- see the header. A miss is receipted, not fatal.
+TURBOJPEG_OK=yes
+apt-get install -y --no-install-recommends libturbojpeg0 || TURBOJPEG_OK=no
 PY314=/usr/share/aicore/python314/bin/python3.14
 if [ -x "$PY314" ]; then
   PY="$PY314"
@@ -77,6 +99,33 @@ fi
   echo "line: $LINE";
   echo "interpreter: $("$PY" --version 2>&1) at $PY";
 } > /usr/share/aicore/ha-venv/HA-VERSION.txt
+# --- REQUIREMENT CLOSURE (gate 14; see header) ----------------
+HA_VER=$(/usr/share/aicore/ha-venv/bin/hass --version)
+REQ_URL="https://raw.githubusercontent.com/home-assistant/core/${HA_VER}/requirements_all.txt"
+REQ_FILE=$(mktemp)
+python3 -c "import sys, urllib.request; urllib.request.urlretrieve(sys.argv[1], sys.argv[2])" \
+    "$REQ_URL" "$REQ_FILE" || {
+  echo "HA_CLOSURE_FAIL: could not fetch $REQ_URL" >&2; exit 1; }
+CLOSURE_PKGS="home-assistant-frontend openai aiohasupervisor file-read-backwards infrared-protocols rf-protocols androidtvremote2 PyTurboJPEG matter-python-client matter-ble-proxy"
+CLOSURE_PINS=""
+for pkg in $CLOSURE_PKGS; do
+  line=$(grep -i "^${pkg}==" "$REQ_FILE" | head -n 1 | cut -d";" -f1)
+  if [ -z "$line" ]; then
+    echo "HA_CLOSURE_FAIL: package '$pkg' not found as a pinned" \
+         "requirement in $REQ_URL (renamed upstream?)" >&2
+    exit 1
+  fi
+  CLOSURE_PINS="$CLOSURE_PINS $line"
+done
+# Intentional word splitting: CLOSURE_PINS is a list of pins.
+/usr/share/aicore/ha-venv/bin/pip install --no-cache-dir $CLOSURE_PINS
+{ echo "closure: home-assistant $HA_VER requirements_all.txt closure installed:";
+  for p in $CLOSURE_PINS; do echo "  closure-pin: $p"; done;
+  if [ "$TURBOJPEG_OK" = no ]; then
+    echo "HA_TURBOJPEG_MISSING: libturbojpeg0 was not installable in the build root; PyTurboJPEG ships without its native libturbojpeg.so";
+  fi
+} >> /usr/share/aicore/ha-venv/HA-VERSION.txt
+rm -f "$REQ_FILE"
 cat /usr/share/aicore/ha-venv/HA-VERSION.txt
 apt-get purge -y gcc python3-dev
 apt-get autoremove -y --purge

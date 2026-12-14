@@ -312,10 +312,15 @@
       <command>kfmclient openProfile filemanagement</command>
     </action>
   </keybind>
-  <!-- Launch scrot when Print is pressed -->
+  <!-- Print is owned by sxhkd (flameshot gui): final-revision
+       gate 11, metal 2026-12-14: the stock scrot keybind below
+       raced sxhkd's flameshot grab for the same key (two X grabs,
+       whichever won the session fired). It is commented out so
+       sxhkd's flameshot is the single owner of Print.
   <keybind key="Print">
     <action name="Execute"><command>scrot</command></action>
   </keybind>
+  -->
 </keyboard>
 
 <mouse>
@@ -332,6 +337,13 @@
        switching due to hitting the edge of the screen -->
 
   <context name="Frame">
+    <!-- Stock OpenBox Frame bind, restored (final-revision gate
+         11, metal 2026-12-14): plain right-click on a window
+         frame shows the client menu. It was missing; only the
+         Alt+Right focus/resize binds remained. -->
+    <mousebind button="Right" action="Press">
+      <action name="ShowMenu"><menu>client-menu</menu></action>
+    </mousebind>
     <mousebind button="A-Left" action="Press">
       <action name="Focus"/>
       <action name="Raise"/>

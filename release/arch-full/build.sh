@@ -236,6 +236,11 @@ mv "$AI/usr/share/aicore/cpp-seats-src"/* "$AI/usr/share/aicore/cpp-seats/"
 rmdir "$AI/usr/share/aicore/cpp-seats-src"
 install -m755 "$STAGE/cpp-seats/conduit_control" "$AI/usr/share/aicore/cpp-seats/conduit_control"
 cp -r "$HERE/ucm/sof-rt5682" "$AI/usr/share/aicore/ucm/sof-rt5682"
+# Final-revision gate 2/18 (metal, 2026-12-14): cp -r preserves
+# source modes; the board UCM files must be world-readable or
+# the session user's WirePlumber cannot open the HiFi profile
+# (Debian metal shipped them 0640 -> Dummy Output only).
+chmod -R a+rX "$AI/usr/share/aicore/ucm/sof-rt5682"
 mkdir -p "$AI/usr/share/aicore/seat/lib"
 install -m755 "$STAGE/llama"/llama-* "$AI/usr/share/aicore/seat/"
 install -m644 "$STAGE/llama/lib/"*.so* "$AI/usr/share/aicore/seat/lib/"

@@ -13,6 +13,83 @@ mkdir -p "$STATE"
 echo "AI Core greeter — Arch track (base-agnostic layer)"
 echo "Threshold numbers are PROPOSED (spec SS3), the owner's red pen pending."
 
+# --- (0b) IMAGE COMPLETENESS (final-revision gate 20, metal ----
+# 2026-12-14): the live-build image shipped a 0-byte /etc/hosts,
+# zero SSH host keys, and the placeholder hostname
+# localhost.localdomain. d-i normally creates all three; a
+# manual/hand-cloned install skips d-i entirely, and the live
+# image itself carries none of them. Gap-filling ONLY and
+# idempotent: a real owner /etc/hosts is never overwritten (only
+# the hostname mapping is appended, when absent), a real
+# hostname is never renamed, existing host keys are never
+# regenerated. Outcome recorded to
+# /var/lib/aicore/image-completeness.json; the first-boot
+# battery's image_completeness check grades it.
+python3 - <<'PYEOF' || true
+import glob, json, os, socket, subprocess, time
+STATE = "/var/lib/aicore"
+STANDARD_HOSTS = (
+    "127.0.0.1 localhost\n"
+    "::1 localhost ip6-localhost ip6-loopback\n"
+    "fe00::0 ip6-localnet\n"
+    "ff00::0 ip6-mcastprefix\n"
+    "ff02::1 ip6-allnodes\n"
+    "ff02::2 ip6-allrouters\n")
+rec = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+       "hosts_written": False, "hostname_mapping_appended": False,
+       "hostname_before": "", "hostname_after": "",
+       "placeholder_hostname_fixed": False,
+       "ssh_host_keys_generated": False}
+try:
+    hn = socket.gethostname()
+except Exception:
+    hn = ""
+rec["hostname_before"] = hn
+if hn.strip() in ("", "localhost", "localhost.localdomain"):
+    try:
+        subprocess.run(["hostnamectl", "set-hostname", "aicore"],
+                       check=False)
+    except Exception:
+        pass
+    try:
+        open("/etc/hostname", "w").write("aicore\n")
+    except Exception:
+        pass
+    hn = "aicore"
+    rec["placeholder_hostname_fixed"] = True
+rec["hostname_after"] = hn
+hosts = ""
+try:
+    hosts = open("/etc/hosts").read()
+except Exception:
+    hosts = ""
+has_localhost = False
+for ln in hosts.splitlines():
+    parts = ln.split()
+    if parts and parts[0] == "127.0.0.1" and "localhost" in parts[1:]:
+        has_localhost = True
+if not hosts.strip() or not has_localhost:
+    with open("/etc/hosts", "w") as f:
+        f.write(STANDARD_HOSTS)
+    rec["hosts_written"] = True
+    hosts = open("/etc/hosts").read()
+if hn and hn not in hosts.split():
+    with open("/etc/hosts", "a") as f:
+        f.write("127.0.1.1 %s\n" % hn)
+    rec["hostname_mapping_appended"] = True
+if not glob.glob("/etc/ssh/ssh_host_*_key"):
+    try:
+        subprocess.run(["ssh-keygen", "-A"], check=False)
+    except Exception:
+        pass
+    rec["ssh_host_keys_generated"] = bool(
+        glob.glob("/etc/ssh/ssh_host_*_key"))
+os.makedirs(STATE, exist_ok=True)
+open(os.path.join(STATE, "image-completeness.json"), "w").write(
+    json.dumps(rec, indent=1))
+print("image-completeness:", rec)
+PYEOF
+
 # --- (1) census ---------------------------------------------------
 python3 /usr/libexec/aicore/census.py --out "$STATE/census" || echo "census: FAILED (floor still answers; expectation table says so)"
 TIER="floor-only"

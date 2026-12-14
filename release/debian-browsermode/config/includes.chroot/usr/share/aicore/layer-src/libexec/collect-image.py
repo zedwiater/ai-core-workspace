@@ -98,7 +98,7 @@ def expansion_probes():
         if isinstance(stats, dict) and isinstance(
                 stats.get("cameras"), dict):
             cam_names = sorted(stats["cameras"].keys())
-        frigate = {"url": "http://127.0.0.1:8971",
+        frigate = {"url": "https://127.0.0.1:8971",
                    "api_url": "http://127.0.0.1:5000",
                    "version": ((ver or {}).get("version") or
                                (ver or {}).get("_text"))

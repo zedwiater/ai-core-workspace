@@ -21,3 +21,15 @@ Print
 	flameshot gui
 ctrl + alt + h
 	alacritty -e aicore-herdr
+
+# Super tap = the menu (final-revision gate 11, metal
+# 2026-12-14): the @ prefix fires on release, so a bare Super
+# tap opens jgmenu_run -- the same menu the panel start button
+# opens. Super+Shift+S = screenshot: a chord the Chromebook
+# keyboard can actually produce (Print above stays flameshot's
+# single owner; rc.xml's stock scrot Print bind is commented
+# out in the build so the two daemons no longer race).
+@Super_L
+	jgmenu_run
+super + shift + s
+	flameshot gui

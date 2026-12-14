@@ -150,8 +150,8 @@ def main():
             "adoption": "PENDING-ADOPTION",
         },
         "tiers": {
-            "quick_timeout_s": 5,
-            "balanced_timeout_s": 30,
+            "quick_timeout_s": 10,
+            "balanced_timeout_s": 40,
             "deep_timeout_s": 120,
             "floor_budget_ms": 1000,
             "adoption": "PENDING-ADOPTION",
