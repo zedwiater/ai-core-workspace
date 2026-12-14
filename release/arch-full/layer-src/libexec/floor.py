@@ -161,7 +161,71 @@ def command_delta(phrase, action, ok, result):
     return rec
 
 
+_ARITH_WORDS = {"plus": "+", "minus": "-", "times": "*",
+                "multiplied by": "*", "divided by": "/",
+                "over": "/"}
+
+
+def _arith(name):
+    """Deterministic arithmetic — the trivial-ask floor leg
+    (final-revision gate 8, metal 2026-12-14: "17 plus 25"
+    took the seat 14.0s; a script floor that cannot do sums
+    is not a floor). Accepts "17 plus 25", "17 + 25",
+    "what is 17 plus 25", "12 * 3 - 4". Evaluates a FLAT
+    chain of numbers and + - * / only, left to right with
+    * / binding tighter — parsed token by token here, never
+    eval(). Returns the answer string or None."""
+    s = " " + name.strip().lower().strip("?.! ") + " "
+    for pre in (" what is ", " what s ", " calculate ",
+                " compute ", " solve "):
+        if s.startswith(pre):
+            s = " " + s[len(pre):]
+            break
+    s = s.strip()
+    for w, sym in sorted(_ARITH_WORDS.items(),
+                         key=lambda kv: -len(kv[0])):
+        s = s.replace(" %s " % w, " %s " % sym)
+    toks = s.split()
+    if len(toks) < 3 or len(toks) % 2 == 0:
+        return None
+    nums, ops = [], []
+    for i, t in enumerate(toks):
+        if i % 2 == 0:
+            try:
+                nums.append(float(t.replace(",", "")))
+            except ValueError:
+                return None
+        else:
+            if t not in "+-*/x":
+                return None
+            ops.append("*" if t == "x" else t)
+    # * and / first, then + and -, strictly left to right.
+    vals = [nums[0]]
+    low = []
+    for op, n in zip(ops, nums[1:]):
+        if op == "*":
+            vals[-1] = vals[-1] * n
+        elif op == "/":
+            if n == 0:
+                return "division by zero — undefined"
+            vals[-1] = vals[-1] / n
+        else:
+            low.append(op)
+            vals.append(n)
+    out = vals[0]
+    for op, n in zip(low, vals[1:]):
+        out = out + n if op == "+" else out - n
+    if out == int(out) and abs(out) < 1e15:
+        out = int(out)
+    else:
+        out = round(out, 6)
+    return "%s = %s" % (name.strip(), out)
+
+
 def ask(name):
+    _a = _arith(name)
+    if _a is not None:
+        return _a
     if name == "time":
         return time.strftime("%Y-%m-%d %H:%M:%S %Z")
     if name == "date":

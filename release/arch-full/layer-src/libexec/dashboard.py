@@ -34,6 +34,20 @@ Browsermode5 additions (the BM4 fix list):
   refusal (or seat-down) escalates frontier (if keyed) -> the
   DuckDuckGo web fallback (Dec-5 ruling) -> an honest soft-fail.
   Every ask lands in the delta stream (deltas/asks.jsonl).
+  Final-revision additions (metal gates 7/8/10, 2026-12-14,
+  ported from the Debian tree commit 77ee495 into Arch's own
+  variants): /api/ask is ONE BAR — floor -> this machine's
+  records (ranked index + memory recall) -> Goose -> seat ->
+  frontier -> web. Refusal matching is normalized and
+  phrasing-robust (the transposed-substring defect is gone).
+  Index matching is ranked, not AND-of-all-words. The waits
+  are read from the tier config (quick/balanced/deep) and the
+  patience is announced in the response notes. Tier and Ask
+  labels name the model the seat actually loaded, read from
+  the seat records. /api/setup labels the first-boot record
+  with its age and ships a live re-probe beside it (gate 19).
+  Arch note: this tree has no aicore-ask tray door, so there
+  is no tray door to rewire here (Debian-only surface).
   /api/local/state + /api/local/control — this machine's own
   device controls (speakers/mic/camera/units) via the root
   helper on /run/aicore/control.sock (local-control.py).
@@ -108,12 +122,15 @@ def load_json(path, default=None):
         return default
 
 
-def seat_ask(question):
+def seat_ask(question, timeout_s=120, max_tokens=220):
     """Ask the always-seat. Returns (answer, ms, via). The seat is a
     llama-server (OpenAI-shaped API) on loopback; the CLI wrapper is
     the fallback door (web-down rule in reverse: two doors, one seat).
-    Patience gradient: this call waits for the thoughtful answer;
-    the UI shows its own progress state while waiting."""
+    The wait and the token budget come from the caller, which reads
+    them from the tier config (final-revision gate 8, metal
+    2026-12-14: this call hardcoded a 180s wait and a 220-token
+    budget, so the doctrine timeouts in loopconfig changed nothing
+    and a trivial ask measured 14.0s)."""
     t0 = time.perf_counter()
     try:
         req = urllib.request.Request(
@@ -121,9 +138,10 @@ def seat_ask(question):
             data=json.dumps({
                 "model": "aicore-seat",
                 "messages": [{"role": "user", "content": question}],
-                "max_tokens": 220, "temperature": 0.3}).encode(),
+                "max_tokens": max_tokens,
+                "temperature": 0.3}).encode(),
             headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=180) as r:
+        with urllib.request.urlopen(req, timeout=timeout_s) as r:
             d = json.load(r)
         ans = d["choices"][0]["message"]["content"].strip()
         return ans, round((time.perf_counter() - t0) * 1000), "seat-api"
@@ -131,7 +149,8 @@ def seat_ask(question):
         pass
     try:
         r = subprocess.run(["/usr/local/bin/aicore-seat", question],
-                           capture_output=True, text=True, timeout=300)
+                           capture_output=True, text=True,
+                           timeout=timeout_s + 60)
         for ln in (r.stdout or "").splitlines():
             if ln.startswith("SEAT_ANSWER:"):
                 return ln.split(":", 1)[1].strip(), \
@@ -157,22 +176,61 @@ PROVIDERS = {
     "openrouter": {"label": "OpenRouter", "model": "openai/gpt-4o-mini"},
 }
 
-REFUSAL_BITS = ("i'm sorry", "i am sorry", "i can't assist",
-                "i cannot assist", "i can't help with",
-                "i cannot help with", "i'm not able to",
-                "i am not able to", "i can't answer that",
+# Refusal matching (final-revision gate 10, metal 2026-12-14):
+# the old matcher was a raw substring list, and the list held the
+# real-time phrase TRANSPOSED — "access to real-time" — while the
+# seat writes "real-time access". The match never fired, the
+# DuckDuckGo escalation never ran, and the refusal shipped as an
+# ok answer (live repro: "I don't have real-time access to
+# current events…", 11.7s, via seat-api). Matching is now done
+# on NORMALIZED text (lowercase, apostrophes and punctuation
+# folded to spaces) against both word orders, plus regexes for
+# the real-time / no-browsing family in any phrasing. A refusal
+# is still never shipped as an answer — it escalates.
+REFUSAL_BITS = ("i m sorry", "i am sorry", "i can t assist",
+                "i cannot assist", "i can t help with",
+                "i cannot help with", "i m not able to",
+                "i am not able to", "i can t answer that",
                 "i cannot answer that", "as an ai language model",
-                "i don't have access to real-time",
-                "i do not have access to real-time")
+                "i don t have access to real time",
+                "i do not have access to real time",
+                "i don t have real time access",
+                "i do not have real time access",
+                "i don t have access to current",
+                "i do not have access to current",
+                "i can t browse", "i cannot browse",
+                "i can t access the internet",
+                "i cannot access the internet",
+                "i don t have browsing", "i do not have browsing")
+
+_REFUSAL_RES = (
+    re.compile(r"\bi (don t|do not) have (access to )?"
+               r"(real time|realtime|current|live|up to date)"),
+    re.compile(r"\bi (don t|do not) have (real time|realtime|"
+               r"current|live) access\b"),
+    re.compile(r"\bi (can t|cannot|can not) (access|browse|"
+               r"search) (the )?(internet|web|real time)\b"),
+    re.compile(r"\bno (access to )?(real time|realtime|current|"
+               r"live) (information|data|events|access)\b"),
+)
+
+
+def _norm_text(t):
+    t = t.lower().replace("’", "'").replace("'", " ")
+    t = re.sub(r"[^a-z0-9]+", " ", t)
+    return re.sub(r"\s+", " ", t).strip()
 
 
 def is_refusal(text):
     if not text:
         return True
-    t = text.strip().lower()
-    if len(t) < 2:
+    raw = text.strip()
+    if len(raw) < 2:
         return True
-    return any(b in t for b in REFUSAL_BITS)
+    t = _norm_text(raw)
+    if any(b in t for b in REFUSAL_BITS):
+        return True
+    return any(r.search(t) for r in _REFUSAL_RES)
 
 
 def load_api_cfg():
@@ -180,6 +238,55 @@ def load_api_cfg():
     if cfg.get("provider") in PROVIDERS and cfg.get("key"):
         return cfg
     return None
+
+
+def tier_budgets():
+    """The patience gradient, read from the tier config
+    (loopconfig.json tiers.*_timeout_s) — never hardcoded
+    (final-revision gate 8: /api/ask hardcoded its waits, so
+    the doctrine values the owner set — quick 10s, balanced
+    40s, deep 120s — changed nothing). Defaults are the
+    doctrine values for a machine whose config predates them."""
+    lc = load_json(os.path.join(STATE, "loopconfig.json"), {}) or {}
+    t = lc.get("tiers", {}) or {}
+
+    def _f(v, d):
+        try:
+            return max(2.0, float(v))
+        except Exception:
+            return d
+    return {"quick": _f(t.get("quick_timeout_s"), 10),
+            "balanced": _f(t.get("balanced_timeout_s"), 40),
+            "deep": _f(t.get("deep_timeout_s"), 120)}
+
+
+def loaded_model():
+    """The model the seat actually serves, read from state —
+    never a build-time constant (final-revision gate 7
+    sub-gate, metal 2026-12-14: the net-puller seated
+    Qwen2.5-3B, hash-verified, and both servers served it,
+    while /api/tiers and the Ask labels still said "bundled
+    small model" — the labels lied, the seat didn't). Truth
+    order: the payload record (what the pull seated), then
+    seat-choice.json's seated record (the pull rewrites it),
+    then the bundled floor."""
+    mp = load_json(os.path.join(STATE, "payload-stage",
+                                "model-payload.json"), {}) or {}
+    if mp.get("mode") == "net-puller" and mp.get("chosen"):
+        return {"name": mp["chosen"].get("name") or
+                        mp["chosen"].get("file"),
+                "file": mp["chosen"].get("file"),
+                "source": "net-puller (downloaded at install, "
+                          "hash-verified)"}
+    sc = load_json(os.path.join(STATE, "seat-choice.json"),
+                   {}) or {}
+    seated = sc.get("seated") or {}
+    if seated.get("name"):
+        return {"name": seated["name"],
+                "file": seated.get("file"),
+                "source": seated.get("source") or "seat record"}
+    return {"name": "the bundled small model (floor)",
+            "file": "model-floor.gguf", "source": "bundled"}
 
 
 def frontier_ask(question, cfg):
@@ -817,19 +924,151 @@ def expand_apply(body):
             "error": f"unknown expansion action '{action}'"}
 
 
+_STOPWORDS = frozenset(
+    "what is the a an of about did does do say said this machine "
+    "machines its it on in at to for and or s".split())
+
+
+def _content_words(q):
+    return [w for w in _norm_text(q).split()
+            if len(w) > 2 and w not in _STOPWORDS]
+
+
+def _ranked(hay_title, hay_text, words):
+    """Ranked overlap score: title words weigh double. Returns
+    (score, matched_word_count). Ranked, NOT all-words-required
+    (final-revision gate 10: the old index match was
+    AND-of-all-words — the natural phrase "audio hardware
+    setup record" scored 0 hits against the very record that
+    answers it)."""
+    title = _norm_text(hay_title or "")
+    text = _norm_text(hay_text or "")
+    score, matched = 0, 0
+    for w in set(words):
+        in_t = (" " + w + " ") in (" " + title + " ") or \
+            title.startswith(w + " ") or title.endswith(" " + w)
+        in_x = (" " + w + " ") in (" " + text + " ") or \
+            text.startswith(w + " ") or text.endswith(" " + w)
+        if in_t:
+            score += 2
+            matched += 1
+        elif in_x:
+            score += 1
+            matched += 1
+    return score, matched
+
+
 def index_search(q):
     idx = load_json(os.path.join(STATE, "index.json"), {}) or {}
-    q = q.lower().strip()
-    if not q:
+    words = _content_words(q or "")
+    if not words:
         return []
     hits = []
     for e in idx.get("entries", []):
-        text = (e.get("title", "") + " " + e.get("text", "")).lower()
-        if all(w in text for w in q.split()):
-            hits.append({"title": e.get("title"), "kind": e.get("kind"),
+        score, matched = _ranked(e.get("title", ""),
+                                 e.get("text", ""), words)
+        if score > 0:
+            hits.append({"title": e.get("title"),
+                         "kind": e.get("kind"),
                          "path": e.get("path"),
-                         "snippet": e.get("text", "")[:300]})
+                         "snippet": e.get("text", "")[:300],
+                         "score": score, "matched": matched})
+    hits.sort(key=lambda h: (-h["score"], h["title"] or ""))
     return hits[:20]
+
+
+def memory_search(q):
+    """The memory-recall leg of the one bar: this machine's own
+    delta stream and transcripts, ranked the same way as the
+    index. Sources: deltas/*.jsonl (asks, commands, loop
+    notes) and the live-loops transcripts. Bounded scan (the
+    newest lines of each file) so the leg stays quick-lane
+    fast; newest first within a score."""
+    words = _content_words(q or "")
+    if not words:
+        return []
+    import glob as g
+    files = sorted(g.glob(os.path.join(STATE, "deltas",
+                                       "*.jsonl")))
+    for extra in (os.path.join(STATE, "transcripts.jsonl"),
+                  os.path.join(STATE, "live-loops",
+                               "transcripts.jsonl")):
+        if os.path.exists(extra):
+            files.append(extra)
+    hits = []
+    for p in files:
+        try:
+            lines = open(p, errors="replace").read() \
+                .splitlines()[-1500:]
+        except Exception:
+            continue
+        for ln in reversed(lines):
+            try:
+                rec = json.loads(ln)
+            except Exception:
+                continue
+            if not isinstance(rec, dict):
+                continue
+            # An ask record's own "q" is the QUESTION, not
+            # knowledge: matching it makes the memory leg
+            # "answer" a repeated question with the log of
+            # its last asking (caught on the metal the day
+            # this shipped — the NASA repro matched the
+            # 08:40 ask delta verbatim and never escalated).
+            # Ask records recall by their note/outcome only;
+            # every other kind recalls by its full body.
+            # (Ported with the guard from Debian 8553eb7,
+            # which landed while this port was in flight.)
+            keys = ("note", "text", "summary", "phrase") \
+                if rec.get("kind") == "ask" else \
+                ("note", "q", "text", "summary", "phrase")
+            body = " ".join(str(rec.get(k) or "") for k in keys)
+            if not body.strip():
+                continue
+            score, matched = _ranked(rec.get("kind", ""), body,
+                                     words)
+            if score > 0:
+                hits.append({
+                    "title": "%s · %s" % (
+                        rec.get("kind", "delta"),
+                        rec.get("ts", "")),
+                    "kind": "memory",
+                    "path": p,
+                    "snippet": body[:300],
+                    "score": score, "matched": matched})
+    hits.sort(key=lambda h: -h["score"])
+    return hits[:10]
+
+
+def local_records_leg(q):
+    """One bar, local legs (final-revision gates 10 + the
+    owner's one-bar spec): the ranked crawl index AND memory
+    recall, consulted BEFORE the model and BEFORE the web.
+    Returns (answer, top_hit) when the machine's own records
+    answer the question strongly — at least 3 content words
+    matched and at least 60% of the question's content words
+    covered — else (None, best_hit_or_None). The verbatim
+    repro this closes: a question answered word-for-word in
+    index.json took 60.6s and returned irrelevant web results
+    because Ask never looked."""
+    words = _content_words(q)
+    if len(words) < 2:
+        return None, None
+    hits = index_search(q) + memory_search(q)
+    if not hits:
+        return None, None
+    hits.sort(key=lambda h: -h["score"])
+    top = hits[0]
+    need = max(3, -(-len(set(words)) * 3 // 5))
+    if top["matched"] >= need:
+        lines = ["From this machine's own records (%s):"
+                 % (top.get("kind") or "index")]
+        for h in hits[:3]:
+            if h["matched"] >= 2:
+                lines.append("• %s — %s"
+                             % (h["title"], h["snippet"]))
+        return "\n".join(lines), top
+    return None, top
 
 
 STUB_CHANGE = {
@@ -899,17 +1138,23 @@ class H(BaseHTTPRequestHandler):
         if path == "/api/tiers":
             _, t = collected()
             up = bool(t["seats"] and t["seats"][0].get("live"))
-            seat = {"up": up, "model": "aicore-seat — the bundled "
-                                       "small model on this machine"}
+            lm = loaded_model()
+            seat = {"up": up,
+                    "model": "aicore-seat — %s (%s)"
+                             % (lm["name"], lm["source"]),
+                    "model_file": lm["file"]}
             return self._send(200, {
                 "ok": True, "deep": dict(seat), "quick": dict(seat),
                 "auto": "quick" if up else None,
                 "tiers": t["tiers"], "seats": t["seats"],
                 "loopconfig": t.get("loopconfig"),
+                "loaded_model": lm,
                 "note": "One seat on this machine, two budgets: "
                         "quick (short answers) and deep (patient). "
-                        "Both are the bundled small model — labeled "
-                        "as itself, never as a bigger brain."})
+                        "The model named here is the one the seat "
+                        "actually loaded, read from the seat "
+                        "records — never a build-time label "
+                        "(final-revision gate 7 sub-gate)."})
         if path == "/api/gate":
             g = load_json(os.path.join(STATE, "gate-state.json"), {}) or {}
             return self._send(200, {"ok": True, "gate": g})
@@ -1037,6 +1282,32 @@ class H(BaseHTTPRequestHandler):
             setup = load_json(os.path.join(STATE,
                                            "setup-record.json"),
                               {}) or {}
+            # Gate 19 (metal, 2026-12-14): the Setup tab
+            # rendered this first-boot record as CURRENT state
+            # hours later — dead port errors for services that
+            # were healthy. The record is now labeled with its
+            # age on its face, and the live state is re-probed
+            # at request time and shipped beside it, so the tab
+            # can show history AS history and now AS now.
+            _sr_path = os.path.join(STATE, "setup-record.json")
+            try:
+                _sr_age = max(0, int(time.time() -
+                                     os.path.getmtime(_sr_path)))
+                _sr_at = time.strftime(
+                    "%Y-%m-%dT%H:%M:%S%z",
+                    time.localtime(os.path.getmtime(_sr_path)))
+            except OSError:
+                _sr_age, _sr_at = None, None
+            _live_status, _live_tabs = collected()
+            _live_now = {
+                "probed_at": _live_status.get("ts"),
+                "services": _live_status.get("services"),
+                "seat_live": bool(_live_tabs["seats"] and
+                                  _live_tabs["seats"][0]
+                                  .get("live")),
+                "note": "live re-probe at request time — this "
+                        "is the machine's state NOW; the "
+                        "first-boot record beside it is history"}
             audio = load_json(os.path.join(STATE,
                                            "audio-state.json"),
                               {}) or {}
@@ -1078,9 +1349,17 @@ class H(BaseHTTPRequestHandler):
                     "dashboard_ui": UI_DIR},
                 "setup_record": {
                     "overall_pass": setup.get("overall_pass"),
+                    "recorded_at": _sr_at,
+                    "age_s": _sr_age,
+                    "stale": bool(_sr_age is not None and
+                                  _sr_age > 600),
+                    "label": "first-boot record (history) — "
+                             "live state is in live_now, "
+                             "re-probed at request time",
                     "checks": [{"name": c.get("name"),
                                 "pass": c.get("pass")}
                                for c in setup.get("checks", [])]},
+                "live_now": _live_now,
                 "audio_verdict": audio_plain,
                 "audio": {"named_sink": audio.get("named_sink"),
                           "dummy_only": audio.get("dummy_only"),
@@ -1121,16 +1400,36 @@ class H(BaseHTTPRequestHandler):
                 return self._send(400, {"ok": False,
                                         "error": "empty question"})
             tier = (body.get("tier") or "auto").lower()
+            if tier not in ("quick", "balanced", "deep"):
+                tier = "auto"
             cfg = load_api_cfg()
             notes = []
             ans = None
             via = "unavailable"
             label = ""
             ms = 0
+            # ONE BAR (the owner's spec; final-revision gates
+            # 8 + 10, metal 2026-12-14): the dashboard Ask
+            # door runs THIS path — (Debian also wires its
+            # tray door, aicore-ask, here; Arch has no such
+            # door in this tree, so nothing to rewire) —
+            # floor -> this machine's records (ranked index +
+            # memory recall) -> the Goose harness -> the seat
+            # -> frontier (when keyed) -> the web. The waits
+            # come from the tier config, and the patience is
+            # announced up front, not discovered at the end.
+            budgets = tier_budgets()
+            btier = "balanced" if tier == "auto" else tier
+            budget = budgets[btier]
+            notes.append(
+                "patience: %s tier — model lanes get up to "
+                "~%gs (from the tier config); the floor and "
+                "this machine's own records answer instantly "
+                "when they can" % (btier, budget))
             # Deep tier with an owner key goes frontier-first;
-            # everything else starts at the local seat (the
-            # floor). A REFUSAL from any lane escalates — it is
-            # never shipped as an ok answer (BM4 §6).
+            # everything else starts at the local legs. A
+            # REFUSAL from any lane escalates — it is never
+            # shipped as an ok answer (BM4 §6).
             if tier == "deep" and cfg:
                 ans, ms = frontier_ask(q, cfg)
                 if ans and not is_refusal(ans):
@@ -1140,13 +1439,15 @@ class H(BaseHTTPRequestHandler):
                              ["label"])
                 else:
                     notes.append("the frontier API did not "
-                                 "answer; trying the local seat")
+                                 "answer; trying the local lanes")
                     ans = None
             if ans is None and tier != "deep":
                 # The deterministic floor gets first refusal
-                # (swap-in doctrine): an exact floor ask or a
-                # registered command phrase answers with no
-                # model involved at all.
+                # (swap-in doctrine): an exact floor ask, a
+                # registered command phrase, or a deterministic
+                # trivial ask (arithmetic) answers with no
+                # model involved at all — milliseconds, not
+                # the 14.0s the seat took for "17 plus 25".
                 fans, faction = floor_catch(q)
                 if fans is not None:
                     ans = fans
@@ -1155,11 +1456,30 @@ class H(BaseHTTPRequestHandler):
                              "answer, no model)")
                     notes.append("floor catch: %s" % faction)
             if ans is None:
+                # The local legs of the one bar: this
+                # machine's ranked crawl index + memory
+                # recall, consulted BEFORE the model and
+                # BEFORE the web (gate 10: a question
+                # answered verbatim in index.json took 60.6s
+                # and returned web junk because Ask never
+                # looked).
+                lans, ltop = local_records_leg(q)
+                if lans is not None:
+                    ans = lans
+                    via = "records"
+                    label = ("this machine's records (crawl "
+                             "index + memory recall)")
+                    notes.append("answered from the local "
+                                 "index/memory legs — no model, "
+                                 "no web")
+            if ans is None and tier != "quick":
                 # The conversation leg is the Goose harness
                 # (swap-in, 2026-12-12): it drives the local
                 # seat and the bridge's typed tools under the
-                # mediator's permission boundary.
-                gans, gms, gvia, gtools, gnotes = goose_ask(q)
+                # mediator's permission boundary. Its wait is
+                # the tier budget, read from the config.
+                gans, gms, gvia, gtools, gnotes = goose_ask(
+                    q, timeout=int(budget))
                 ms += gms
                 notes.extend(gnotes)
                 if gans and not is_refusal(gans):
@@ -1176,11 +1496,20 @@ class H(BaseHTTPRequestHandler):
                                  "shipping the refusal")
                     ans = None
             if ans is None:
-                ans, ms, svia = seat_ask(q)
+                # The direct seat, with what's left of the
+                # tier budget and a tier-sized token budget
+                # (quick asks get a short leash — the 14.0s
+                # trivial-ask repro is the fail this beats).
+                remain = max(10.0, budget - ms / 1000.0)
+                tok = {"quick": 120, "balanced": 220,
+                       "deep": 400}[btier]
+                ans, sms, svia = seat_ask(q, timeout_s=remain,
+                                          max_tokens=tok)
+                ms += sms
                 if ans and not is_refusal(ans):
                     via = svia
-                    label = ("seat (this machine's bundled small "
-                             "model)")
+                    label = ("seat (this machine's %s)"
+                             % loaded_model()["name"])
                 elif ans and is_refusal(ans):
                     notes.append("the seat declined that one — "
                                  "escalating instead of shipping "
@@ -1214,7 +1543,8 @@ class H(BaseHTTPRequestHandler):
                                  "the seat stays the floor for "
                                  "what it can answer")
             if ans is None:
-                ask_delta(q, via, ms, False)
+                ask_delta(q, via, ms, False,
+                        note="tier=%s budget=%gs" % (btier, budget))
                 return self._send(200, {
                     "ok": False,
                     "answer": "Nothing on this machine could "
@@ -1230,7 +1560,8 @@ class H(BaseHTTPRequestHandler):
                     "notes": notes + ["honest soft-fail — a "
                                       "refusal is never dressed "
                                       "as an answer"]})
-            ask_delta(q, via, ms, True)
+            ask_delta(q, via, ms, True,
+                    note="tier=%s budget=%gs" % (btier, budget))
             return self._send(200, {
                 "ok": True, "answer": ans, "tier_label": label,
                 "seconds": round(ms / 1000, 1), "ms": ms,
@@ -1507,17 +1838,23 @@ class H(BaseHTTPRequestHandler):
             hits = [{"title": h["title"], "url": h["path"],
                      "snippet": h["snippet"]}
                     for h in index_search(q)]
+            mem = [{"title": h["title"], "url": h["path"],
+                    "snippet": h["snippet"]}
+                   for h in memory_search(q)]
             web = ddg_search(q) if q else []
             return self._send(200, {
                 "ok": True,
                 "local": {"ok": True, "results": hits},
+                "memory": {"ok": True, "results": mem},
                 "web": {"ok": bool(web), "results": web,
                         "note": "DuckDuckGo web lane — live when "
                                 "the network reaches it; empty "
                                 "here means unreachable or no "
                                 "hits, never faked"},
-                "note": "one-bar: this machine's crawl index + "
-                        "the DuckDuckGo web lane"})
+                "note": "one-bar: this machine's ranked crawl "
+                        "index + memory recall + the DuckDuckGo "
+                        "web lane — the same local legs /api/ask "
+                        "consults before its model lanes"})
         if path == "/api/action/run":
             act = body.get("action") or body.get("id") or ""
             if act in ("audio-diag", "recollect"):

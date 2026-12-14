@@ -117,6 +117,9 @@ def main():
         rec.update(mode="bundled", seated="floor",
                    reason="payload mode is %s (air-gap / owner "
                           "choice); bundled floor seated" % mode)
+        rec["seat_choice_refreshed"] = refresh_seat_choice(
+            "bundled floor (model-floor.gguf)", "model-floor.gguf",
+            "bundled")
         save(rec)
         print("model-netpull: mode=%s — bundled floor seated" % mode)
         return 0
@@ -125,6 +128,9 @@ def main():
                    reason="aptitude (grade %s, largest viable %s) "
                           "maps to the floor tier; no download "
                           "attempted" % (grade, viable or "none"))
+        rec["seat_choice_refreshed"] = refresh_seat_choice(
+            "bundled floor (model-floor.gguf)", "model-floor.gguf",
+            "bundled")
         save(rec)
         print("model-netpull: grade=%s — bundled floor seated" % grade)
         return 0
@@ -152,6 +158,9 @@ def main():
                           "model needs %d; download deferred to a "
                           "filesystem that can hold it (installed "
                           "first boot)" % (free, need))
+        rec["seat_choice_refreshed"] = refresh_seat_choice(
+            "bundled floor (model-floor.gguf)", "model-floor.gguf",
+            "bundled (netpull deferred: insufficient space)")
         save(rec)
         print("model-netpull: DEFERRED - %d free < %d needed; "
               "floor seated" % (free, need))
@@ -205,6 +214,8 @@ def main():
             rec["seat_table_updated"] = True
         except Exception as e:
             rec["seat_table_error"] = str(e)[:120]
+        rec["seat_choice_refreshed"] = refresh_seat_choice(
+            entry["name"], entry["file"], "netpuller", dest)
         save(rec)
         print("model-netpull: %s downloaded, hash verified, seated"
               % entry["name"])
@@ -212,10 +223,43 @@ def main():
     except Exception as e:
         rec.update(mode="bundled(fallback)", seated="floor",
                    reason=str(e)[:240])
+        rec["seat_choice_refreshed"] = refresh_seat_choice(
+            "bundled floor (model-floor.gguf)", "model-floor.gguf",
+            "bundled (netpull fallback)")
         save(rec)
         print("model-netpull: FALLBACK to bundled floor — %s"
               % str(e)[:160])
         return 0
+
+
+def refresh_seat_choice(name, file, source, path=None):
+    """Post-pull state refresh (final-revision gate 7 sub-gate,
+    metal 2026-12-14): the pull is not done until the seat
+    record says what is actually seated. seat-choice.json was
+    written by the crawl BEFORE the pull and still described
+    the bundled floor afterwards, so every surface that read
+    it told the owner the seat was "bundled" while the 3B
+    served. The sizing content of the record is preserved;
+    the pull adds/refreshes its "seated" block. Returns True
+    when the record now names the seated model."""
+    p = os.path.join(STATE, "seat-choice.json")
+    try:
+        sc = json.load(open(p))
+        if not isinstance(sc, dict):
+            sc = {}
+    except Exception:
+        sc = {}
+    sc["seated"] = {"name": name, "file": file,
+                    "source": source,
+                    "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
+    if path:
+        sc["seated"]["path"] = path
+    try:
+        with open(p, "w") as f:
+            json.dump(sc, f, indent=1)
+        return True
+    except Exception:
+        return False
 
 
 def save(rec):
