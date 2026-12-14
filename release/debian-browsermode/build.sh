@@ -36,4 +36,5 @@ lb config \
   --debian-installer-gui false \
   --debian-installer-distribution trixie
 lb build
+./verify-install-source.sh ./*.iso
 ls -lh ./*.iso && sha256sum ./*.iso

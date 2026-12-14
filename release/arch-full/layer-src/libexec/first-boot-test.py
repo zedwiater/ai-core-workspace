@@ -28,6 +28,17 @@ Browsermode4 additions:
                    instructions exist (D15: presented, not silent)
   live_loops       the live-loops service has written its storage
                    record (D14: temp loops run in live mode too)
+Final-revision additions (metal gates, 2026-12-14):
+  ucm_modes_sink   every UCM file world-readable + the
+                   session's sink verdict not Dummy-only
+  install_source_verify  on a live boot, the install source
+                   (mounted squashfs) read whole, no errors
+  image_completeness  /etc/hosts real, hostname real, ssh
+                   host keys present
+  seat_state_refresh  after a netpull, seat-choice names
+                   the model actually seated
+  ha_requirement_closure  the HA image carries the full
+                   default_config requirement closure
 The run also writes gate-state.json from these checks — this
 machine's local gate conditions (the Gate tab's source).
 Stdlib only. Always exits 0 — the record is the deliverable, and a
@@ -1071,6 +1082,355 @@ def check_ha_version():
                 "detail": f"HA image tar unreadable: {e}"}
 
 
+def check_ucm_modes_sink():
+    # Final-revision gates 2/18 (metal, 2026-12-14): the board
+    # UCM set /usr/share/alsa/ucm2/Intel/sof-rt5682 shipped
+    # 0640 root:root. WirePlumber runs as the session user,
+    # could not open the profile, and PipeWire fell back to
+    # Dummy Output while every root-side probe looked healthy.
+    # The battery therefore audits MODES (whoever runs it, the
+    # modes are the defect — a root-side `alsaucm listcards`
+    # reads 0640 root files happily and would chirp a false
+    # pass) and takes the sink verdict from audio-state.json,
+    # whose session-stage run is the authority. NOT-APPLICABLE
+    # follows the peripherals precedent: a machine with no
+    # audio hardware does not fail the battery for hardware it
+    # does not have — the detail names it instead.
+    import stat as statmod
+    cards = []
+    try:
+        for ln in open("/proc/asound/cards").read().splitlines():
+            if "[" in ln and "]" in ln:
+                cards.append(ln.strip()[:60])
+    except Exception:
+        pass
+    ucm_root = "/usr/share/alsa/ucm2"
+    violations, audited = [], 0
+    if os.path.isdir(ucm_root):
+        for root, _dirs, files in os.walk(ucm_root):
+            for fn in files:
+                p = os.path.join(root, fn)
+                try:
+                    audited += 1
+                    if not (os.stat(p).st_mode & statmod.S_IROTH):
+                        violations.append(p)
+                except Exception:
+                    pass
+    st = {}
+    try:
+        with open(os.path.join(STATE, "audio-state.json")) as f:
+            st = json.load(f)
+    except Exception:
+        pass
+    if not cards and not os.path.isdir(ucm_root):
+        return {"name": "ucm_modes_sink", "pass": True, "ms": 0,
+                "detail": "NOT-APPLICABLE: no ALSA cards and no "
+                          "UCM tree on this machine"}
+    bits, ok = [], True
+    if violations:
+        ok = False
+        bits.append(f"{len(violations)} UCM files NOT "
+                    f"world-readable (the 2026-12-14 silent-audio "
+                    f"defect): " + ", ".join(violations[:4]))
+    elif audited:
+        bits.append(f"UCM modes clean ({audited} files audited)")
+    if cards:
+        bits.append(f"cards={len(cards)}")
+        if st.get("named_sink"):
+            bits.append("session verdict: " +
+                        str(st.get("verdict", "named sink"))[:80])
+        elif st.get("dummy_only"):
+            ok = False
+            bits.append("session verdict: DUMMY ONLY — no real "
+                        "sink (the browsermode3 failure)")
+        else:
+            ok = False
+            bits.append("session sink verdict unconfirmed "
+                        "(audio-state.json names no sink; "
+                        f"verdict={st.get('verdict', 'absent')})")
+    else:
+        bits.append("no ALSA cards this boot (modes leg only)")
+    return {"name": "ucm_modes_sink", "pass": bool(ok), "ms": 0,
+            "detail": "; ".join(bits)[:300]}
+
+
+def check_install_source_verify():
+    # Final-revision gate 10/18 (metal, 2026-12-13): the stick
+    # carried a corrupt dd write; partitioning wiped the prior
+    # OS and only THEN did the base install discover the
+    # source was unreadable. The source is verified — full
+    # decompress — BEFORE it is trusted: at build time (the
+    # build script extracts the built squashfs whole) and in
+    # the installer before partitioning. THIS check is the
+    # in-guest leg: on a LIVE boot the install source is the
+    # mounted squashfs under our feet, and the battery reads
+    # every file in it whole — a corrupt block fails the read
+    # here, in the session, before any install starts. On an
+    # installed system the source is gone; the check is
+    # NOT-APPLICABLE and says where the gate lives instead.
+    roots = ["/lib/live/mount/root",
+             "/run/archiso/airootfs"]
+    import glob as g
+    roots += sorted(d for d in
+                    g.glob("/run/live/rootfs/*")
+                    if os.path.isdir(d))
+    root = next((p for p in roots if os.path.isdir(p)), None)
+    if root:
+        files = nbytes = 0
+        bad = ""
+        t0 = time.perf_counter()
+        for dirpath, _dirs, fnames in os.walk(root):
+            for fn in fnames:
+                p = os.path.join(dirpath, fn)
+                try:
+                    with open(p, "rb") as f:
+                        while True:
+                            chunk = f.read(1 << 20)
+                            if not chunk:
+                                break
+                            nbytes += len(chunk)
+                    files += 1
+                except Exception as e:
+                    bad = f"{p}: {type(e).__name__}: {e}"
+                    break
+            if bad:
+                break
+        ms = round((time.perf_counter() - t0) * 1000)
+        if bad:
+            return {"name": "install_source_verify",
+                    "pass": False, "ms": ms,
+                    "detail": ("live source read FAILED at " +
+                               bad)[:300]}
+        return {"name": "install_source_verify", "pass": True,
+                "ms": ms,
+                "detail": f"live source fully read: {files} "
+                          f"files, {nbytes} B decompressed "
+                          f"from {root} with no read error"}
+    imgs = (g.glob("/run/live/medium/live/*.squashfs") +
+            g.glob("/run/archiso/bootmnt/**/airootfs.sfs",
+                   recursive=True))
+    if imgs:
+        return {"name": "install_source_verify", "pass": False,
+                "ms": 0,
+                "detail": "live source present at " + imgs[0] +
+                          " but not mounted at a known root — "
+                          "unverified in-guest; the installer "
+                          "must verify it before partitioning "
+                          "(final-revision gate 10)"}
+    return {"name": "install_source_verify", "pass": True,
+            "ms": 0,
+            "detail": "NOT-APPLICABLE on an installed system: "
+                      "the install source is not present "
+                      "in-guest; the full-decompress gate "
+                      "lives at build time and in the "
+                      "installer before partitioning "
+                      "(final-revision gate 10)"}
+
+
+def check_image_completeness():
+    # Final-revision gate 20 (metal, 2026-12-14): the image
+    # shipped a 0-BYTE /etc/hosts, the placeholder hostname
+    # localhost.localdomain, and ZERO ssh host keys (sshd -t:
+    # "no hostkeys available" — the OS sshd could never start
+    # until hand-fixed on the metal). d-i creates all three on
+    # a stock install; a live-build image must create them
+    # in-image or at first boot. Presence is the gate: hosts
+    # non-empty with a localhost mapping and the hostname
+    # resolvable from it, a real hostname, >= 1 host key.
+    import glob as g
+    bits, ok = [], True
+    hosts_txt = None
+    try:
+        hosts_txt = open("/etc/hosts").read()
+    except Exception as e:
+        ok = False
+        bits.append(f"/etc/hosts unreadable: {e}")
+    nodename = os.uname().nodename
+    if hosts_txt is not None:
+        if not hosts_txt.strip():
+            ok = False
+            bits.append("/etc/hosts is EMPTY (0 bytes — the "
+                        "2026-12-14 metal defect)")
+        else:
+            has_local = any(
+                ln.split()[:1] == ["127.0.0.1"] and
+                "localhost" in ln.split()[1:]
+                for ln in hosts_txt.splitlines()
+                if ln.strip() and not ln.startswith("#"))
+            if has_local:
+                bits.append("/etc/hosts non-empty, localhost "
+                            "mapped")
+            else:
+                ok = False
+                bits.append("/etc/hosts has no 127.0.0.1 "
+                            "localhost mapping")
+            if nodename and nodename not in hosts_txt:
+                ok = False
+                bits.append(f"hostname {nodename!r} not in "
+                            f"/etc/hosts (sudo's 'unable to "
+                            f"resolve host' warning)")
+    if nodename in ("", "localhost", "localhost.localdomain"):
+        ok = False
+        bits.append(f"hostname is the placeholder "
+                    f"{nodename!r}")
+    else:
+        bits.append(f"hostname={nodename}")
+    keys = [p for p in g.glob("/etc/ssh/ssh_host_*_key")
+            if not p.endswith(".pub")]
+    if keys:
+        types = sorted(os.path.basename(p).replace(
+            "ssh_host_", "").replace("_key", "") for p in keys)
+        bits.append(f"ssh host keys present: {types}")
+    else:
+        ok = False
+        bits.append("ZERO ssh host keys — sshd can never "
+                    "start (the 2026-12-14 metal defect)")
+    return {"name": "image_completeness", "pass": bool(ok),
+            "ms": 0, "detail": "; ".join(bits)[:300]}
+
+
+def check_seat_state_refresh():
+    # Final-revision gate 7 sub-gate (metal, 2026-12-14): the
+    # net-puller landed Qwen2.5-3B (hash-verified) and both
+    # servers serve it, but seat-choice.json was never
+    # rewritten after the pull — it still describes the
+    # bundled 0.5B floor, and the surfaces that read it told
+    # the owner the seat was "bundled". Post-pull state
+    # refresh is part of the pull: after a netpull the seat
+    # record must NAME the model actually seated, and the
+    # seat symlink must resolve to the seated file.
+    try:
+        mp = json.load(open("/var/lib/aicore/payload-stage/"
+                            "model-payload.json"))
+    except Exception as e:
+        return {"name": "seat_state_refresh", "pass": False,
+                "ms": 0,
+                "detail": f"model-payload.json unreadable: {e}"}
+    sc_txt = ""
+    try:
+        sc_txt = open(os.path.join(
+            STATE, "seat-choice.json")).read()
+    except Exception:
+        pass
+    mode = mp.get("mode", "")
+    if mode == "net-puller":
+        chosen = mp.get("chosen") or {}
+        name = chosen.get("name", "")
+        fname = chosen.get("file", "")
+        seated = mp.get("seated") or ""
+        bits, ok = [], True
+        if (name and name in sc_txt) or \
+                (fname and fname in sc_txt):
+            bits.append("seat-choice.json names the pulled "
+                        "model")
+        else:
+            ok = False
+            bits.append("seat-choice.json does NOT name the "
+                        "pulled model — the record still "
+                        "describes the pre-pull state (the "
+                        "2026-12-14 stale-label defect)")
+        link = "/usr/share/aicore/seat/model.gguf"
+        if os.path.lexists(link):
+            real = os.path.realpath(link)
+            if seated and real == seated:
+                bits.append("seat symlink resolves to the "
+                            "seated file")
+            else:
+                ok = False
+                bits.append(f"seat symlink resolves to "
+                            f"{real}, payload record seats "
+                            f"{seated}")
+        else:
+            bits.append("no seat symlink at the shared-layer "
+                        "path (record leg graded alone)")
+        return {"name": "seat_state_refresh",
+                "pass": bool(ok), "ms": 0,
+                "detail": "; ".join(bits)[:300]}
+    # bundled / fallback: seat-choice IS the pre-pull record
+    # by design; grade that the two records do not disagree.
+    ok = bool(sc_txt) and mp.get("seated") == "floor"
+    return {"name": "seat_state_refresh", "pass": bool(ok),
+            "ms": 0,
+            "detail": (f"mode={mode}: floor seated; "
+                       f"seat-choice present={bool(sc_txt)} — "
+                       f"records consistent" if ok else
+                       f"mode={mode}: seat-choice "
+                       f"present={bool(sc_txt)}, payload "
+                       f"seated={mp.get('seated')!r} — records "
+                       f"disagree")}
+
+
+def check_ha_requirement_closure():
+    # Final-revision gate 14, Arch leg (metal, 2026-12-14):
+    # HA ships as the official container image under podman,
+    # so the closure question is what the IMAGE carries. On
+    # the Debian base the same defect class bit as a venv
+    # missing home-assistant-frontend (UI 404 while core
+    # answered) plus default_config's lazy tail (PyTurboJPEG
+    # + native lib, the matter set). Graded from the staged
+    # image tar's own layers — the receipt source ha_version
+    # already reads — scanning members for the closure's
+    # dist-info and for the native libturbojpeg the
+    # camera/stream leg dlopens. If a future build trims
+    # default_config instead of shipping the closure, this
+    # list is trimmed in the same commit.
+    import re as _re, tarfile
+    want = ["home-assistant-frontend", "openai",
+            "aiohasupervisor", "file-read-backwards",
+            "infrared-protocols", "rf-protocols",
+            "androidtvremote2", "pyturbojpeg",
+            "matter-python-client", "matter-ble-proxy"]
+    tar_path = "/usr/share/aicore/ha/ha-image.tar"
+    have, lib_found = set(), False
+    try:
+        tf = tarfile.open(tar_path)
+        man = json.loads(tf.extractfile(
+            "manifest.json").read())
+        layers = man[0].get("Layers") or []
+        for lp in layers:
+            lf = tf.extractfile(lp)
+            if lf is None:
+                continue
+            lt = tarfile.open(fileobj=lf, mode="r:*")
+            for m in lt:
+                for part in m.name.split("/"):
+                    if part.endswith(".dist-info"):
+                        base = part[:-len(".dist-info")]
+                        have.add(_re.sub(
+                            r"[-_]+", "-",
+                            base.rsplit("-", 1)[0]).lower())
+                if os.path.basename(m.name).startswith(
+                        "libturbojpeg.so"):
+                    lib_found = True
+    except Exception as e:
+        return {"name": "ha_requirement_closure",
+                "pass": False, "ms": 0,
+                "detail": f"HA image tar unreadable: {e}"}
+    if not have:
+        return {"name": "ha_requirement_closure",
+                "pass": False, "ms": 0,
+                "detail": "no dist-info found in the HA image "
+                          "layers — image layout not the "
+                          "expected python image"}
+    missing = [w for w in want if w not in have]
+    bits = []
+    if missing:
+        bits.append("missing from the image: " +
+                    ", ".join(missing))
+    if not lib_found:
+        bits.append("native libturbojpeg not in the image "
+                    "(camera/stream fails even with "
+                    "PyTurboJPEG)")
+    ok = not bits
+    if ok:
+        bits.append(f"full default_config closure present "
+                    f"in the image ({len(want)} distributions "
+                    f"+ native libturbojpeg)")
+    return {"name": "ha_requirement_closure",
+            "pass": bool(ok), "ms": 0,
+            "detail": "; ".join(bits)[:300]}
+
+
 def main():
     os.makedirs(STATE, exist_ok=True)
     checks = []
@@ -1084,7 +1444,12 @@ def main():
                check_model_payload_chain,
                check_frigate_active, check_ha_active,
                check_frigate_loopback, check_ha_version,
-               check_test_link, check_goose_link):
+               check_test_link, check_goose_link,
+               check_ucm_modes_sink,
+               check_install_source_verify,
+               check_image_completeness,
+               check_seat_state_refresh,
+               check_ha_requirement_closure):
         try:
             checks.append(fn())
         except Exception as e:

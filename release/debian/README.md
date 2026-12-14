@@ -21,3 +21,24 @@ Zak's red pen pending.
 Install path (user): boot the ISO -> live session -> AI Core greeter runs
 census -> tier formation -> expectation table -> payload mode choice
 (bundled default / net-puller, /etc/aicore/payload-mode.conf).
+<!-- APPEND to release/debian/README.md (repo, PC) at fold time.
+     This is the cross-reference the next revision's builder
+     cannot miss. Do not edit the gates doc to point back;
+     the pointer lives here, in the Debian build doc. -->
+
+## Final-revision acceptance gates (2026-12-14)
+
+The next Debian revision is accepted against
+`release/FINAL-REVISION-GATES-20261214.md` (repo root of the
+release tree) with its 20-gate checklist in
+`release/FINAL-REVISION-GATES-CHECKLIST-20261214.md`. Those
+gates come from the 2026-12-13/14 metal test of the bm6
+respin on the owner's Chromebook and are ACCEPTANCE, not
+advice: a gate passes only with a receipt from the metal.
+Five of them are wired into the first-boot battery
+(`ucm_modes_sink`, `install_source_verify`,
+`image_completeness`, `seat_state_refresh`,
+`ha_requirement_closure`) and one into this build
+(`verify-install-source.sh`, run by build.sh after
+`lb build`). The rest are code and installer gates, itemized
+in the gates doc with their repro receipts.
