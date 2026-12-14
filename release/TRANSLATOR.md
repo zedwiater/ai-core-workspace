@@ -314,3 +314,75 @@ permissions, and logged what happened.
   no-Arch-metal-boot recommendation stands until it does.
 - AG3-class open-ended synthesis on the 3B seat is
   intermittent; the record says so with its receipts.
+
+---
+
+## Addendum — 2026-12-14: the final-revision fix-all (metal gates)
+
+### Plain layer
+
+Zak tested the previous build on his real laptop and handed back a
+list of everything that was wrong. This revision fixes that list in
+the build itself, not just on his machine:
+
+- **One search bar.** Asking a question now checks, in order: the
+  instant script floor (arithmetic and the like answer in
+  milliseconds), the machine's own ranked index and memory, the
+  Goose agent lane, the local model, and finally the web. A model
+  refusal is never shown as if it were an answer, and questions
+  about current events escalate to a sourced web answer.
+- **Honest labels.** The dashboard and Ask now name the model that
+  is actually loaded (on Zak's laptop, the net-pulled
+  Qwen2.5-3B), because the component that downloads a model now
+  rewrites the seat record every time it runs.
+- **The Setup tab tells the truth about time.** The first-boot
+  record is labeled with its age, and a live re-probe of the
+  machine's state sits beside it.
+- **Install safety.** The installer reads the whole install source
+  and checks it BEFORE anything partitions the disk; the build
+  itself now fully decompresses its own image as a gate.
+- **Small breakages fixed at the root:** sound-card config files
+  are world-readable (the laptop's silent audio), the image ships
+  a real /etc/hosts, a real hostname, and SSH host keys, the
+  desktop key bindings match what was fixed by hand on the metal,
+  and Home Assistant's full requirement closure — including the
+  native turbojpeg library — actually survives into the installed
+  system.
+- **Grades:** Debian battery 30/31 on the first final-revision
+  build; its one failure (the turbojpeg library being swept away
+  after install) was root-caused and fixed, and the Arch battery —
+  run on the fixed tree — passes that same check. Arch battery
+  25/28: two of its three failures are defects in the checks
+  themselves (named in the record), and one is real — on Arch, the
+  Goose binaries do not yet survive the install step onto the
+  installed system, so an installed Arch node currently has the
+  bridge but no Goose engine behind it. No Arch metal boot has
+  happened; both ISOs are rig-graded, and Zak's laptop (with these
+  fixes applied in place) is the metal test.
+
+### Precise layer — new claims → code / record
+
+| Plain claim | Where it lives / where it is proven |
+|---|---|
+| "One bar: floor → ranked index + memory → Goose → seat → frontier → web; refusal never ships" | `libexec/dashboard.py` /api/ask (both trees); commits 77ee495 (Debian), 6cebdda (Arch port), 8553eb7 (memory-leg guard); rig ask receipts in both battery records |
+| "Seat labels render the LOADED model; netpuller rewrites seat-choice.json on every outcome" | `loaded_model()` in dashboard.py; netpuller seated-block rewrite; battery `seat_state_refresh` PASS both bases |
+| "Setup tab: record age labeled + live re-probe beside it (gate 19)" | `/api/setup` `live_now`; rig receipts both records |
+| "Verify source BEFORE partitioning; build-side full decompress" | `includes.installer` preseed partman/early_command → `aicore-verify-source.sh`; `debian/verify-install-source.sh` in build.sh; receipt VERIFY_SOURCE_OK (153,692 files, full decompress) |
+| "UCM 0644 / hosts+hostname+host keys / desktop binds in-tree" | commit 2e5c8c9; battery `ucm_modes_sink` + `image_completeness` PASS both bases |
+| "HA closure incl. native libturbojpeg survives" | 0300 hook pins + commit 7fbd5f7 (apt-mark manual vs purge); battery `ha_requirement_closure` PASS on Arch rev4.2 fixed tree |
+| "Battery counts: Debian 31 checks, Arch 28 checks (5 new gates checks)" | commit af7d9f0 (gates fold); records FINALREV-BUILD-20261214.md (30/31) and ARCH-REV42-BATTERY-20261214.md (25/28) |
+| "Arch goose_link real defect: binaries absent on installed system" | ARCH-REV42-BATTERY-20261214.md §goose_link — install layer drops /usr/lib/aicore/goose; live image verified good |
+
+### Honest state at this addendum
+
+- This push (Zak's 2026-12-14 order) carries the whole line:
+  gates fold, build-tree fixes, code gates both bases, HA hook fix.
+- Debian's ha_requirement_closure was graded FAIL on the ISO built
+  before commit 7fbd5f7 and PASS on the Arch ISO built after it;
+  a Debian ISO rebuilt from the pushed tree has not been
+  re-batteried yet.
+- Arch installed-system Goose, the Arch frigate_loopback check
+  parse defect, and the test-link check crash on a logged-out
+  Tailscale are open, named in the Arch record.
+- The installer's own preseed verify leg grades only at a
+  real-installer test; the rig's install path does not exercise it.
