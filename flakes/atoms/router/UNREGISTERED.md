@@ -1,3 +1,15 @@
+# STATUS — 2026-12-16: REGISTERED (the hold below is history)
+
+The deliberate hold described below ENDED with the sdb install on
+2026-12-16: the registry was rendered with  and
+ in it (62 blocks), the registry check passes, and
+the pc-sdb composition enables the router
+(). The text below is the
+2026-12-15 record of why the atoms landed unregistered, kept
+for provenance — do not read it as the current state.
+
+---
+
 # router + task-router: landed UNREGISTERED on purpose (2026-12-15)
 
 These two atoms are complete and self-graded, but they are NOT in

@@ -103,6 +103,51 @@
         registry-check = pkgs.runCommand "registry-check" {} ''
           ${pkgs.python3}/bin/python3 ${./tools/check_registry.py} ${./.} | tee $out
         '';
+
+        # The router as a drop-in CONTAINER (Zak's directive, 2026-12-16:
+        # "make sure router container is ready to drop in"). Same routerd,
+        # same tiers table, same registry corpus as the seated systemd
+        # service in atoms/router/module.nix — packaged as an OCI image so
+        # it can be loaded and run anywhere without a rebuild. Inside a
+        # container there is no systemd user session to actuate, so the
+        # image runs the proc backend (the grading backend); the seated
+        # service on the OS keeps the systemd backend. The image carries
+        # the systemctl client and runs the systemd backend: standalone,
+        # its actuation calls honestly report the tiers inactive (there
+        # is no host systemd to seat them — that is the seated service's
+        # job on the OS), while the arbiter state and the executor lane
+        # (index/grammar/web) run for real.
+        router-image =
+          let
+            routerBundle = pkgs.runCommand "aicore-router-bundle" {} ''
+              mkdir -p $out/libexec/aicore-router $out/etc/aicore/flakes $out/state
+              cp ${./atoms/router/routerd.py} $out/libexec/aicore-router/routerd.py
+              cp ${./atoms/router/tiers.json} $out/libexec/aicore-router/tiers.json
+              cp ${./FLAKE-REGISTRY.md} $out/etc/aicore/flakes/FLAKE-REGISTRY.md
+            '';
+          in pkgs.dockerTools.buildLayeredImage {
+            name = "aicore-router";
+            tag = "20261216";
+            contents = [ routerBundle pkgs.python3 pkgs.cacert pkgs.systemd ];
+            config = {
+              Cmd = [
+                "${pkgs.python3}/bin/python3"
+                "/libexec/aicore-router/routerd.py"
+                "--tiers" "/libexec/aicore-router/tiers.json"
+                "--backend" "systemd"
+                "--port" "8077"
+                "--events" "/state/events.jsonl"
+                "--state-dir" "/state"
+                "--corpus" "/etc/aicore/flakes/FLAKE-REGISTRY.md"
+              ];
+              ExposedPorts = { "8077/tcp" = {}; };
+              WorkingDir = "/state";
+              # routerd shells out to a bare `systemctl`; store bins are
+              # not on a dockerTools image's default PATH, so name them.
+              Env = [ "PATH=${pkgs.systemd}/bin:${pkgs.python3}/bin:/usr/bin:/bin"
+                      "SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt" ];
+            };
+          };
       };
 
       checks.${system} = {

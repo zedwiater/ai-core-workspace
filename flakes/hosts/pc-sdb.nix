@@ -33,4 +33,13 @@
     "/mnt/community-storage" = { device = "/dev/disk/by-label/CommunityData";
             fsType = "ext4"; options = [ "nofail" ]; };
   };
+
+  # Router integration (Zak's ruling, 2026-12-16 12:43 ET: "when I say os
+  # is right that includes router"): the always-seated router is part of
+  # this install, enabled with its declared CPU plan — the same switch-on
+  # pattern the router-lab composition graded 8/8 on 2026-12-15. The atom
+  # entered every composition when the registry was rendered; only this
+  # variant turns it on.
+  aicore.blocks.router.enable = true;
+  aicore.blocks.router.cpuPlan.enable = true;
 }

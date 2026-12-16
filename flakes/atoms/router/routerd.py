@@ -72,6 +72,10 @@ class ProcBackend:
         self.procs = {}   # tier -> Popen
     def start(self, tier, spec):
         if tier in self.procs and self.procs[tier].poll() is None: return
+        if not spec.get("cmd"):
+            self.ev.emit("tier_external", tier=tier,
+                         reason="no cmd in spec -- observed, never actuated")
+            return
         env = dict(os.environ); env.update(spec.get("env", {}))
         p = subprocess.Popen(spec["cmd"], shell=True, env=env,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -126,14 +130,24 @@ class SystemdBackend:
         return subprocess.run(["systemctl", "--user", *args],
                               capture_output=True, text=True, timeout=30)
     def start(self, tier, spec):
+        # A spec with no unit (the protected frigate entry is the standing
+        # example) names an EXTERNAL tier: the router observes it and must
+        # never actuate it. Skipping is the design, not a failure -- the
+        # health loop already refuses to even grade protected tiers.
+        if not spec.get("unit"):
+            self.ev.emit("tier_external", tier=tier,
+                         reason="no unit in spec -- observed, never actuated")
+            return
         self._ctl("start", spec["unit"]); self.ev.emit("tier_start", tier=tier, unit=spec["unit"])
     def alive(self, tier):
         return False  # resolved via spec in Router.health_of
     def is_active(self, spec):
+        if not spec.get("unit"): return False
         return self._ctl("is-active", "--quiet", spec["unit"]).returncode == 0
     def pid(self, tier):
         return None
     def main_pid(self, spec):
+        if not spec.get("unit"): return None
         r = self._ctl("show", "-p", "MainPID", "--value", spec["unit"])
         try: return int(r.stdout.strip())
         except Exception: return None
@@ -150,7 +164,7 @@ class SystemdBackend:
             os.kill(pid, signal.SIGCONT)
             self.ev.emit("plug_resume", tier=tier, pid=pid, actuator="SIGCONT(mainpid)")
     def stop(self, tier, spec=None, timeout=5.0):
-        if spec: self._ctl("stop", spec["unit"])
+        if spec and spec.get("unit"): self._ctl("stop", spec["unit"])
         self.ev.emit("tier_stop", tier=tier, unit=(spec or {}).get("unit"))
 
 # ---------------------------------------------------------------- router

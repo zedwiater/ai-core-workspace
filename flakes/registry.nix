@@ -33,6 +33,7 @@
     { name = "goose"; category = "tiers"; kind = "drives-it"; purpose = "Goose: the harness — conversation, model adapter, tool routing between the dashboard and the tiers."; }
     { name = "hermes"; category = "tiers"; kind = "drives-it"; purpose = "Hermes: the frontier door — the gateway that talks to OpenRouter and the messaging platforms."; }
     { name = "mcp-rings"; category = "tiers"; kind = "drives-it"; purpose = "The MCP rings: AI Core's own capability services — coding, files, memory, shell, sound, vision, voice, web."; }
+    { name = "router"; category = "tiers"; kind = "drives-it"; purpose = "The router: the always-seated traffic cop for the models. It watches every tier, decides who runs when, swaps task models in and out without ever interrupting one that's working, pauses or pulls plugs when the machine needs room, fixes failing pieces by cycling in a fresh copy, and answers the quick stuff itself — web search and quick actions — while the big brain is still thinking."; }
     { name = "seat-cpp"; category = "tiers"; kind = "drives-it"; purpose = "The seats: George's brains, seated by the .cpp conduit — the deep seat, the organs, the router."; }
     { name = "test-link"; category = "tiers"; kind = "drives-it"; purpose = "The Muse door: a test-only, key-only path that wakes when Muse first reaches for the machine."; }
     { name = "delta-loop"; category = "loops"; kind = "drives-it"; purpose = "Deltas: every failure and change, written down — the survival record and the upgrade list."; }
@@ -58,6 +59,7 @@
     { name = "task-limine-cmdline"; category = "tasks"; kind = "task"; purpose = "Set a kernel command-line parameter on the Omarchy host — the whole limine sequence as one named activation."; }
     { name = "task-logs"; category = "tasks"; kind = "task"; purpose = "Tail a unit's log — the last N lines, with the receipt header."; }
     { name = "task-restart-seat"; category = "tasks"; kind = "task"; purpose = "Restart a seat the safe way: by unit, PID-verified, never a bare pkill."; }
+    { name = "task-router"; category = "tasks"; kind = "task"; purpose = "Talk to the router: ask it a question in the search-bar grammar, check the queues, switch a mode, pause/pull/restore a plug, or fresh-cycle a tier — one named command, receipts printed."; }
     { name = "task-update-check"; category = "tasks"; kind = "task"; purpose = "What updates are waiting, per base — the read-only half of the update window."; }
     { name = "task-verify-source"; category = "tasks"; kind = "task"; purpose = "Prove an install source is good BEFORE anything partitions a disk."; }
     { name = "explainer-parity"; category = "knowledge"; kind = "explainer"; purpose = "Explainer: 'fully functional just as it is on the PC right now' — the acceptance criterion, in plain words."; }

@@ -12,7 +12,7 @@ physical camera); the flake declares what should be true, checks it, and drift
 lands as a delta. *task* = a named operation (`nix run .#<name>`). *sop* /
 *explainer* = knowledge shipped inside the system, versioned with what it describes.
 
-**60 blocks total**, in 9 categories:
+**62 blocks total**, in 9 categories:
 
 ## Foundation — the floor (5)
 
@@ -57,7 +57,7 @@ lands as a delta. *task* = a named operation (`nix run .#<name>`). *sop* /
 | **print** | drives-it | The printer just works (CUPS). |
 | **surfshark** | declares-and-verifies | Surfshark VPN: present on the PC tonight; declared, because no flake can package a proprietary client. |
 
-## Tiers & models (6)
+## Tiers & models (7)
 
 | Block | Kind | What it is |
 |-------|------|------------|
@@ -65,6 +65,7 @@ lands as a delta. *task* = a named operation (`nix run .#<name>`). *sop* /
 | **goose** | drives-it | Goose: the harness — conversation, model adapter, tool routing between the dashboard and the tiers. |
 | **hermes** | drives-it | Hermes: the frontier door — the gateway that talks to OpenRouter and the messaging platforms. |
 | **mcp-rings** | drives-it | The MCP rings: AI Core's own capability services — coding, files, memory, shell, sound, vision, voice, web. |
+| **router** | drives-it | The router: the always-seated traffic cop for the models. It watches every tier, decides who runs when, swaps task models in and out without ever interrupting one that's working, pauses or pulls plugs when the machine needs room, fixes failing pieces by cycling in a fresh copy, and answers the quick stuff itself — web search and quick actions — while the big brain is still thinking. |
 | **seat-cpp** | drives-it | The seats: George's brains, seated by the .cpp conduit — the deep seat, the organs, the router. |
 | **test-link** | drives-it | The Muse door: a test-only, key-only path that wakes when Muse first reaches for the machine. |
 
@@ -94,7 +95,7 @@ lands as a delta. *task* = a named operation (`nix run .#<name>`). *sop* /
 | **sound** | drives-it | Sound in and out: PipeWire, the speakers, the house's voice. |
 | **steam** | drives-it | Steam and the Sims: the house gaming block. |
 
-## Tasks — named operations (nix run .#<task>) (9)
+## Tasks — named operations (nix run .#<task>) (10)
 
 | Block | Kind | What it is |
 |-------|------|------------|
@@ -105,6 +106,7 @@ lands as a delta. *task* = a named operation (`nix run .#<name>`). *sop* /
 | **task-limine-cmdline** | task | Set a kernel command-line parameter on the Omarchy host — the whole limine sequence as one named activation. |
 | **task-logs** | task | Tail a unit's log — the last N lines, with the receipt header. |
 | **task-restart-seat** | task | Restart a seat the safe way: by unit, PID-verified, never a bare pkill. |
+| **task-router** | task | Talk to the router: ask it a question in the search-bar grammar, check the queues, switch a mode, pause/pull/restore a plug, or fresh-cycle a tier — one named command, receipts printed. |
 | **task-update-check** | task | What updates are waiting, per base — the read-only half of the update window. |
 | **task-verify-source** | task | Prove an install source is good BEFORE anything partitions a disk. |
 
