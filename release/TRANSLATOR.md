@@ -386,3 +386,78 @@ the build itself, not just on his machine:
   Tailscale are open, named in the Arch record.
 - The installer's own preseed verify leg grades only at a
   real-installer test; the rig's install path does not exercise it.
+
+## Addendum — 2026-12-16: the flake OS line lands in the repo (§19 probation)
+
+### Plain layer — what this push is
+
+- **The modular flake OS is in the repo for the first time.**
+  Since 2026-12-14 it lived as a working tree on the build PC;
+  this push imports the whole tree under `flakes/` — registry,
+  atoms, compositions, hosts, tools, grading records — plus its
+  design record and the sdb install plan.
+- **The registry is the config.** Sixty named blocks in nine
+  categories generate the base. You change the system by
+  changing the list, never by editing a running machine. Take a
+  block out of a composition and the base is what it was before
+  the block existed.
+- **One standard set of blocks, adjusted per machine — never
+  forked.** The PC runs the full spread; the laptop direction is
+  the same set trimmed to a console role; a node differs from
+  another only by adjustments the record names.
+- **The new composition, pc-sdb, is the probation install.** The
+  flake OS goes onto the PC's extra SSD and dual-boots beside
+  the Omarchy install already there, which stays untouched and
+  stays the default boot. The flake OS earns the whole machine
+  by being tested, on the owner's verdict — and the success
+  condition is the owner's own: if the OS is right, it replaces
+  everything except backups and delta records.
+- **The router is real, graded, and not yet in the shipped
+  system.** The always-seated arbiter block passed its lab
+  grades 8/8. It is being wired into the pc-sdb install as this
+  push is written; the wiring and its first live grade are a
+  follow-up commit, not part of this one.
+- **The README now tells the current truth.** The flake OS
+  leads as the current line; the baked-base release line
+  (Arch/Debian/CLI) is documented as the earlier, completed
+  line it is; the status section names what has receipts and
+  what does not — including that no bare-metal boot of the
+  flake OS has happened yet.
+
+### Precise layer — new claims → code / record
+
+| Plain claim | Where it lives / where it is proven |
+|---|---|
+| "Registry is the config; 60 blocks, 9 categories" | `flakes/registry.nix` (the list); `flakes/FLAKE-REGISTRY.md` (the rendered table of contents); `flakes/tools/gen_atoms.py` + `render_registry.py` (generation) |
+| "Same set, named adjustments only (node classes)" | Design record §18/§18b in `flakes/MODULAR-BASE-PROPOSAL-20261214.md`; compositions evaluate from the one registry |
+| "pc-sdb = pc with only the disk layout replaced" | `flakes/hosts/pc-sdb.nix` — imports `hosts/pc.nix`, replaces `fileSystems` wholesale via `lib.mkForce` (sdb1 ESP `AICOREBOOT` → /boot, sdb2 btrfs label `nixos` subvol `@` → /, sdb3 ext4 `CommunityData` → /mnt/community-storage, sda1 /mnt/storage unchanged) |
+| "§19 probation: Omarchy intact + default; OS earns the machine" | Design record §19 (ruling, 2026-12-16 12:10–12:13 ET) + §19b (same-day execution authorization, 12:36 ET) in `flakes/MODULAR-BASE-PROPOSAL-20261214.md`; plan `flakes/INSTALL-SDB-DUALBOOT-PLAN.md` (GPT layout, verified hold-copy of kept files, one Limine chainload entry, rollback) |
+| "Both compositions evaluate; shipped line unbroken" | `flakes/flake.nix` — `nixosConfigurations.{pc,vm,pc-sdb}`, `packages.iso-sdb`, `checks.pc-sdb-evaluates`; eval receipts in the install-prep report (pc and pc-sdb drvPaths both resolve) |
+| "Router built + graded 8/8, deliberately unregistered" | `flakes/atoms/router/` + `flakes/atoms/task-router/` (incl. `atoms/router/UNREGISTERED.md`); registry-check reports exactly the two held items (router, task-router) and nothing else |
+| "Install paths: NVMe endgame + sdb probation" | `flakes/INSTALL.md` (verify-source step 0, NVMe labels per `hosts/pc.nix`, secrets by the owner's hands) and `flakes/INSTALL-SDB-DUALBOOT-PLAN.md` steps 0–10 |
+| "Secrets in the tree are ciphertext only" | `flakes/secrets/pc.yaml` — sops/age `ENC[...]` values; no plaintext credential is committed |
+| "Grading receipts ride with the tree" | `flakes/grading/` (atom grades, build logs incl. the 2026-12-15 ISO build log) |
+
+### Honest state at this addendum
+
+- This push rides a new branch, `flake-os-20261216`, based on
+  the last pushed commit (5ee50ee). The three local-only shadow
+  commits on `cpp-base-20261122` (the truth-bomb staging,
+  ddf1667 / 5b63db3 / deed938) are **not** in this push — their
+  no-push hold stands until the owner names them.
+- The router integration (registry render + router wired into
+  the pc-sdb composition) is the install run's work, landing
+  with the install itself; it will arrive as a follow-up commit
+  on this branch. This push's registry still shows the router
+  held, because at this commit point it is.
+- The sdb install was mid-flight when this push was prepared
+  (verified hold-copy running). Any tree change the install run
+  makes after this commit point rides the same follow-up commit.
+- Excluded from the import, by name: the build-output symlinks
+  (`result`, `result-iso`, `result-pc`, `result-vm`) and two
+  editor backups (`flake.nix.pre-sdbvariant`,
+  `hosts/vm.nix.pre-stagingkey`). A `flakes/.gitignore` now
+  keeps them out. In the main checkout, four pre-existing
+  untracked backup files remain uncommitted, untouched.
+- No bare-metal claim is made anywhere in this push: first
+  boot is the owner's, and the metal verdict is his.
