@@ -461,3 +461,59 @@ the build itself, not just on his machine:
   untracked backup files remain uncommitted, untouched.
 - No bare-metal claim is made anywhere in this push: first
   boot is the owner's, and the metal verdict is his.
+
+## Addendum — 2026-12-16 (follow-up): the router integration lands (§19b/§20b)
+
+### Plain layer — what changed
+
+- **The router is in the system now.** The registry was
+  rendered with the router and its task companion included —
+  62 blocks where there were 60 — and the registry check
+  passes with them in. The pc-sdb composition switches the
+  router on, with its CPU plan, and the dual-boot install on
+  the extra SSD was carried out on 2026-12-16 with the router
+  inside it.
+- **The router also exists as a drop-in container.** The same
+  router is packaged as an OCI image; the image was built and
+  smoke-tested (it starts and answers), and the image file is
+  staged with the deliverables on the build machine and
+  inside the installed system. The image itself is not in
+  this repo — its build definition is.
+- **A safety fix rode along.** A tier whose spec names no
+  systemd unit is an external tier — the protected camera
+  recorder is the standing example. The router now states
+  plainly that such tiers are observed, never actuated, and
+  skips them in every control path. The router's acceptance
+  grade was re-run after the fix: 8/8.
+- **What has NOT happened:** no bare-metal boot of the flake
+  OS yet. The router's first live systemd plug-actuation
+  grade — the one grade this integration still owes — lands
+  at the owner's first boot. Nothing in this commit upgrades
+  that claim.
+
+### Precise layer — new claims → code / record
+
+| Plain claim | Where it lives / where it is proven |
+|---|---|
+| "Registry rendered at 62 blocks; check passes with the router in" | `flakes/registry.nix` (entries `router`, `task-router`); `flakes/FLAKE-REGISTRY.md` (the rendered table); pre-render backups (`registry.nix.pre-router`, `FLAKE-REGISTRY.md.pre-router`) stay on the build machine, excluded by `flakes/.gitignore` |
+| "Router enabled in the pc-sdb composition" | `flakes/hosts/pc-sdb.nix` — `aicore.blocks.router.enable = true;` + `aicore.blocks.router.cpuPlan.enable = true;` |
+| "Drop-in container: same router, OCI-packaged" | `flakes/flake.nix` — the `router-image` package (`pkgs.dockerTools.buildLayeredImage`, name `aicore-router`, tag `20261216`; the bundle is `atoms/router/routerd.py` + `tiers.json` + the rendered `FLAKE-REGISTRY.md` as its corpus). The built image tar lives with the deliverables, not in git |
+| "External tiers are observed, never actuated" | `flakes/atoms/router/routerd.py` — `tier_external` events plus unit guards in the start/stop/status control paths (a spec with no `unit`, or no `cmd`, is skipped by design) |
+| "Acceptance re-graded 8/8 after the fix" | `flakes/grading/router-grade/grade-summary.json` (`all_pass: true`, 8 properties) + `flakes/grading/router-grade/events.jsonl` |
+| "The 2026-12-15 hold record is provenance, not current state" | `flakes/atoms/router/UNREGISTERED.md` — status header added 2026-12-16 on top of the original hold text |
+
+### Honest state at this addendum
+
+- This is the follow-up commit the 2026-12-16 flake import
+  named: at that commit point the integration had not landed,
+  so that push's registry honestly showed the router held.
+  This commit carries the landed state.
+- The sdb install is complete as an install (system on disk,
+  boot entry added, Omarchy default verified by readback) —
+  and unproven as a boot. First boot is the owner's; the live
+  systemd plug-actuation grade and the metal verdict land
+  there or not at all.
+- The design record in the tree still ends at §19b; the
+  same-day §§20–22 filings (wrap-up posture, the router
+  correction, the mode set, the purpose statement) live on
+  the build line's record and are not in this commit.

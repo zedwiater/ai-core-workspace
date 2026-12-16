@@ -35,7 +35,7 @@ it from the list and the base is exactly as it was. A block whose
 state cannot be seen from the registry fails the design's test
 even if it functions.
 
-- **60 blocks in 9 categories**, all passing their atom grades.
+- **62 blocks in 9 categories**, all passing their atom grades.
   The table of contents is `flakes/FLAKE-REGISTRY.md`.
 - **One standard set, three node classes** (design record §18):
   nodes differ only by named adjustments — tiers, loops, paths,
@@ -50,10 +50,16 @@ even if it functions.
 - **The router** — an always-seated arbiter and quick-action /
   web executor that works beside the big model (invoked last,
   holding all equipment) — is built and graded 8/8 as blocks
-  (`flakes/atoms/router`, `flakes/atoms/task-router`). It is
-  being wired into the pc-sdb install as this is written; its
-  first live systemd grade lands at that install's first boot.
-  Until then it is in no shipped image, deliberately.
+  (`flakes/atoms/router`, `flakes/atoms/task-router`),
+  registered in the registry (62 blocks), and wired into the
+  pc-sdb install (`aicore.blocks.router.enable` with its CPU
+  plan), which was installed on the extra SSD on 2026-12-16.
+  It is also packaged as a drop-in OCI container
+  (`aicore-router:20261216`) — built, smoke-tested, and staged
+  with the deliverables on the build machine, so it can be
+  loaded and run without a rebuild. Its first live systemd
+  plug-actuation grade is still owed, at that install's first
+  boot.
 - **Images:** the current PC-composition build,
   `aicore-flake-os-20261215.iso`, lives with the deliverables on
   the build machine. Install paths: `flakes/INSTALL.md` (the
@@ -167,16 +173,22 @@ that order, and out loud.
 
 ## Status — read this before the rest
 
-**Flake line (current).** 60/60 atom grades pass; the staging
+**Flake line (current).** 62/62 registry blocks carry passing
+grades (the router pair's is its §15 acceptance grade, re-run
+8/8 after the external-tier fix named below); the staging
 guest stands at parity with the PC composition and is graded;
 the current ISO was built 2026-12-15. The §19 sdb dual-boot
-install is executing on 2026-12-16 — kept files held aside
-verified, the variant evaluated clean beside the shipped
-composition. **No bare-metal boot of the flake OS has happened
+install executed on 2026-12-16 — kept files held aside
+verified and restored, the variant installed on the extra SSD
+beside the shipped composition, Omarchy intact and default. **No bare-metal boot of the flake OS has happened
 yet**: the first boot is the owner's, with first-boot secrets
 by his hands, and nothing on metal is claimed graded until
-that boot and his verdict. The router's integration into the
-pc-sdb install lands with that install; its live grade is owed
+that boot and his verdict. The router's integration landed
+with that install — registry rendered at 62 blocks, router
+enabled in the pc-sdb composition, drop-in container built
+and smoke-tested, and the external-tier fix in `routerd.py`
+(a tier whose spec names no unit is observed, never actuated)
+re-graded 8/8. Its live systemd plug-actuation grade is owed
 at first boot. Named open items on this line: the atom
 generators' install text still names the NVMe path (a
 generator-edit + re-grade pass is owed), and the laptop flake
