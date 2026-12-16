@@ -1,0 +1,22 @@
+{
+  "name": "obs",
+  "kind": "drives-it",
+  "category": "daily",
+  "provenance": "upstream-wrapped",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "OBS Studio: recording and streaming for content work.",
+    "precise": "Wraps nixpkgs obs-studio (tonight 32.2.2 pacman). Scenes/profiles live in ~/.config/obs-studio on the old root \u2014 re-provisioned by the install path; the atom carries the program."
+  },
+  "needs": [
+    "daily-os"
+  ],
+  "offers": [
+    "app:obs"
+  ],
+  "connectors": [
+    "wayland"
+  ],
+  "inventorySource": "inventory/08-packages.txt",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

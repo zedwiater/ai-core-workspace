@@ -1,0 +1,24 @@
+{
+  "name": "transcript",
+  "kind": "drives-it",
+  "category": "loops",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Transcription: every heard word becomes text the system can think with.",
+    "precise": "The transcription pipe as captured: mic segments + roam segments -> transcription legs (roam-transcribe timer: peak roam transcription; mic-watch hi/router mode via george-chat :8091). Transcripts feed the sense loop (sense-inputs atom) and dwell. Engine state rides with seat-cpp (the seats do the transcribing tonight) \u2014 no separate STT engine is seated on this host tonight; see dictation atom for the dictation-side gap."
+  },
+  "needs": [
+    "mic",
+    "seat-cpp"
+  ],
+  "offers": [
+    "text:transcripts"
+  ],
+  "connectors": [
+    "systemd-timers",
+    "http:loopback"
+  ],
+  "inventorySource": "inventory/03-units-user.txt",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

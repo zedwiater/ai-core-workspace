@@ -1,0 +1,30 @@
+{
+  "name": "mcp-rings",
+  "kind": "drives-it",
+  "category": "tiers",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "The MCP rings: AI Core's own capability services \u2014 coding, files, memory, shell, sound, vision, voice, web.",
+    "precise": "The 8 system services ai-mcp-{coding,files,memory,shell,sound,vision,voice,web} on loopback :9101-:9108 (code at /opt/ai-core/rings/{state,actuation,atmosphere}) + the ai-mcp-dwell user bridge unit (the bridge is replaced by the system unit at install, per its own description). /opt/ai-core is an install artifact of the AIOS line: re-provisioned-by-script in the install path. MCP here = the house Machine Capability Protocol shape (records), served as local services the tiers call."
+  },
+  "needs": [
+    "host-base"
+  ],
+  "offers": [
+    "mcp:coding",
+    "mcp:files",
+    "mcp:memory",
+    "mcp:shell",
+    "mcp:sound",
+    "mcp:vision",
+    "mcp:voice",
+    "mcp:web"
+  ],
+  "connectors": [
+    "http:loopback",
+    "systemd"
+  ],
+  "inventorySource": "inventory/02-units-system.txt + 04-ports.txt + 15-units-detail.txt",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

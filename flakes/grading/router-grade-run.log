@@ -1,0 +1,41 @@
+GRADE presence-gate: PASS — presence off -> flowed=False; roam confirms presence -> flowed=True
+GRADE a-non-interruption: PASS — alpha job_end ts=1797318595.35; rotate_out ts=1797318595.57 (after boundary); alpha first signal ts=1797318595.361; beta job done after queued rotation; resident pid stable=True, resident signals=[]; protected pid stable=True, protected signals=[]
+GRADE b-mode-queue: PASS — two concurrent mode swaps applied without interleave=True; every rotate_in preceded by a heads_up for its tier=True
+GRADE c-plug-pause-pull: PASS — heartbeat running 106->109, frozen during pause 109==109, resumed 113>109; resident pause refused=True; protected pull refused=True; idle rotating pull=task-gamma
+GRADE d1-fresh-cycle-on-failure: PASS — killed pid 9206 -> fresh_cycle new_pid=9264 healthy=True downtime=0.91s; resident+protected pids untouched=True; no reboot (harness + router never restarted)
+Exception in thread Thread-5 (alpha_job2):
+Traceback (most recent call last):
+  File "/nix/store/vm6nxpp97fxgczw00bwkxdqdm2an3n95-python3-3.13.12/lib/python3.13/threading.py", line 1044, in _bootstrap_inner
+    self.run()
+    ~~~~~~~~^^
+  File "/nix/store/vm6nxpp97fxgczw00bwkxdqdm2an3n95-python3-3.13.12/lib/python3.13/threading.py", line 995, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/src/atoms/router/tests/grade_router.py", line 262, in alpha_job2
+    abox["r"] = call("/infer", {"tier": "task-alpha", "dur": 3.0, "label": "alpha-degraded-job"})
+                ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/src/atoms/router/tests/grade_router.py", line 103, in call
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/nix/store/vm6nxpp97fxgczw00bwkxdqdm2an3n95-python3-3.13.12/lib/python3.13/urllib/request.py", line 189, in urlopen
+    return opener.open(url, data, timeout)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/nix/store/vm6nxpp97fxgczw00bwkxdqdm2an3n95-python3-3.13.12/lib/python3.13/urllib/request.py", line 495, in open
+    response = meth(req, response)
+  File "/nix/store/vm6nxpp97fxgczw00bwkxdqdm2an3n95-python3-3.13.12/lib/python3.13/urllib/request.py", line 604, in http_response
+    response = self.parent.error(
+        'http', request, response, code, msg, hdrs)
+  File "/nix/store/vm6nxpp97fxgczw00bwkxdqdm2an3n95-python3-3.13.12/lib/python3.13/urllib/request.py", line 533, in error
+    return self._call_chain(*args)
+           ~~~~~~~~~~~~~~~~^^^^^^^
+  File "/nix/store/vm6nxpp97fxgczw00bwkxdqdm2an3n95-python3-3.13.12/lib/python3.13/urllib/request.py", line 466, in _call_chain
+    result = func(*args)
+  File "/nix/store/vm6nxpp97fxgczw00bwkxdqdm2an3n95-python3-3.13.12/lib/python3.13/urllib/request.py", line 613, in http_error_default
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+urllib.error.HTTPError: HTTP Error 500: Internal Server Error
+GRADE d2-predictive-cycle: PASS — predictive_warning ts=1797318603.97 BEFORE any failure; job ran to boundary ts=1797318604.18; predictive fresh_cycle ts=1797318605.10 (>= boundary), healthy=True, new pid=9279 vs degraded pid=9175
+GRADE e-parallel-lane+grammar: PASS — web leg done ts=1797318605.90 inside big job window [1797318605.20,1797318610.20] overlap=True; 'George ...' route=george escalations 0->1 (only on specifier); 'system ...' route=index options all index=True; smart apps lead for action asks: time->smart_app, layout->smart_app
+GRADE residents-untouched: PASS — sense-ear pid 9097 stable, signals=[]; frigate-mock pid 9101 stable, signals=[]
+GRADE-SUMMARY {"presence-gate": true, "a-non-interruption": true, "b-mode-queue": true, "c-plug-pause-pull": true, "d1-fresh-cycle-on-failure": true, "d2-predictive-cycle": true, "e-parallel-lane+grammar": true, "residents-untouched": true}
+router grade rc=0 workdir=/tmp/router-grade.tkoY8E
+GRADE_RC=0

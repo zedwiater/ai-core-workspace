@@ -1,0 +1,24 @@
+{
+  "name": "game-stream",
+  "kind": "drives-it",
+  "category": "daily",
+  "provenance": "upstream-wrapped",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Sunshine + Moonlight: the PC's screen on any TV in the house.",
+    "precise": "Wraps nixpkgs sunshine (host, user service; tonight app-dev.lizardbyte.app.Sunshine + sunshine 2026.914 pacman, ports 47984-48010) and moonlight-qt (client, 6.2.0 tonight)."
+  },
+  "needs": [
+    "daily-os"
+  ],
+  "offers": [
+    "stream:game-host",
+    "stream:game-client"
+  ],
+  "connectors": [
+    "net:lan",
+    "wayland"
+  ],
+  "inventorySource": "inventory/04-ports.txt + 08-packages.txt",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

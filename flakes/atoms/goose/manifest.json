@@ -1,0 +1,25 @@
+{
+  "name": "goose",
+  "kind": "drives-it",
+  "category": "tiers",
+  "provenance": "upstream-wrapped",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Goose: the harness \u2014 conversation, model adapter, tool routing between the dashboard and the tiers.",
+    "precise": "Wraps nixpkgs goose-cli (v1.63.0 staged hash-verified by the build line; nixpkgs package graded at build). Adopted 2026-12-12 as the harness leg ONLY: no ambient root, AIOS services + deterministic floor authoritative, LifeOS canonical (Goose memory at most a cache), locked config + live extension-list probe at seating (its stock posture is the opposite of the graded boundary). On tonight's PC, Goose is not in the running set (it is graded in the Debian Goose image) \u2014 carried here by Zak's adoption ruling; receipt: READY-WITH-NAMED-GAP for tonight-parity, by design not by omission."
+  },
+  "needs": [
+    "seat-cpp",
+    "mcp-rings"
+  ],
+  "offers": [
+    "harness:conversation",
+    "harness:tool-routing"
+  ],
+  "connectors": [
+    "acp:stdio",
+    "mcp"
+  ],
+  "inventorySource": "GOOSE-SWAP-BUILD-20261212.md + goose-stage/",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

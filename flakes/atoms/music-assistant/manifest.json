@@ -1,0 +1,25 @@
+{
+  "name": "music-assistant",
+  "kind": "drives-it",
+  "category": "services",
+  "provenance": "adapted",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Music Assistant: music and announcements on the house speakers (including Mason's meds).",
+    "precise": "OCI ghcr.io/music-assistant/server:latest (tonight). Players: kitchen_speaker_2, basement_speaker_3 (Google Cast). State (providers, players, queue) lives in the container's data on the old root \u2014 re-provisioned-by-script; provider credentials are secrets (sops-provisioned, never captured)."
+  },
+  "needs": [
+    "docker",
+    "sound"
+  ],
+  "offers": [
+    "audio:announcements",
+    "audio:music"
+  ],
+  "connectors": [
+    "oci-containers",
+    "cast"
+  ],
+  "inventorySource": "inventory/05-docker.txt + records (MA players, meds automations)",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

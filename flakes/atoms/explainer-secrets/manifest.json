@@ -1,0 +1,22 @@
+{
+  "name": "explainer-secrets",
+  "kind": "explainer",
+  "category": "knowledge",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "describes": "secrets-path",
+  "purpose": {
+    "plain": "Explainer: why no secret is ever inside the image, and how secrets arrive at first boot.",
+    "precise": "Bilingual (PLAIN + PRECISE) explainer shipped inside the system and versioned with what it describes (secrets-path), so it cannot drift from it. Content renders from the same manifest discipline as the registry."
+  },
+  "needs": [],
+  "offers": [
+    "knowledge:explainer-secrets"
+  ],
+  "connectors": [
+    "cli:nix-run",
+    "doc:share"
+  ],
+  "inventorySource": "records + this build's own design decisions",
+  "blockTest": "content installs to share/aicore-knowledge and prints via nix run"
+}

@@ -1,0 +1,25 @@
+{
+  "name": "sensor-ego",
+  "kind": "declares-and-verifies",
+  "category": "devices",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Sensor Ego (Sentinel): the resident watcher on the Pi \u2014 declared here, driven by its own node's composition.",
+    "precise": "The Pi 5 node (raspberrypi, 100.87.222.7 / LAN 192.168.68.97) hosts the mediamtx camera relay + the ear/eye periphery the PC-side sensor-ego-v3 services consume. This PC composition DECLARES the node's expected shape and verifies its endpoints (relay paths, spike sources); the Pi's own flakes belong to the Pi node's registry (sibling composition, same atom language). George/Sensor Ego orientation doctrine (records) binds the relationship, not this atom's config."
+  },
+  "needs": [
+    "lan",
+    "tailscale"
+  ],
+  "offers": [
+    "node:pi5-declared",
+    "relay:cameras"
+  ],
+  "connectors": [
+    "probe:rtsp/http",
+    "delta-out"
+  ],
+  "inventorySource": "house records (Sensor Ego) + inventory/09-frigate.txt (relay paths)",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

@@ -1,0 +1,25 @@
+{
+  "name": "wave-sunday",
+  "kind": "drives-it",
+  "category": "loops",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "wave-sunday: the dweller/organ stack \u2014 LIVE PRODUCTION, the wave harness's home.",
+    "precise": "dweller.service (resident wrapper for the wave harness, ~/wave-sunday -> /mnt/storage/wave-sunday) + relay.service (Wave L2 relay :8095: queue, progress, fidelity gate; REASON_BASE_URL :8090, CHAT_BASE_URL :8080). Code + data live on /mnt/storage/wave-sunday \u2014 persists-by-placement, byte-exact relocation verified 2026-12-14. PRODUCTION PROTECTION: this atom's services are never stopped, restarted, or starved by build work; the compile runs niced around them."
+  },
+  "needs": [
+    "seat-cpp",
+    "storage"
+  ],
+  "offers": [
+    "wave:dweller",
+    "wave:relay"
+  ],
+  "connectors": [
+    "systemd-user",
+    "http:loopback"
+  ],
+  "inventorySource": "inventory/03-units-user.txt + 15-units-detail.txt + 16-wave-gpu-apps.txt",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

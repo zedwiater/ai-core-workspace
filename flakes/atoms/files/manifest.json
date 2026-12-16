@@ -1,0 +1,25 @@
+{
+  "name": "files",
+  "kind": "drives-it",
+  "category": "services",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Files as a service: the AI Core file ring and the house's shared folders.",
+    "precise": "The file path tonight is the AI Core MCP files ring (ai-mcp-files, part of mcp-rings atom) plus plain filesystem access over SSH/Tailscale. No syncthing or NAS share daemon was found running tonight \u2014 named honestly: this atom carries the MCP file leg + declares the shared roots (/mnt/storage, ~/Documents etc.); a sync daemon is a composition choice, not a tonight-function."
+  },
+  "needs": [
+    "mcp-rings",
+    "storage"
+  ],
+  "offers": [
+    "files:mcp",
+    "files:shared-roots"
+  ],
+  "connectors": [
+    "mcp:stdio/http",
+    "ssh"
+  ],
+  "inventorySource": "inventory/02-units-system.txt (ai-mcp-files)",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

@@ -1,0 +1,55 @@
+=== wave-sunday ===
+backups
+bin
+data
+ego-reference
+eval
+eval-router
+harness
+hermes
+notes
+relay
+reports
+router
+scripts
+staging
+sudo-setup.sh
+=== models ===
+/mnt/storage/wave-sunday/data/models/qwen3.5-9b-gguf/Qwen3.5-9B-Rollup-v5-Q4_K_M.gguf
+/mnt/storage/wave-sunday/data/models/qwen3.5-9b-gguf/Qwen3.5-9B-Q4_K_M.gguf
+/mnt/storage/wave-sunday/data/models/gemma-3-1b-gguf/google_gemma-3-1b-it-Q4_K_M.gguf
+/mnt/storage/wave-sunday/data/models/qwen3-30b-a3b-gguf/Qwen3-30B-A3B-Instruct-2507-Q4_K_M.gguf
+/mnt/storage/wave-sunday/data/models/qwen2.5-3b-gguf/qwen2.5-3b-instruct-q4_k_m.gguf
+/mnt/storage/wave-sunday/data/models/qwen2.5-7b-gguf/Qwen2.5-7B-Instruct-Q4_K_M.gguf
+/mnt/storage/wave-sunday/data/models/gemma-3-4b-gguf/mmproj-model-f16.gguf
+/mnt/storage/wave-sunday/data/models/gemma-3-4b-gguf/google_gemma-3-4b-it-Q4_K_M.gguf
+/mnt/storage/wave-sunday/data/models/qwen3.5-4b-gguf/Qwen3.5-4B-Q4_K_M.gguf
+=== gpu ===
+04:00.0 VGA compatible controller: Advanced Micro Devices, Inc. [AMD/ATI] Lexa PRO [Radeon 540/540X/550/550X / RX 540X/550/550X] (rev c7)
+0c:00.0 VGA compatible controller: Advanced Micro Devices, Inc. [AMD/ATI] Navi 23 [Radeon RX 6600/6600 XT/6600M] (rev c1)
+by-path
+card1
+card2
+renderD128
+renderD129
+=== steam/brave ===
+moonlight-qt 6.2.0-1
+steam 1.0.0.87-3
+steam-devices 1.0.0.87-3
+sunshine 2026.914.233613-1
+/usr/bin/steam
+=== compose dirs ===
+/home/dezritawre/.hermes/hermes-agent/docker-compose.windows.yml
+/home/dezritawre/.hermes/hermes-agent/docker-compose.yml
+/home/dezritawre/frigate-pc/docker-compose.yml
+/home/dezritawre/homeassistant/docker-compose.yml
+/home/dezritawre/immich/docker-compose.yml
+=== immich ===
+library
+=== frigate storage ===
+config
+docker-compose.yml
+docker-compose.yml.bak-20261115-wireit
+docker-compose.yml.bak-20261124-0183
+mosquitto
+up.log

@@ -1,0 +1,26 @@
+1.104.2
+  tailscale commit: c3430f0d2b8a1d646ad3ae867e3470bac07f1fe0-dirty
+  long version: 1.104.2
+  go version: go1.27.3-X:nodwarf5
+100.82.181.57   dezritawre-oma   zedwiater2@  linux    -                                                                                             
+100.102.92.69   aivisionhz       zedwiater2@  linux    offline, last seen 226d ago                                                                   
+100.87.32.40    debian-1         zedwiater2@  linux    offline, last seen 21h ago                                                                    
+100.67.131.39   debian           zedwiater2@  linux    offline, last seen 4d ago                                                                     
+100.73.150.26   dezritawre-arch  zedwiater2@  linux    offline, last seen 30d ago                                                                    
+100.90.207.62   dezritawrepc     zedwiater2@  linux    offline, last seen 104d ago                                                                   
+100.75.101.22   dezritawrew      zedwiater2@  windows  offline, last seen 111d ago                                                                   
+100.66.37.85    endevlapdez      zedwiater2@  linux    active; relay "mia"; offline, last seen 1d ago, tx 14196 rx 0                                 
+100.68.166.27   iphone182        zedwiater2@  iOS      -                                                                                             
+100.123.242.52  linode-outpost   zedwiater2@  linux    active; offers exit node; direct [2600:3c02::2000:95ff:fe2e:1d86]:41641, tx 131032 rx 159888  
+100.109.211.98  localhost-0      zedwiater2@  linux    -                                                                                             
+100.124.164.24  muse             zedwiater2@           active; relay "nyc", tx 169072 rx 98920                                                       
+100.66.247.86   pihole-pi-4      zedwiater2@  linux    -                                                                                             
+100.87.222.7    raspberrypi      zedwiater2@  linux    -                                                                                             
+
+# Health check:
+#     - Some peers are advertising routes but --accept-routes is false
+
+# Funnel on:
+#     - https://dezritawre-oma.rove-parrotfish.ts.net
+
+100.82.181.57

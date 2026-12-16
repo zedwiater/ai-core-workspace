@@ -1,0 +1,20 @@
+{
+  "name": "task-headroom",
+  "kind": "task",
+  "category": "tasks",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Can this box take heavy work right now? The pre-flight check before any compile or batch.",
+    "precise": "The records' PC headroom rule as one probe: who is interactive (family use wins \u2014 any interactive user means NO heavy work), load average, free memory, swap, and the production units' state. Prints a GO / NO-GO receipt. Read-only."
+  },
+  "needs": [],
+  "offers": [
+    "task:task-headroom"
+  ],
+  "connectors": [
+    "cli:nix-run"
+  ],
+  "inventorySource": "records: recurring operations of this stack (AGENTS.md lessons, production checks, restart discipline)",
+  "blockTest": "activates by name (nix run .#<task>) and prints its receipt output"
+}

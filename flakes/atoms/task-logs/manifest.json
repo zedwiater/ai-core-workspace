@@ -1,0 +1,20 @@
+{
+  "name": "task-logs",
+  "kind": "task",
+  "category": "tasks",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Tail a unit's log \u2014 the last N lines, with the receipt header.",
+    "precise": "journalctl wrapper: task-logs <unit> [lines] [user|system]. The log-tail operation the stack recurs to when a loop or seat misbehaves."
+  },
+  "needs": [],
+  "offers": [
+    "task:task-logs"
+  ],
+  "connectors": [
+    "cli:nix-run"
+  ],
+  "inventorySource": "records: recurring operations of this stack (AGENTS.md lessons, production checks, restart discipline)",
+  "blockTest": "activates by name (nix run .#<task>) and prints its receipt output"
+}

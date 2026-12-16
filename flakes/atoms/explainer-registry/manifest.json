@@ -1,0 +1,22 @@
+{
+  "name": "explainer-registry",
+  "kind": "explainer",
+  "category": "knowledge",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "describes": "registry",
+  "purpose": {
+    "plain": "Explainer: the registry is the config \u2014 how this system is changed.",
+    "precise": "Bilingual (PLAIN + PRECISE) explainer shipped inside the system and versioned with what it describes (registry), so it cannot drift from it. Content renders from the same manifest discipline as the registry."
+  },
+  "needs": [],
+  "offers": [
+    "knowledge:explainer-registry"
+  ],
+  "connectors": [
+    "cli:nix-run",
+    "doc:share"
+  ],
+  "inventorySource": "records + this build's own design decisions",
+  "blockTest": "content installs to share/aicore-knowledge and prints via nix run"
+}

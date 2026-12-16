@@ -1,0 +1,24 @@
+{
+  "name": "delta-loop",
+  "kind": "drives-it",
+  "category": "loops",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Deltas: every failure and change, written down \u2014 the survival record and the upgrade list.",
+    "precise": "The delta stream as captured: failure-watchdog (ledger sweep + digest), transduction-rollup (daily evolution ledger, receipts only), held-logic compile, identity-reaper. Fails -> deltas -> upgrade list (2026-12-02 doctrine). Delta/state files live in george-lab state (root disk) \u2014 re-provisioned-by-script; new deltas accrue from first boot. This atom is the sense loop's memory leg as much as the ledger's."
+  },
+  "needs": [
+    "george-loops"
+  ],
+  "offers": [
+    "deltas:stream",
+    "deltas:ledger"
+  ],
+  "connectors": [
+    "systemd-timers",
+    "filesystem"
+  ],
+  "inventorySource": "inventory/03-units-user.txt",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

@@ -1,0 +1,20 @@
+{
+  "name": "task-restart-seat",
+  "kind": "task",
+  "category": "tasks",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Restart a seat the safe way: by unit, PID-verified, never a bare pkill.",
+    "precise": "The records' restart class: bare pkill once killed the operator's own shell (self-match). This task restarts via systemctl --user restart <unit> (unit-scoped, no pattern matching), records MainPID before/after, and polls the seat health endpoint until it answers or times out. Receipt carries old PID, new PID, health verdict."
+  },
+  "needs": [],
+  "offers": [
+    "task:task-restart-seat"
+  ],
+  "connectors": [
+    "cli:nix-run"
+  ],
+  "inventorySource": "records: recurring operations of this stack (AGENTS.md lessons, production checks, restart discipline)",
+  "blockTest": "activates by name (nix run .#<task>) and prints its receipt output"
+}

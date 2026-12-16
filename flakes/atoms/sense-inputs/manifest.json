@@ -1,0 +1,28 @@
+{
+  "name": "sense-inputs",
+  "kind": "drives-it",
+  "category": "loops",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Sense inputs: transcripts, snapshots, audio spikes \u2014 the raw material the downtime sense loop reads.",
+    "precise": "The collectors per the glossary definition of Sense: spike pipes (sensor-ego-v3-spike-pipe ear anomalies, eye-spike-pipe sight anomalies -> state/spike_stream.jsonl), presence daemon (input/door/net witnesses), arrival-watcher (clip-delta), emergency-alert (slaps.jsonl -> Telegram), cam-consistency-sampler, dns-collect (Pi-hole DNS archive pull \u2014 the DNS-evidence leg), ha-assumption-feed (HA state changes as assumptions that chase data). The sense loop itself (story formation + outreach testing) runs in the nightly window per LOOP-LOCKDOWN-SPEC \u2014 proposed values await Zak's red pen; this atom carries the INPUT side, which exists tonight."
+  },
+  "needs": [
+    "mic",
+    "cameras",
+    "transcript",
+    "home-assistant"
+  ],
+  "offers": [
+    "sense:spike-stream",
+    "sense:presence",
+    "sense:assumptions"
+  ],
+  "connectors": [
+    "systemd-user",
+    "filesystem:jsonl"
+  ],
+  "inventorySource": "inventory/03-units-user.txt",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

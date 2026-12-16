@@ -1,0 +1,25 @@
+{
+  "name": "tailscale",
+  "kind": "drives-it",
+  "category": "network",
+  "provenance": "upstream-wrapped",
+  "upstreamModule": "nixos/modules/services/networking/tailscale.nix",
+  "purpose": {
+    "plain": "The tailnet door: every machine reachable by name, key-only, from anywhere.",
+    "precise": "Wraps services.tailscale (captured v1.104.2). PC node dezritawre-oma 100.82.181.57. Tonight's posture carried: no advertised routes, no exit node selected (linode-outpost offers one), Funnel on dezritawre-oma.ts.net, RouteAll=false. Unattended auth key is a provisioned secret (sops), never in the image."
+  },
+  "needs": [
+    "sops:tailscale-auth-key (provisioned at first boot)"
+  ],
+  "offers": [
+    "tailnet-membership",
+    "tailscale-ssh",
+    "funnel:dezritawre-oma"
+  ],
+  "connectors": [
+    "net:tailnet",
+    "ssh"
+  ],
+  "inventorySource": "inventory/07-tailscale.txt",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

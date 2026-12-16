@@ -1,0 +1,22 @@
+{
+  "name": "docker",
+  "kind": "drives-it",
+  "category": "foundation",
+  "provenance": "upstream-wrapped",
+  "upstreamModule": "nixos/modules/virtualisation/docker.nix",
+  "purpose": {
+    "plain": "The container engine the house stacks ride on.",
+    "precise": "Wraps virtualisation.docker (tonight docker 29.9 + compose 5.6, containerd). Carries the engine only; the stacks are their own atoms (frigate, immich, home-assistant, music-assistant)."
+  },
+  "needs": [
+    "host-base"
+  ],
+  "offers": [
+    "containers:docker"
+  ],
+  "connectors": [
+    "systemd"
+  ],
+  "inventorySource": "inventory/05-docker.txt + 08-packages.txt",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

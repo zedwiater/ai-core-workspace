@@ -1,0 +1,94 @@
+NAME          SIZE TYPE  MOUNTPOINT                      FSTYPE
+sda           3.6T disk                                  
+`-sda1        3.6T part  /mnt/storage                    ext4
+sdb         476.9G disk  /mnt/community-storage          ext4
+sdc             0B disk                                  
+sdd             0B disk                                  
+sde           3.7G disk                                  
+`-sde1        3.7G part  /run/media/dezritawre/19CF-2C76 vfat
+zram0        46.9G disk  [SWAP]                          swap
+nvme0n1     465.8G disk                                  
+|-nvme0n1p1     2G part  /boot                           vfat
+`-nvme0n1p2 463.8G part                                  crypto_LUKS
+  `-root    463.7G crypt /home                           btrfs
+=== df ===
+Filesystem        Size  Used Avail Use% Mounted on
+/dev/mapper/root  464G  317G  147G  69% /
+/dev/sda1         3.6T  2.3T  1.4T  64% /mnt/storage
+/dev/mapper/root  464G  317G  147G  69% /home
+=== /mnt/storage top ===
+NasHZ
+ai-core-index
+backups
+birth-kit
+bonsai-trial
+bonsai-trial-build.log
+bonsai-trial-build.sh
+dump
+field_engine
+frigate
+images
+immich
+lrswap_test.jpg
+neurodata
+nvr
+nvr-archive
+nvr-loops
+pi-archive
+template
+wave-sunday
+=== home top ===
+106521
+41
+48h,
+Documents
+Downloads
+Music
+Pictures
+Projects
+SOUL.md
+Sims4-Backups
+Sims4_Mods
+Videos
+Work
+ai-core-app
+ai-core-census
+ai-core-cli-wt
+ai-core-edge
+ai-core-launch.log
+ai-core-launch2.log
+ai-core-shot1.png
+ai-core-shot2.png
+ai-core-shot3.png
+ai-core-workspace
+ai-core-wt-arch
+ai-core-wt-debian
+aicore-cli
+aicore-harness
+aicore-harness.bak-20261208-nine
+aios-review
+arch-dl
+archlab_create.log
+archlab_create.py
+archrev4-stage
+archrev42-stage
+audio_cache
+auto
+backups-20261112
+blaze_review_20261207
+bm5-test
+bm5-tree.tar.gz
+bm5-tree2.tar.gz
+bm6-test
+boot-backup-20261113
+boot-backup-20261114
+build_t0.txt
+cache
+cafe-llama.cpp
+chrome-hichoggbhebpgpgcbcgfpkjmohpcflhh-Default.desktop
+cipher_v0
+conduit-control-home
+=== home sizes ===
+4.0K	/home/dezritawre/wave-sunday
+52G	/home/dezritawre/george-lab
+1.1G	/home/dezritawre/iter13_bench

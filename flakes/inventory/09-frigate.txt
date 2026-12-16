@@ -1,0 +1,125 @@
+/home/dezritawre/frigate-pc/config/config.yml
+clips
+exports
+recordings
+CONFIG: /home/dezritawre/frigate-pc/config/config.yml
+mqtt:
+  enabled: true
+  host: mosquitto
+  port: 1883
+  topic_prefix: frigate
+detectors:
+  cpu:
+    type: cpu
+    num_threads: 6
+objects:
+  track:
+    - person
+    - dog
+    - cat
+birdseye:
+  enabled: true
+  mode: objects
+snapshots:
+  enabled: true
+  retain:
+    default: 14
+record:
+  enabled: true
+  alerts:
+    retain:
+      days: 14
+      mode: motion
+  detections:
+    retain:
+      days: 14
+      mode: motion
+  continuous:
+    days: 0
+  motion:
+    days: 7
+go2rtc:
+  streams:
+    basement: rtsp://192.168.68.97:8555/basement
+    hillbilly_front: rtsp://192.168.68.97:8555/hillbilly_front
+    livingroomV3: rtsp://192.168.68.97:8555/livingroomV3
+    backporchV3: rtsp://192.168.68.97:8555/backporchV3
+    basement_pan: rtsp://192.168.68.97:8555/basement_pan
+    roam: rtsp://192.168.68.97:8555/roam
+cameras:
+  basement:
+    live:
+      streams:
+        basement: basement
+    ffmpeg:
+      inputs:
+        - path: rtsp://192.168.68.97:8555/basement
+          roles: [detect, record]
+    detect:
+      width: 1280
+      height: 720
+      fps: 3
+  roam:
+    live:
+      streams:
+        roam: roam
+    ffmpeg:
+      inputs:
+        - path: rtsp://192.168.68.97:8555/roam
+          roles: [detect, record]
+    detect:
+      width: 1280
+      height: 720
+      fps: 5
+  hillbilly_front:
+    live:
+      streams:
+        hillbilly_front: hillbilly_front
+    audio:
+      enabled: true
+      min_volume: 400
+      listen:
+        - bark
+        - fire_alarm
+        - smoke_detector
+        - alarm
+        - scream
+        - glass
+        - shatter
+    ffmpeg:
+      inputs:
+        - path: rtsp://192.168.68.97:8555/hillbilly_front_sub
+          roles: [detect]
+        - path: rtsp://192.168.68.97:8555/hillbilly_front
+          roles: [record, audio]
+    detect:
+      width: 640
+      height: 360
+      fps: 5
+  livingroomV3:
+    live:
+      streams:
+        livingroomV3: livingroomV3
+    audio:
+      enabled: true
+      min_volume: 400
+      listen:
+        - bark
+        - fire_alarm
+        - smoke_detector
+        - alarm
+        - scream
+        - glass
+        - shatter
+    ffmpeg:
+      inputs:
+        - path: rtsp://192.168.68.97:8555/livingroomV3_sub
+          roles: [detect]
+        - path: rtsp://192.168.68.97:8555/livingroomV3
+          roles: [record, audio]
+    detect:
+      width: 640
+      height: 360
+      fps: 5
+  backporchV3:
+    live:

@@ -1,0 +1,26 @@
+{
+  "name": "hermes",
+  "kind": "drives-it",
+  "category": "tiers",
+  "provenance": "adapted",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Hermes: the frontier door \u2014 the gateway that talks to OpenRouter and the messaging platforms.",
+    "precise": "Adapts tonight's shape: hermes-gateway-sbx.service runs the gateway inside a Docker Sandbox (~/sbx-metal-stageB/run-hermes-gateway.sh; agent code at ~/.hermes/hermes-agent) \u2014 the OpenRouter leg available at boot is a BOOT REQUIREMENT of this composition. The OpenRouter API key is a SECRET: declared here as a sops-provisioned need, provisioned at first boot, never captured, never in the image (hard rule). Gateway state (~/.local/state/hermes) + agent code: re-provisioned-by-script. hermes-backup timer (02:00) rides the backup-update atom. The non-sandbox hermes-gateway.service exists but is inactive tonight \u2014 the sbx form is the carried one."
+  },
+  "needs": [
+    "vm-practice",
+    "sops:openrouter-api-key (provisioned at first boot)"
+  ],
+  "offers": [
+    "frontier:openrouter",
+    "frontier:messaging"
+  ],
+  "connectors": [
+    "systemd-user",
+    "https:wan",
+    "sbx"
+  ],
+  "inventorySource": "inventory/03-units-user.txt + 12-envnames.txt + 15-units-detail.txt",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

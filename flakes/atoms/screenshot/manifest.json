@@ -1,0 +1,22 @@
+{
+  "name": "screenshot",
+  "kind": "drives-it",
+  "category": "daily",
+  "provenance": "adapted",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Grab the screen: stills for receipts, support, and the dashboard's eyes.",
+    "precise": "Adapts the Omarchy screenshot path onto grim + slurp + swappy (nixpkgs) with the desktop's keybind shape; the same capture shape the dashboard/Actions snapshot functions use server-side (they read Frigate frames, a different leg \u2014 see cameras atom)."
+  },
+  "needs": [
+    "daily-os"
+  ],
+  "offers": [
+    "capture:screen"
+  ],
+  "connectors": [
+    "wayland"
+  ],
+  "inventorySource": "records: desktop input gates 2026-12-14 (single screenshot owner)",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

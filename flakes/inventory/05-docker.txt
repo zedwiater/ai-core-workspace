@@ -1,0 +1,13 @@
+immich_server	ghcr.io/immich-app/immich-server:v3.4.2	Up About an hour (healthy)	0.0.0.0:2283->2283/tcp, [::]:2283->2283/tcp
+immich_postgres	ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0	Up About an hour (healthy)	5432/tcp
+immich_machine_learning	ghcr.io/immich-app/immich-machine-learning:v3.4.2	Up About an hour (healthy)	
+immich_redis	valkey/valkey:9	Up About an hour (healthy)	6379/tcp
+frigate-pc	ghcr.io/blakeblackshear/frigate:0.18.3	Up About an hour (healthy)	5000/tcp, 0.0.0.0:8082-8083->8082-8083/tcp, [::]:8082-8083->8082-8083/tcp, 8554/tcp, 0.0.0.0:8971->8971/tcp, [::]:8971->8971/tcp, 8555/udp, 0.0.0.0:8556->8555/tcp, [::]:8556->8555/tcp
+music-assistant	ghcr.io/music-assistant/server:latest	Up About an hour	
+homeassistant	ghcr.io/home-assistant/home-assistant:stable	Up About an hour	
+frigate-mosquitto	eclipse-mosquitto:2	Up About an hour	127.0.0.1:1883->1883/tcp
+=== volumes ===
+DRIVER    VOLUME NAME
+local     immich_model-cache
+=== sbx ===
+sbx list unavailable

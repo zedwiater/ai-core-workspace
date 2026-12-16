@@ -1,0 +1,24 @@
+{
+  "name": "home-link",
+  "kind": "declares-and-verifies",
+  "category": "network",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "The Muse Home Link by the living-room TV: a fixed network door at .66, declared and health-checked.",
+    "precise": "Declares the Muse Home Link (HomeLink-FF2B90, ESP32) at its reserved 192.168.68.66 as an AI Core frontier door per the 2026-12-14 brief: network discovery + health are its known commands. The reservation lives in the Deco (declared here, verified by probe). The Muse-side HA instance routing through it is a Muse convenience, not part of this atom. Design-stage: interface surface (local API/MCP vs cloud) is the brief's open question 1, unverified."
+  },
+  "needs": [
+    "Deco reservation for 192.168.68.66 (declared in lan atom)"
+  ],
+  "offers": [
+    "frontier-door-presence",
+    "lan-discovery-leg"
+  ],
+  "connectors": [
+    "probe:health",
+    "delta-out"
+  ],
+  "inventorySource": "HOME-LINK-FRONTIER-BRIEF-20261214.md + main-chat receipts 2026-12-14",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

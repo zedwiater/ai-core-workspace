@@ -1,0 +1,24 @@
+{
+  "name": "host-base",
+  "kind": "drives-it",
+  "category": "foundation",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "The thin host itself: kernel, the dezritawre user, boot, disks \u2014 the floor every block stands on.",
+    "precise": "NixOS-minimal host (the one-language candidate of the base convergence): systemd-boot, btrfs root with snapper-class snapshots, zram swap (tonight: 46G zram), NetworkManager, amdgpu + Vulkan for the RX 6600 XT (Navi 23, HSA_OVERRIDE_GFX_VERSION=10.3.0 for ROCm legs) alongside the RX 550. User dezritawre uid 1000 with the fleet SSH keys. LUKS unlock policy decided at install time (records) \u2014 the composition ships the question open, not an answer."
+  },
+  "needs": [],
+  "offers": [
+    "host:boot",
+    "user:dezritawre",
+    "gpu:amdgpu-vulkan",
+    "storage-mounts"
+  ],
+  "connectors": [
+    "systemd",
+    "nixos-module"
+  ],
+  "inventorySource": "inventory/01,06,16 + boot records",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

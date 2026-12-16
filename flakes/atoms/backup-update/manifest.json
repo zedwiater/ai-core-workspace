@@ -1,0 +1,26 @@
+{
+  "name": "backup-update",
+  "kind": "drives-it",
+  "category": "foundation",
+  "provenance": "adapted",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Backup and updates: the nightly window, the announced reboot, the way back.",
+    "precise": "Adapts the D-3 design (graded on the AIOS line): owner-set update/reboot window (default 03:30), reboot announcer 2h ahead (tiers + toast), kernel/package updates in-window; backups: hermes-backup (02:00 timer), Sims 4 byte-exact backup precedent, /mnt/storage/backups persists-by-placement. On NixOS the snapshot leg is native (snapper/btrfs) replacing limine-snapper-sync. The announcer reads the single kernel-update-state record (the 2026-12-13 mismatch is a named defect this atom's design closes)."
+  },
+  "needs": [
+    "host-base",
+    "storage"
+  ],
+  "offers": [
+    "backup:nightly",
+    "update:windowed",
+    "reboot:announced"
+  ],
+  "connectors": [
+    "systemd-timers",
+    "sops:none"
+  ],
+  "inventorySource": "inventory/03-units-user.txt (timers) + records D-3",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

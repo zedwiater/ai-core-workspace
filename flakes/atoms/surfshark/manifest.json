@@ -1,0 +1,23 @@
+{
+  "name": "surfshark",
+  "kind": "declares-and-verifies",
+  "category": "services",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Surfshark VPN: present on the PC tonight; declared, because no flake can package a proprietary client.",
+    "precise": "Tonight surfsharkd runs as a user service + autostart app (Zak's signature endpoint on the TV apps is separate). There is no nixpkgs package for the proprietary client, so this atom DECLARES the expected presence and verifies the daemon; the client binary itself is installed by the install path from the vendor package \u2014 named gap, not a silent drop."
+  },
+  "needs": [
+    "daily-os"
+  ],
+  "offers": [
+    "vpn:client-presence"
+  ],
+  "connectors": [
+    "probe:process",
+    "delta-out"
+  ],
+  "inventorySource": "inventory/03-units-user.txt",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

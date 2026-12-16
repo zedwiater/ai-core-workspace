@@ -1,0 +1,24 @@
+{
+  "name": "dashboard",
+  "kind": "drives-it",
+  "category": "tiers",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "The dashboard: the system's face \u2014 every pipe, loop, seat and delta on one surface.",
+    "precise": "dashboard-serve.service (:8099, george-lab/dashboard/serve.py) + dashboard-collect (30s) + dashboard-semindex (semantic index updater \u2014 FAILED tonight, named delta) + the gate.json state. Code re-provisioned-by-script with george-lab. The control-pipe doctrine binds: controls pipe dashboard -> Goose -> tiers/loops, graded per control (goose atom)."
+  },
+  "needs": [
+    "seat-cpp",
+    "goose"
+  ],
+  "offers": [
+    "surface:dashboard"
+  ],
+  "connectors": [
+    "systemd-user",
+    "http:lan"
+  ],
+  "inventorySource": "inventory/03-units-user.txt + 11-george.txt",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

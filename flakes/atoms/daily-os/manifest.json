@@ -1,0 +1,25 @@
+{
+  "name": "daily-os",
+  "kind": "drives-it",
+  "category": "daily",
+  "provenance": "adapted",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "The daily-driver desktop block: Hyprland, the Omarchy look and keys, the apps pinned to the bar \u2014 Omarchy as a guest atom, not the base.",
+    "precise": "Adapts Omarchy's desktop shape onto nixpkgs: Hyprland 0.56 + Quickshell + SDDM autologin for dezritawre, Omarchy keybindings/config layout carried from ~/.config/hypr (autostart.lua, bindings.lua, input.lua, looknfeel.lua, monitors.lua captured by shape). Chromium is the desktop's browser (omarchy-browser, Chromium 155 tonight). This is the daily-os atom of Zak's list: the desktop as a block the lattice can seat on any host."
+  },
+  "needs": [
+    "host-base"
+  ],
+  "offers": [
+    "desktop:hyprland",
+    "session:autologin",
+    "browser:chromium"
+  ],
+  "connectors": [
+    "wayland",
+    "systemd-user"
+  ],
+  "inventorySource": "inventory/08-packages.txt + 14-desktop.txt",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

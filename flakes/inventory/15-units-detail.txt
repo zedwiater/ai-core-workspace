@@ -1,0 +1,87 @@
+### george-14-cpp
+Description=George-14 PRODUCTION seat on :11434 - under conduit_control (Phase 3 Step D)
+ExecStart=/home/dezritawre/george-lab/conduit-control/conduit_control --config /home/dezritawre/george-lab/conduit-control/seats.json --launch-exec george-14-cpp /home/dezritawre/george-lab/conduit-control/home
+WorkingDirectory=%h/george-lab
+### llama-gemma
+Description=llama-server — Gemma 3 4B Q4_K_M on :8080 (primary organ)
+Environment=HSA_OVERRIDE_GFX_VERSION=10.3.0
+ExecStart=/home/dezritawre/george-lab/conduit-control/conduit_control --config /home/dezritawre/george-lab/conduit-control/seats.json --launch-exec gemma-8080 /home/dezritawre/george-lab/conduit-control/home
+WorkingDirectory=%h/wave-sunday/harness
+### llama-qwen3b
+Description=llama-server — Qwen2.5-3B-Instruct Q4_K_M on :8081 (bilateral partner organ)
+Environment=HSA_OVERRIDE_GFX_VERSION=10.3.0
+ExecStart=/home/dezritawre/george-lab/conduit-control/conduit_control --config /home/dezritawre/george-lab/conduit-control/seats.json --launch-exec qwen3b-8081 /home/dezritawre/george-lab/conduit-control/home
+WorkingDirectory=%h/wave-sunday/harness
+### llama-router
+Description=llama.cpp router — swap pool on :8090 (reason-30b / reason-7b / reporter-1b)
+Environment=HSA_OVERRIDE_GFX_VERSION=10.3.0
+ExecStart=/home/dezritawre/george-lab/conduit-control/conduit_control --config /home/dezritawre/george-lab/conduit-control/seats.json --launch-exec router-8090 /home/dezritawre/george-lab/conduit-control/home
+### george-chat
+Description=llama-server — george-chat (Qwen2.5-7B Q4_K_M) DEDICATED door on :8091 for mic_watch hi/router mode (CPU-only, no swaps, never unloads)
+ExecStart=/home/dezritawre/george-lab/conduit-control/conduit_control --config /home/dezritawre/george-lab/conduit-control/seats.json --launch-exec george-chat-8091 /home/dezritawre/george-lab/conduit-control/home
+WorkingDirectory=%h/george-lab/sensor-ego-v3
+### dweller
+Description=Dweller — resident wrapper (cavity) for the wave harness
+ExecStart=%h/wave-sunday/.venv/bin/python %h/wave-sunday/harness/dweller.py --live
+WorkingDirectory=%h/wave-sunday/harness
+### dashboard-serve
+Description=AI Core flow dashboard web server (port 8099)
+ExecStart=/usr/bin/python3 /home/dezritawre/george-lab/dashboard/serve.py 8099
+### hermes-gateway-sbx
+Description=Hermes Agent Gateway (sbx sandbox) - Messaging Platform Integration
+ExecStart=/home/dezritawre/sbx-metal-stageB/run-hermes-gateway.sh
+### relay
+Description=Wave L2 relay service (:8095) — queue, progress, fidelity gate
+WorkingDirectory=%h/wave-sunday/relay
+ExecStart=%h/wave-sunday/.venv/bin/python -m uvicorn relay:app --host 127.0.0.1 --port 8095
+Environment=REASON_BASE_URL=http://127.0.0.1:8090
+Environment=REASON_MODEL=reason-30b
+Environment=CHAT_BASE_URL=http://127.0.0.1:8080
+### mic-watch
+Description=Mic hopper - hey George calls + emergency audio stamps
+WorkingDirectory=/home/dezritawre/george-lab/sensor-ego-v3
+ExecStart=/home/dezritawre/.hermes/hermes-agent/venv/bin/python /home/dezritawre/george-lab/sensor-ego-v3/mic_watch.py
+### roam
+Description=Roaming observer - single live truth feed
+WorkingDirectory=/home/dezritawre/george-lab/loops
+ExecStart=/usr/bin/python3 /home/dezritawre/george-lab/loops/roam.py
+### ai-mcp-dwell
+Description=AI Core MCP (dwell) — user bridge unit; the installer replaces this with the system unit
+ExecStart=/usr/bin/python3 /opt/ai-core/rings/atmosphere/mcp-dwell.py
+### sensor-ego-v3-dwell
+Description=Sensor Ego v3 — George dwell tick (orientation: light reads, journal on delta)
+WorkingDirectory=/home/dezritawre/george-lab/sensor-ego-v3
+ExecStart=/usr/bin/python3 /home/dezritawre/george-lab/sensor-ego-v3/dwell_tick.py
+=== SYS ===
+### ai-mcp-coding
+Description=AI Core MCP (coding)
+ExecStart=/usr/bin/python3 /opt/ai-core/rings/state/mcp-coding.py
+User=dezritawre
+### ai-mcp-shell
+Description=AI Core MCP (shell)
+ExecStart=/usr/bin/python3 /opt/ai-core/rings/actuation/mcp-shell.py
+User=dezritawre
+### ai-mcp-web
+Description=AI Core MCP (web)
+ExecStart=/usr/bin/python3 /opt/ai-core/rings/atmosphere/mcp-web.py
+User=dezritawre
+=== timers-enabled ===
+31
+=== brave ===
+Brave-Browser
+Brave-Browser-Beta
+Brave-Browser-Nightly
+=== george-lab state ===
+immich.json
+labeled_clips
+=== conduit-control ===
+GLOSSARY.md
+conduit_control
+conduit_control.bak-20261122-phase3bin
+conduit_control.bak-20261122-v01bin
+george14-extras
+home
+packet-george-v0.2.md
+packet-george-v0.2.md.bak-20261122-georgelogic
+packet-george-v0.2.md.bak-20261122-prer6
+packet-vm-coder-v0.2.md

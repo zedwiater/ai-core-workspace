@@ -1,0 +1,20 @@
+{
+  "name": "task-update-check",
+  "kind": "task",
+  "category": "tasks",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "What updates are waiting, per base \u2014 the read-only half of the update window.",
+    "precise": "Reports pending updates without applying anything: Arch/Omarchy host -> pacman -Qu count + the aur helper count when present; NixOS host -> the flake's nixpkgs age. Applying updates belongs to the backup-update atom's window (D-3), never to this task."
+  },
+  "needs": [],
+  "offers": [
+    "task:task-update-check"
+  ],
+  "connectors": [
+    "cli:nix-run"
+  ],
+  "inventorySource": "records: recurring operations of this stack (AGENTS.md lessons, production checks, restart discipline)",
+  "blockTest": "activates by name (nix run .#<task>) and prints its receipt output"
+}

@@ -1,0 +1,20 @@
+{
+  "name": "task-layout",
+  "kind": "task",
+  "category": "tasks",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Move the furniture: switch the machine to a saved layout (deep-work, party, editing) \u2014 or back to standard \u2014 as one named activation with receipts both ways.",
+    "precise": "The furniture property as an operation. Layouts are first-class registry objects (layouts/layouts.json): saved compositions of the same registry. task-layout <name> runs nixos-rebuild switch --flake /etc/aicore/flakes#<host>-<layout> (the registry ships inside the system at /etc/aicore/flakes); 'standard' activates the base configuration. --test activates without committing the boot entry (try a layout, or grade one in a rig whose boot layout is synthetic). It reads /etc/aicore/layout before and after and prints the switch receipt; a mismatch fails the receipt. On the PC the switch is a generation change \u2014 the previous layout is one boot-menu entry back, always."
+  },
+  "needs": [],
+  "offers": [
+    "task:task-layout"
+  ],
+  "connectors": [
+    "cli:nix-run"
+  ],
+  "inventorySource": "records: recurring operations of this stack (AGENTS.md lessons, production checks, restart discipline)",
+  "blockTest": "activates by name (nix run .#<task>) and prints its receipt output"
+}

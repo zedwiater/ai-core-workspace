@@ -1,0 +1,23 @@
+{
+  "name": "video",
+  "kind": "drives-it",
+  "category": "devices",
+  "provenance": "adapted",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "The eyes' plumbing: go2rtc restreaming every camera feed to whatever needs it.",
+    "precise": "Adapts the captured stream fabric: go2rtc on the PC (host process, :8554/:8555) restreaming the Pi 5 mediamtx relay (192.168.68.97:8555 paths: basement, hillbilly_front, livingroomV3, backporchV3, basement_pan, roam). go2rtc is a nixpkgs package; the relay itself is the Pi node's atom (declared here as a need)."
+  },
+  "needs": [
+    "cameras"
+  ],
+  "offers": [
+    "streams:go2rtc"
+  ],
+  "connectors": [
+    "rtsp",
+    "net:lan"
+  ],
+  "inventorySource": "inventory/04-ports.txt + 09-frigate.txt",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

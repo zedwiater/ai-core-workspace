@@ -1,0 +1,3 @@
+{"mode": "standard", "presence": false, "loaded": [], "paused": [], "jobs": {}, "queues": {"user": 0, "mode": 0, "tier": 0, "maint": 0}, "reports_flowed": 0, "reports_held": 0, "health": {"sense-ear": {"ok": true, "latency_ms": 5, "error_rate": 0.0, "ts": 1797318830.5670843}}}
+{"route": "index", "specifier": "system", "options": [{"kind": "index", "id": "FLAKE-REGISTRY.md", "score": 0.225, "snippet": "# The Flake Registry \u2014 the system's table of contents\n\nZak's rule (2026-12-14): *\"I don't want to scour an OS for configs anymore.\"*\nSo this"}], "big": null, "legs": {"index": {"took": 0.0, "error": null}}, "took_sec": 0.0}
+TASKGRADE_DONE

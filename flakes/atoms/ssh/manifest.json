@@ -1,0 +1,22 @@
+{
+  "name": "ssh",
+  "kind": "drives-it",
+  "category": "foundation",
+  "provenance": "upstream-wrapped",
+  "upstreamModule": "nixos/modules/services/networking/openssh.nix",
+  "purpose": {
+    "plain": "Key-only SSH on every door: no passwords, fleet keys only.",
+    "precise": "Wraps services.openssh with PasswordAuthentication=no (tonight's posture, /etc/ssh/sshd_config.d/10-omarchy-hardening.conf). Authorized keys: zak-termius (Zak's Termius) + the tailnet-pinned Muse key. Dropbear remote LUKS unlock (port 222 on the old host) is NOT carried: the new host's unlock policy is an install-time decision (records), named here as a gap."
+  },
+  "needs": [
+    "tailscale atom (tailnet-pinned key path)"
+  ],
+  "offers": [
+    "ssh:key-only"
+  ],
+  "connectors": [
+    "ssh"
+  ],
+  "inventorySource": "inventory/17-network.txt + house records (SSH)",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

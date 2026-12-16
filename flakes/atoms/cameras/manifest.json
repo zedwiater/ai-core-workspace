@@ -1,0 +1,24 @@
+{
+  "name": "cameras",
+  "kind": "declares-and-verifies",
+  "category": "devices",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Every camera in the house, by name: what it is, where it points, whether it's alive.",
+    "precise": "The device registry atom. Declares the fleet as captured 2026-12-14: basement (Brio 100 USB on PC), hillbilly_front (outside, via Pi relay), livingroomV3 (the thingino V3 moved to the living room 2026-12-14, at 192.168.68.70 \u2014 NO Deco reservation yet, Zak's step; declared here so drift shows), backporchV3 (.85, down since Nov 20, awaiting power cycle), basement_pan (.86, PTZ), roam (go2rtc patrol feed). Cameras are physical: this atom declares + verifies (fps/ping probes, two-surface rule); Frigate consumes the streams. The old livingroomV3 unit (.82) is out_of_service_bench (records) and is NOT in the map."
+  },
+  "needs": [
+    "lan"
+  ],
+  "offers": [
+    "camera-registry",
+    "liveness-delta"
+  ],
+  "connectors": [
+    "probe:rtsp/ping",
+    "delta-out"
+  ],
+  "inventorySource": "inventory/09-frigate.txt + house records (camera swap 2026-12-14)",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

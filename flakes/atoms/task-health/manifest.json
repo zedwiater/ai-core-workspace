@@ -1,0 +1,20 @@
+{
+  "name": "task-health",
+  "kind": "task",
+  "category": "tasks",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Is the stack healthy right now? The production check, as one command with a receipt.",
+    "precise": "The records' production-protection check: dashboard :8099 answers 200, George seat :11434 health endpoint answers, and the named production units (george-14-cpp, dashboard-serve, hermes-gateway-sbx, dweller) are active. Prints one PASS/FAIL line per leg and a verdict. Read-only."
+  },
+  "needs": [],
+  "offers": [
+    "task:task-health"
+  ],
+  "connectors": [
+    "cli:nix-run"
+  ],
+  "inventorySource": "records: recurring operations of this stack (AGENTS.md lessons, production checks, restart discipline)",
+  "blockTest": "activates by name (nix run .#<task>) and prints its receipt output"
+}

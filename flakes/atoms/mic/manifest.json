@@ -1,0 +1,26 @@
+{
+  "name": "mic",
+  "kind": "drives-it",
+  "category": "devices",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "The ears: the Brio microphone and the mic-watch loop that never stops listening for the house.",
+    "precise": "Authors the mic path: Brio 100 USB capture (brio-cap.service publishes v4l2+ALSA into go2rtc) + mic-watch.service (mic hopper: hey-George calls + emergency audio stamps, sensor-ego-v3/mic_watch.py). Code state rides with the george-lab re-provision (see seat-cpp state leg); segments land in george-lab state (root disk) \u2014 re-provisioned-by-script. The Dec 11 segment-writer fault is an open delta against this loop (LOOP-LOCKDOWN-SPEC)."
+  },
+  "needs": [
+    "video",
+    "seat-cpp"
+  ],
+  "offers": [
+    "audio:mic-segments",
+    "events:emergency-audio"
+  ],
+  "connectors": [
+    "alsa",
+    "go2rtc",
+    "systemd-user"
+  ],
+  "inventorySource": "inventory/03-units-user.txt + 15-units-detail.txt",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

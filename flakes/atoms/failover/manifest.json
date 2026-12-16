@@ -1,0 +1,24 @@
+{
+  "name": "failover",
+  "kind": "declares-and-verifies",
+  "category": "network",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "If the fiber dies, the house stays up on cell: the AT&T backup path, declared and watched.",
+    "precise": "Declares the expected failover behavior from the records: AT&T pass-through data VPN via Zak's phone profile (Smart Home Manager, Connect On Demand) backs up house fiber; load plan ~40/8 Mbps planning tier; the PC-side fiber-tracker (15 min cadence) verifies by egress-IP signature and reports transitions. The AT&T gateway and phone profile cannot be driven by any flake; this atom declares, and its tracker verifies. Drift/outage = delta + report."
+  },
+  "needs": [
+    "AT&T gateway + phone profile (external, Zak's hands)"
+  ],
+  "offers": [
+    "failover-expectation",
+    "egress-verification"
+  ],
+  "connectors": [
+    "probe:egress-ip",
+    "delta-out"
+  ],
+  "inventorySource": "records: house-network topic (failover) + failover-load-plan-20261203.md",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

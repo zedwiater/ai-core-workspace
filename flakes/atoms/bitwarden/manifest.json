@@ -1,0 +1,22 @@
+{
+  "name": "bitwarden",
+  "kind": "drives-it",
+  "category": "services",
+  "provenance": "upstream-wrapped",
+  "upstreamModule": "nixos/modules/services/security/vaultwarden.nix",
+  "purpose": {
+    "plain": "Passwords: a Bitwarden vault the house owns (Vaultwarden) plus the desktop client.",
+    "precise": "Wraps services.vaultwarden + the Bitwarden CLI. NOT running on tonight's PC (no container/unit found) \u2014 in Zak's named list as a block to have ready, not a tonight-function. NAMED GAP (graded 2026-12-14): bitwarden-desktop is NOT carried \u2014 it rides electron-39.8.10, which nixpkgs refuses to build as a known-insecure package; permitting it is Zak's explicit call, and the CLI + web vault cover the function meanwhile. Verdict: READY-WITH-NAMED-GAP."
+  },
+  "needs": [
+    "host-base"
+  ],
+  "offers": [
+    "vault:passwords"
+  ],
+  "connectors": [
+    "https:loopback"
+  ],
+  "inventorySource": "Zak's list 2026-12-14; absence verified in inventory/05-docker.txt + 03-units-user.txt",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

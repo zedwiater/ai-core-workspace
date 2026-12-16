@@ -1,0 +1,20 @@
+{
+  "name": "task-verify-source",
+  "kind": "task",
+  "category": "tasks",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Prove an install source is good BEFORE anything partitions a disk.",
+    "precise": "The gate owed since the 2026-12-13 metal test (a corrupt stick write wiped a drive before the copy died): full-decompress verification of an ISO's squashfs (or a bare .squashfs) \u2014 every file read end to end \u2014 plus sha256 of the image. Prints VERIFY_SOURCE_OK only when the full pass completes. Run this before any install, every time."
+  },
+  "needs": [],
+  "offers": [
+    "task:task-verify-source"
+  ],
+  "connectors": [
+    "cli:nix-run"
+  ],
+  "inventorySource": "records: recurring operations of this stack (AGENTS.md lessons, production checks, restart discipline)",
+  "blockTest": "activates by name (nix run .#<task>) and prints its receipt output"
+}

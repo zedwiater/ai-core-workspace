@@ -1,0 +1,22 @@
+{
+  "name": "print",
+  "kind": "drives-it",
+  "category": "services",
+  "provenance": "upstream-wrapped",
+  "upstreamModule": "nixos/modules/services/printing/cupsd.nix",
+  "purpose": {
+    "plain": "The printer just works (CUPS).",
+    "precise": "Wraps services.printing (CUPS running tonight as a system service)."
+  },
+  "needs": [
+    "host-base"
+  ],
+  "offers": [
+    "print:cups"
+  ],
+  "connectors": [
+    "net:lan"
+  ],
+  "inventorySource": "inventory/02-units-system.txt",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

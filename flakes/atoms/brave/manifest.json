@@ -1,0 +1,22 @@
+{
+  "name": "brave",
+  "kind": "drives-it",
+  "category": "daily",
+  "provenance": "upstream-wrapped",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Brave: the browser with the Muse extension and Zak's autofill.",
+    "precise": "Wraps nixpkgs brave. Tonight's PC carries Brave (BraveSoftware config present; Muse extension active in Brave per records). Install channel on the old host UNVERIFIED-FROM-CAPTURE (not in pacman -Q output) \u2014 the atom standardises on the nixpkgs package."
+  },
+  "needs": [
+    "daily-os"
+  ],
+  "offers": [
+    "browser:brave"
+  ],
+  "connectors": [
+    "wayland"
+  ],
+  "inventorySource": "inventory/15-units-detail.txt (Brave config dirs) + records 2026-11-20",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

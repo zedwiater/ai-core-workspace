@@ -1,0 +1,26 @@
+{
+  "name": "home-assistant",
+  "kind": "drives-it",
+  "category": "services",
+  "provenance": "adapted",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Home Assistant: the house's switchboard \u2014 lights, speakers, people, automations.",
+    "precise": "Adapts tonight's stack for parity: OCI ghcr.io/home-assistant/home-assistant:stable (host network; :8123), config at ~/homeassistant/config (default_config, automations/scripts/scenes includes, George loop scripts). Config + state DB are root-disk state: re-provisioned-by-script by the install path. secrets.yaml was NOT captured (shape only: it exists) \u2014 its values provision via sops at first boot. The full default_config requirement closure gate from the final-revision gates applies to any native-module variant; the container variant carries the closure by image construction."
+  },
+  "needs": [
+    "docker",
+    "lan",
+    "sops:ha-secrets (provisioned)"
+  ],
+  "offers": [
+    "home:control",
+    "home:automations"
+  ],
+  "connectors": [
+    "oci-containers",
+    "https:lan"
+  ],
+  "inventorySource": "inventory/05-docker.txt + 10-ha.txt",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

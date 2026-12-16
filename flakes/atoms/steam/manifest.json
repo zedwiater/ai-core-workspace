@@ -1,0 +1,23 @@
+{
+  "name": "steam",
+  "kind": "drives-it",
+  "category": "daily",
+  "provenance": "upstream-wrapped",
+  "upstreamModule": "nixos/modules/programs/steam.nix",
+  "purpose": {
+    "plain": "Steam and the Sims: the house gaming block.",
+    "precise": "Wraps programs.steam (+ steam-devices udev). Tonight: steam 1.0.0.87 pacman on the PC; Sims 4 + DLC backed up byte-exact to /mnt/storage/backups/sims4-20261214/ (persists-by-placement). Game library state on the old root is re-provisioned by the install path, not by this atom."
+  },
+  "needs": [
+    "daily-os",
+    "storage"
+  ],
+  "offers": [
+    "gaming:steam"
+  ],
+  "connectors": [
+    "wayland"
+  ],
+  "inventorySource": "inventory/16-wave-gpu-apps.txt + main-chat backup receipt 2026-12-14",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

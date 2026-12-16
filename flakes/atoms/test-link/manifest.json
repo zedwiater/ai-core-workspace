@@ -1,0 +1,24 @@
+{
+  "name": "test-link",
+  "kind": "drives-it",
+  "category": "tiers",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "The Muse door: a test-only, key-only path that wakes when Muse first reaches for the machine.",
+    "precise": "Authors the Muse Test Link as a boot service (BOOT REQUIREMENT): toggle default ON in test builds, absent on production stamps; waits for network + Tailscale Running, verifies key-only sshd, serves the ready endpoint bound to the tailnet IPv4 only (no wildcard path); Muse's first reach triggers Zak's per-address approval in the Muse app. As built by the line: single stdlib test-link.py + aicore-test-link CLI; the dashboard toggle pipes (graded in the Goose build's control-pipe walk)."
+  },
+  "needs": [
+    "ssh",
+    "tailscale"
+  ],
+  "offers": [
+    "door:muse-test-link"
+  ],
+  "connectors": [
+    "systemd",
+    "https:tailnet-only"
+  ],
+  "inventorySource": "records: Muse Test Link (GLOSSARY + ai-core topic)",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

@@ -1,0 +1,25 @@
+{
+  "name": "immich",
+  "kind": "drives-it",
+  "category": "services",
+  "provenance": "adapted",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Immich: the family photo library \u2014 six people named, faces enrolled, Yvonne's shared album.",
+    "precise": "Adapts tonight's captured stack for parity: OCI immich-server v3.4.2 + immich-machine-learning v3.4.2 + postgres:14-vectorchord + valkey:9 (:2283). Library at /mnt/storage/immich (persists-by-placement); the postgres data + ML cache are docker volumes on the old root \u2014 re-provisioned-by-script (volume export in the install path) or the library re-indexes, named here so the install path chooses deliberately. An upstream NixOS module exists (services.immich) \u2014 the composition stays on the captured container stack for function parity tonight; the native module is the recorded alternative."
+  },
+  "needs": [
+    "docker",
+    "storage"
+  ],
+  "offers": [
+    "photos:library",
+    "photos:faces"
+  ],
+  "connectors": [
+    "oci-containers",
+    "https:lan"
+  ],
+  "inventorySource": "inventory/05-docker.txt + 06-storage.txt + records (immich rules)",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

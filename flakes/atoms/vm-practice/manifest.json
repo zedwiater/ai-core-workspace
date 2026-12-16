@@ -1,0 +1,24 @@
+{
+  "name": "vm-practice",
+  "kind": "drives-it",
+  "category": "loops",
+  "provenance": "adapted",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "VM practice: sandboxes and guest VMs \u2014 where the system experiments without touching itself.",
+    "precise": "Adapts tonight's practice fabric: Docker Sandboxes (sbx daemon live on loopback; the hermes sandbox runs here) + ~/george-lab/sbx-kits + the libvirt/qemu guest practice (archlab-class guests on the build line). Experiments are composition-level (registry doctrine): an experiment is a flake in a VM composition, removed by editing the list \u2014 this atom provides the rooms, never the base. State: sandbox images in containerd (root disk) \u2014 re-provisioned; kits ride with george-lab."
+  },
+  "needs": [
+    "docker"
+  ],
+  "offers": [
+    "practice:sbx",
+    "practice:guests"
+  ],
+  "connectors": [
+    "systemd-user",
+    "docker"
+  ],
+  "inventorySource": "inventory/04-ports.txt (sbx) + 03-units-user.txt (hermes-gateway-sbx)",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

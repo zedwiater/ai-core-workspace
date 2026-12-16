@@ -1,0 +1,24 @@
+{
+  "name": "lan",
+  "kind": "declares-and-verifies",
+  "category": "network",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "The house LAN map: which address belongs to which machine, and a check that reality still matches.",
+    "precise": "Declares the expected 192.168.68.0/22 map (Deco gateway .1, PC .51, Home Link .66, livingroomV3 .70, Chromecast/TV .74, Roku .76/.83, Hue Bridge .77, hillbilly_front .81, Pi-hole .84, backporchV3 .85, basement_pan .86, Pi 5 .97) plus the PC access-point subnet 10.42.0.1/24. The Deco owns DHCP and reservations, so this atom cannot set them; a verifier probes the map and drift lands as a delta."
+  },
+  "needs": [
+    "Deco LAN (external, owns DHCP)"
+  ],
+  "offers": [
+    "expected-address-map",
+    "drift-delta"
+  ],
+  "connectors": [
+    "probe:icmp/arp",
+    "delta-out"
+  ],
+  "inventorySource": "inventory/17-network.txt + house records (reservations)",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

@@ -1,0 +1,95 @@
+{"seq": 1, "ts": 1797318589.394565, "kind": "tier_start", "tier": "sense-ear", "pid": 9097}
+{"seq": 2, "ts": 1797318589.3980567, "kind": "tier_start", "tier": "door-chat", "pid": 9098}
+{"seq": 3, "ts": 1797318589.400892, "kind": "tier_start", "tier": "big-brain", "pid": 9099}
+{"seq": 4, "ts": 1797318589.4040165, "kind": "tier_start", "tier": "svc-dash", "pid": 9100}
+{"seq": 5, "ts": 1797318589.4071825, "kind": "tier_start", "tier": "frigate-mock", "pid": 9101}
+{"seq": 6, "ts": 1797318589.4072773, "kind": "router_ready", "backend": "proc", "residents": ["sense-ear", "door-chat"]}
+{"seq": 7, "ts": 1797318589.4119594, "kind": "router_listening", "port": 19870}
+{"seq": 8, "ts": 1797318589.4304, "kind": "tier_unhealthy", "tier": "sense-ear"}
+{"seq": 9, "ts": 1797318589.4307675, "kind": "tier_unhealthy", "tier": "door-chat"}
+{"seq": 10, "ts": 1797318589.4309762, "kind": "tier_unhealthy", "tier": "big-brain"}
+{"seq": 11, "ts": 1797318589.4311523, "kind": "tier_unhealthy", "tier": "svc-dash"}
+{"seq": 12, "ts": 1797318590.4419875, "kind": "sensory_held", "tier": "sense-ear", "reason": "presence not confirmed (roam network check)"}
+{"seq": 13, "ts": 1797318590.4425972, "kind": "presence", "present": true, "source": "roam network check (test)"}
+{"seq": 14, "ts": 1797318590.4438608, "kind": "sensory_report", "tier": "sense-ear", "report": {"heard": "door"}}
+{"seq": 15, "ts": 1797318590.444902, "kind": "heads_up", "tier": "task-alpha", "reason": "rotation (infer alpha-long)", "est_delay_sec": 0.8, "msg": "loading task-alpha into slot pool (~0.8s)"}
+{"seq": 16, "ts": 1797318590.448527, "kind": "tier_start", "tier": "task-alpha", "pid": 9119}
+{"seq": 17, "ts": 1797318591.3527966, "kind": "rotate_in", "tier": "task-alpha", "slot": "pool", "load_took_sec": 0.91, "healthy": true}
+{"seq": 18, "ts": 1797318591.3529053, "kind": "job_start", "tier": "task-alpha", "job": 1, "label": "alpha-long", "est_sec": 4.0}
+{"seq": 19, "ts": 1797318591.4493575, "kind": "sensory_report", "tier": "sense-ear", "report": {"burst": 0}}
+{"seq": 20, "ts": 1797318591.4500225, "kind": "sensory_report", "tier": "sense-ear", "report": {"burst": 1}}
+{"seq": 21, "ts": 1797318591.4505987, "kind": "sensory_report", "tier": "sense-ear", "report": {"burst": 2}}
+{"seq": 22, "ts": 1797318591.453109, "kind": "leg_done", "leg": "index", "route": "index", "took": 0.0}
+{"seq": 23, "ts": 1797318591.4532058, "kind": "ask", "route": "index", "specifier": "system", "options": 5, "took": 0.0}
+{"seq": 24, "ts": 1797318591.454165, "kind": "heads_up", "tier": "task-alpha", "reason": "rotation to task-beta", "est_delay_sec": 3.9, "msg": "task-alpha is mid-job; rotation to task-beta waits for its boundary (~3.9s)"}
+{"seq": 25, "ts": 1797318595.3538866, "kind": "job_end", "tier": "task-alpha", "job": 1, "label": "alpha-long", "took_sec": 4.0}
+{"seq": 26, "ts": 1797318595.574521, "kind": "tier_stop", "tier": "task-alpha", "pid": 9119}
+{"seq": 27, "ts": 1797318595.5745792, "kind": "rotate_out", "tier": "task-alpha", "slot": "pool", "waited": 3.91}
+{"seq": 28, "ts": 1797318595.574605, "kind": "heads_up", "tier": "task-beta", "reason": "rotation (infer beta-after-rotation)", "est_delay_sec": 0.8, "msg": "loading task-beta into slot pool (~0.8s)"}
+{"seq": 29, "ts": 1797318595.576884, "kind": "tier_start", "tier": "task-beta", "pid": 9156}
+{"seq": 30, "ts": 1797318596.4798133, "kind": "rotate_in", "tier": "task-beta", "slot": "pool", "load_took_sec": 0.91, "healthy": true}
+{"seq": 31, "ts": 1797318596.4799228, "kind": "job_start", "tier": "task-beta", "job": 2, "label": "beta-after-rotation", "est_sec": 1.0}
+{"seq": 32, "ts": 1797318597.4807653, "kind": "job_end", "tier": "task-beta", "job": 2, "label": "beta-after-rotation", "took_sec": 1.0}
+{"seq": 33, "ts": 1797318597.4827135, "kind": "mode_start", "mode": "alpha-mode", "wants": ["task-alpha"], "pairs_layout": null}
+{"seq": 34, "ts": 1797318597.6964624, "kind": "tier_stop", "tier": "task-beta", "pid": 9156}
+{"seq": 35, "ts": 1797318597.6965234, "kind": "rotate_out", "tier": "task-beta", "slot": "pool", "waited": 0.0}
+{"seq": 36, "ts": 1797318597.69655, "kind": "heads_up", "tier": "task-alpha", "reason": "rotation (mode alpha-mode)", "est_delay_sec": 0.8, "msg": "loading task-alpha into slot pool (~0.8s)"}
+{"seq": 37, "ts": 1797318597.6987286, "kind": "tier_start", "tier": "task-alpha", "pid": 9175}
+{"seq": 38, "ts": 1797318598.4656527, "kind": "tier_unhealthy", "tier": "task-alpha"}
+{"seq": 39, "ts": 1797318598.6020968, "kind": "rotate_in", "tier": "task-alpha", "slot": "pool", "load_took_sec": 0.91, "healthy": true}
+{"seq": 40, "ts": 1797318598.602144, "kind": "mode_applied", "mode": "alpha-mode", "results": [{"loaded": "task-alpha", "swapped_from": "task-beta", "waited": 0.0}]}
+{"seq": 41, "ts": 1797318598.6022036, "kind": "mode_start", "mode": "gamma-mode", "wants": ["task-gamma"], "pairs_layout": null}
+{"seq": 42, "ts": 1797318598.6023655, "kind": "heads_up", "tier": "task-gamma", "reason": "rotation (mode gamma-mode)", "est_delay_sec": 0.8, "msg": "loading task-gamma into slot solo (~0.8s)"}
+{"seq": 43, "ts": 1797318598.6048665, "kind": "tier_start", "tier": "task-gamma", "pid": 9182}
+{"seq": 44, "ts": 1797318599.5077026, "kind": "rotate_in", "tier": "task-gamma", "slot": "solo", "load_took_sec": 0.91, "healthy": true}
+{"seq": 45, "ts": 1797318599.5077581, "kind": "mode_applied", "mode": "gamma-mode", "results": [{"loaded": "task-gamma", "swapped_from": null, "waited": 0.0}]}
+{"seq": 46, "ts": 1797318599.5088882, "kind": "job_start", "tier": "task-gamma", "job": 3, "label": "gamma-warm", "est_sec": 0.5}
+{"seq": 47, "ts": 1797318600.0097263, "kind": "job_end", "tier": "task-gamma", "job": 3, "label": "gamma-warm", "took_sec": 0.5}
+{"seq": 48, "ts": 1797318600.3609557, "kind": "plug_pause", "tier": "svc-dash", "pid": 9100, "actuator": "SIGSTOP"}
+{"seq": 49, "ts": 1797318600.9622333, "kind": "plug_resume", "tier": "svc-dash", "pid": 9100, "actuator": "SIGCONT"}
+{"seq": 50, "ts": 1797318600.962275, "kind": "plug_restored", "tier": "svc-dash", "reason": "restore"}
+{"seq": 51, "ts": 1797318601.313464, "kind": "plug_refused", "tier": "sense-ear", "action": "pause", "reason": "class resident is never plug-pulled by the router"}
+{"seq": 52, "ts": 1797318601.31435, "kind": "plug_refused", "tier": "frigate-mock", "action": "pull", "reason": "class protected is never plug-pulled by the router"}
+{"seq": 53, "ts": 1797318601.5286448, "kind": "tier_stop", "tier": "task-gamma", "pid": 9182}
+{"seq": 54, "ts": 1797318601.528707, "kind": "plug_pulled", "tier": "task-gamma", "reason": "grade: pull idle tier", "waited": 0.0}
+{"seq": 55, "ts": 1797318601.5296926, "kind": "heads_up", "tier": "task-gamma", "reason": "rotation (infer gamma-reload)", "est_delay_sec": 0.8, "msg": "loading task-gamma into slot solo (~0.8s)"}
+{"seq": 56, "ts": 1797318601.5319695, "kind": "tier_start", "tier": "task-gamma", "pid": 9206}
+{"seq": 57, "ts": 1797318601.9662178, "kind": "tier_unhealthy", "tier": "task-gamma"}
+{"seq": 58, "ts": 1797318602.4349632, "kind": "rotate_in", "tier": "task-gamma", "slot": "solo", "load_took_sec": 0.91, "healthy": true}
+{"seq": 59, "ts": 1797318602.435069, "kind": "job_start", "tier": "task-gamma", "job": 4, "label": "gamma-reload", "est_sec": 0.5}
+{"seq": 60, "ts": 1797318602.9361289, "kind": "job_end", "tier": "task-gamma", "job": 4, "label": "gamma-reload", "took_sec": 0.5}
+{"seq": 61, "ts": 1797318602.9696164, "kind": "tier_failed", "tier": "task-gamma", "action": "fresh flake cycle queued"}
+{"seq": 62, "ts": 1797318602.9696538, "kind": "queued", "req": "cycle", "queue": "maint", "depth": 1}
+{"seq": 63, "ts": 1797318602.9698029, "kind": "tier_stop", "tier": "task-gamma", "pid": 9206}
+{"seq": 64, "ts": 1797318602.9721127, "kind": "tier_start", "tier": "task-gamma", "pid": 9264}
+{"seq": 65, "ts": 1797318603.8755295, "kind": "fresh_cycle", "tier": "task-gamma", "reason": "hard failure (process gone)", "old_pid": 9206, "new_pid": 9264, "downtime_sec": 0.91, "healthy": true, "waited": 0.0}
+{"seq": 66, "ts": 1797318603.9430532, "kind": "mode_start", "mode": "alpha-mode", "wants": ["task-alpha"], "pairs_layout": null}
+{"seq": 67, "ts": 1797318603.9431083, "kind": "rotate_noop", "tier": "task-alpha", "reason": "already loaded"}
+{"seq": 68, "ts": 1797318603.943132, "kind": "mode_applied", "mode": "alpha-mode", "results": [{"loaded": "task-alpha", "swapped_from": null, "waited": 0.0}]}
+{"seq": 69, "ts": 1797318603.9740477, "kind": "predictive_warning", "tier": "task-alpha", "latency_ms": 5000, "error_rate": 0.0, "action": "fresh cycle scheduled at next job boundary"}
+{"seq": 70, "ts": 1797318603.974081, "kind": "queued", "req": "cycle", "queue": "maint", "depth": 1}
+{"seq": 71, "ts": 1797318604.0451415, "kind": "job_start", "tier": "task-alpha", "job": 5, "label": "alpha-degraded-job", "est_sec": 3.0}
+{"seq": 72, "ts": 1797318604.176275, "kind": "job_end", "tier": "task-alpha", "job": 5, "label": "alpha-degraded-job", "took_sec": 0.13}
+{"seq": 73, "ts": 1797318604.1880891, "kind": "tier_stop", "tier": "task-alpha", "pid": 9175}
+{"seq": 74, "ts": 1797318604.1926682, "kind": "tier_start", "tier": "task-alpha", "pid": 9279}
+{"seq": 75, "ts": 1797318604.9779806, "kind": "tier_unhealthy", "tier": "task-alpha"}
+{"seq": 76, "ts": 1797318605.0978844, "kind": "fresh_cycle", "tier": "task-alpha", "reason": "predictive (degradation threshold crossed)", "old_pid": 9175, "new_pid": 9279, "downtime_sec": 1.12, "healthy": true, "waited": 0.0}
+{"seq": 77, "ts": 1797318605.1961112, "kind": "job_start", "tier": "big-brain", "job": 6, "label": "big-think", "est_sec": 5.0}
+{"seq": 78, "ts": 1797318605.5890398, "kind": "web_provider_failed", "provider": "duckduckgo", "error": "ddg anomaly/challenge page"}
+{"seq": 79, "ts": 1797318605.902617, "kind": "leg_done", "leg": "web", "route": "web", "took": 0.61}
+{"seq": 80, "ts": 1797318605.9027338, "kind": "ask", "route": "web", "specifier": "web", "options": 0, "took": 0.61}
+{"seq": 81, "ts": 1797318610.197357, "kind": "job_end", "tier": "big-brain", "job": 6, "label": "big-think", "took_sec": 5.0}
+{"seq": 82, "ts": 1797318610.1995153, "kind": "escalate_big", "tier": "big-brain", "specifier": "George"}
+{"seq": 83, "ts": 1797318610.1995635, "kind": "ask", "route": "george", "specifier": "George", "options": 0, "took": 0.0}
+{"seq": 84, "ts": 1797318610.2019079, "kind": "leg_done", "leg": "index", "route": "index", "took": 0.0}
+{"seq": 85, "ts": 1797318610.201978, "kind": "ask", "route": "index", "specifier": "system", "options": 5, "took": 0.0}
+{"seq": 86, "ts": 1797318610.2040875, "kind": "leg_done", "leg": "index", "route": "infer", "took": 0.0}
+{"seq": 87, "ts": 1797318610.2052126, "kind": "leg_done", "leg": "actions", "route": "infer", "took": 0.0}
+{"seq": 88, "ts": 1797318610.4205225, "kind": "web_provider_failed", "provider": "duckduckgo", "error": "ddg anomaly/challenge page"}
+{"seq": 89, "ts": 1797318610.7020233, "kind": "leg_done", "leg": "web", "route": "infer", "took": 0.5}
+{"seq": 90, "ts": 1797318610.7021477, "kind": "ask", "route": "infer", "specifier": null, "options": 10, "took": 0.5}
+{"seq": 91, "ts": 1797318610.7045321, "kind": "leg_done", "leg": "index", "route": "infer", "took": 0.0}
+{"seq": 92, "ts": 1797318610.7049017, "kind": "leg_done", "leg": "actions", "route": "infer", "took": 0.0}
+{"seq": 93, "ts": 1797318610.9239807, "kind": "web_provider_failed", "provider": "duckduckgo", "error": "ddg anomaly/challenge page"}
+{"seq": 94, "ts": 1797318611.1786716, "kind": "leg_done", "leg": "web", "route": "infer", "took": 0.47}
+{"seq": 95, "ts": 1797318611.1787875, "kind": "ask", "route": "infer", "specifier": null, "options": 6, "took": 0.48}

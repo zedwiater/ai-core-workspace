@@ -1,0 +1,29 @@
+{
+  "name": "frigate",
+  "kind": "drives-it",
+  "category": "services",
+  "provenance": "adapted",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Frigate: the house watches itself \u2014 detection, recording, alerts on the real cameras.",
+    "precise": "Adapts tonight's captured stack for parity: OCI containers frigate:0.18.3 (note: production PC runs 0.18.3; the AIOS image line pins 0.18.4 \u2014 the composition carries tonight's 0.18.3 and names the difference) + eclipse-mosquitto:2 (loopback 1883). Config SHAPE captured in inventory/09-frigate.txt (6 cams via Pi relay, cpu detector 6 threads, person/dog/cat, record alerts/detections 14d, motion 7d, snapshots 14d). Config file itself re-provisioned-by-script from ~/frigate-pc (root disk); recordings/clips/exports under ~/frigate-pc + /mnt/storage/frigate + /mnt/storage/nvr* (mixed: home-dir state re-provisioned, /mnt/storage persists-by-placement)."
+  },
+  "needs": [
+    "docker",
+    "cameras",
+    "video",
+    "storage"
+  ],
+  "offers": [
+    "nvr:detection",
+    "nvr:recordings",
+    "events:person/dog/cat"
+  ],
+  "connectors": [
+    "oci-containers",
+    "mqtt",
+    "rtsp"
+  ],
+  "inventorySource": "inventory/05-docker.txt + 09-frigate.txt",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

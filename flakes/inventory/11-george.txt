@@ -1,0 +1,81 @@
+__pycache__
+archive
+art
+basis
+bin
+cam-consistency-20261119.jsonl
+cam-consistency-sampler.py
+cam-consistency-sampler.py.bak-20261119-jobs
+cam-consistency-sampler.py.bak-20261120-panfix
+clips
+conduit-control
+dashboard
+dashboard.bak-20261202-phase2
+failover-tiers.yaml
+go2rtc-roam
+imgvenv
+imgvenv-build.log
+kb-trigger
+localrig
+loops
+models
+payload-staging
+rollout-staging
+run
+sbx-kits
+sec-audit
+sensor-ego-v3
+sensor-stack-v2
+shorthand
+smoketest-20261112
+state
+voice
+voice-venv
+=== seats ===
+backups
+bin
+data
+ego-reference
+eval
+eval-router
+harness
+hermes
+notes
+relay
+reports
+router
+scripts
+staging
+sudo-setup.sh
+=== models ===
+=== conduit ===
+__pycache__
+actions.py
+actions.py.bak-20261202-phase5fix
+actions.py.bak-20261203-controlboard
+app.js
+app.js.bak-20261202-onesearch
+app.js.bak-20261202-phase3
+app.js.bak-20261202-phase5
+app.js.bak-20261202-semindex
+app.js.bak-20261203-controlboard
+{
+ "conditions": [
+  {
+   "evidence": "census-pc.md: ran 2026-12-02 21:28:50 ET, exit clean. Tiers: conversation resident (7B, 8.6 tok/s est, conversational), deep on-demand (30B A3B file pick, 1.4 tok/s est, deliberate), vision on-demand (gemma-3-4b, 10.6 tok/s est, conversational). Raw output at PC ~/ai-core-census/runs/pc-20261202-phase7/.",
+   "id": "census-pc",
+   "n": 1,
+   "state": "met",
+   "title": "Census clean \u2014 PC class",
+   "updated": "2026-12-04T18:50:00-05:00"
+  },
+  {
+   "evidence": "census-floor-vm.md: ran 2026-12-02 21:29:58 UTC in guest lab (4 vCPU / 8 GiB), census.py sha-verified identical to the PC copy, exit 0. Honest floor: no GPU, no models, no llama.cpp \u2192 all model tiers unavailable, falls to script floor + web knowledge. Fence re-verified in force, left as found.",
+   "id": "census-floor",
+   "n": 2,
+   "state": "met",
+   "title": "Census clean \u2014 floor class (LAB VM)",
+   "updated": "2026-12-04T18:50:00-05:00"
+  },
+  {
+   "evidence": "census-laptop.md: census ran clean 2026-12-03 12:12 ET from the installed /opt/ai-core/core/census.py, receipts in ~/census-20261203/ on the laptop. Tiers: conversation resident (ai-core-talking 3B-class on CPU/Ollama, 6.1 tok/s est, conversational), deep on-demand (same model, ~5 s load), vision unavailable, knowledge (web) available, script floor always. Parallel budget: 1 model task.",

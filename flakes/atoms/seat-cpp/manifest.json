@@ -1,0 +1,28 @@
+{
+  "name": "seat-cpp",
+  "kind": "drives-it",
+  "category": "tiers",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "The seats: George's brains, seated by the .cpp conduit \u2014 the deep seat, the organs, the router.",
+    "precise": "Authors the seat fabric as captured: conduit_control (~/george-lab/conduit-control) launches seats.json \u2014 george-14 production seat :11434, Gemma 3 4B organ :8080, Qwen2.5-3B partner :8081, llama router swap-pool :8090 (reason-30b/reason-7b/reporter-1b), george-chat 7B door :8091 (CPU-only, never unloads), nomic-embed :8094. Models: /mnt/storage/wave-sunday/data/models/*.gguf (persists-by-placement \u2014 9B rollups v5, 30B-A3B, 7B, 3B, Gemma 4B/1B, 4B). Conduit binary + seats.json + george-lab code (52G, root disk): re-provisioned-by-script. GPU leg: Vulkan/ROCm on RX 6600 XT, HSA_OVERRIDE_GFX_VERSION=10.3.0. OPEN DELTAS carried honestly: george-14 seat flapping under memory pressure (records), nomic-embed crash-looping (pre-existing, left as found)."
+  },
+  "needs": [
+    "host-base",
+    "storage"
+  ],
+  "offers": [
+    "seat:george-14",
+    "seat:organs",
+    "seat:router",
+    "embed:nomic"
+  ],
+  "connectors": [
+    "systemd-user",
+    "http:loopback",
+    "vulkan/rocm"
+  ],
+  "inventorySource": "inventory/03-units-user.txt + 15-units-detail.txt + 16-wave-gpu-apps.txt",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

@@ -1,0 +1,45 @@
+{
+ "all_pass": true,
+ "results": [
+  {
+   "property": "presence-gate",
+   "pass": true,
+   "evidence": "presence off -> flowed=False; roam confirms presence -> flowed=True"
+  },
+  {
+   "property": "a-non-interruption",
+   "pass": true,
+   "evidence": "alpha job_end ts=1797318595.35; rotate_out ts=1797318595.57 (after boundary); alpha first signal ts=1797318595.361; beta job done after queued rotation; resident pid stable=True, resident signals=[]; protected pid stable=True, protected signals=[]"
+  },
+  {
+   "property": "b-mode-queue",
+   "pass": true,
+   "evidence": "two concurrent mode swaps applied without interleave=True; every rotate_in preceded by a heads_up for its tier=True"
+  },
+  {
+   "property": "c-plug-pause-pull",
+   "pass": true,
+   "evidence": "heartbeat running 106->109, frozen during pause 109==109, resumed 113>109; resident pause refused=True; protected pull refused=True; idle rotating pull=task-gamma"
+  },
+  {
+   "property": "d1-fresh-cycle-on-failure",
+   "pass": true,
+   "evidence": "killed pid 9206 -> fresh_cycle new_pid=9264 healthy=True downtime=0.91s; resident+protected pids untouched=True; no reboot (harness + router never restarted)"
+  },
+  {
+   "property": "d2-predictive-cycle",
+   "pass": true,
+   "evidence": "predictive_warning ts=1797318603.97 BEFORE any failure; job ran to boundary ts=1797318604.18; predictive fresh_cycle ts=1797318605.10 (>= boundary), healthy=True, new pid=9279 vs degraded pid=9175"
+  },
+  {
+   "property": "e-parallel-lane+grammar",
+   "pass": true,
+   "evidence": "web leg done ts=1797318605.90 inside big job window [1797318605.20,1797318610.20] overlap=True; 'George ...' route=george escalations 0->1 (only on specifier); 'system ...' route=index options all index=True; smart apps lead for action asks: time->smart_app, layout->smart_app"
+  },
+  {
+   "property": "residents-untouched",
+   "pass": true,
+   "evidence": "sense-ear pid 9097 stable, signals=[]; frigate-mock pid 9101 stable, signals=[]"
+  }
+ ]
+}

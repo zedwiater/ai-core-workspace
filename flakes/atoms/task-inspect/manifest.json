@@ -1,0 +1,20 @@
+{
+  "name": "task-inspect",
+  "kind": "task",
+  "category": "tasks",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Look at a thing properly: a unit, a config, a state file \u2014 with its provenance printed first.",
+    "precise": "The inspect/cat operation: prints path, size, mtime, and sha256 header, then the content (or the unit's rendered definition for a service name). One shape for every 'show me' so receipts quote the same header."
+  },
+  "needs": [],
+  "offers": [
+    "task:task-inspect"
+  ],
+  "connectors": [
+    "cli:nix-run"
+  ],
+  "inventorySource": "records: recurring operations of this stack (AGENTS.md lessons, production checks, restart discipline)",
+  "blockTest": "activates by name (nix run .#<task>) and prints its receipt output"
+}

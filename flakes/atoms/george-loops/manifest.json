@@ -1,0 +1,24 @@
+{
+  "name": "george-loops",
+  "kind": "drives-it",
+  "category": "loops",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "George's loops: roam, dwell, the watchers and harvesters \u2014 the resident's daily round.",
+    "precise": "Authors the loop fleet as systemd user services + timers from the capture (~31 user timers): roam (see roam atom for the stream leg; here the loop services), sensor-ego-v3 dwell/subconscious/circadian/ear-lens/spike pipes/presence/arrival-watcher/emergency-alert, mic-watch (mic atom), held-logic compile (5 min), interaction-qa-harvest, identity-reaper, failure-watchdog, ears-watchdog, dns-collect, ha-assumption-feed, dashboard collect/semindex, hub-watch, cam-consistency-sampler, family-rhythm, transduction-rollup (daily), conduit-probe, george-bloat-check (daily), training-queue (idle-gated), waveform-parse (idle-gated). Loop values (cadences) are as captured; the LOOP-LOCKDOWN-SPEC's proposed values await Zak's red pen and are NOT silently adopted. Known failed tonight: dashboard-semindex (failed), george-loop-http (failed), nomic-embed (auto-restart loop) \u2014 carried as named deltas, not hidden."
+  },
+  "needs": [
+    "seat-cpp",
+    "dashboard"
+  ],
+  "offers": [
+    "loops:resident-fleet"
+  ],
+  "connectors": [
+    "systemd-user",
+    "systemd-timers"
+  ],
+  "inventorySource": "inventory/03-units-user.txt (units + timers)",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

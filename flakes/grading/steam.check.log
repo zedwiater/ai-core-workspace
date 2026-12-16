@@ -1,0 +1,76 @@
+evaluating flake...
+checking flake output 'lib'...
+checking flake output 'nixosModules'...
+checking NixOS module 'nixosModules.default'...
+checking flake output 'packages'...
+checking derivation packages.x86_64-linux.default...
+derivation evaluated to /nix/store/wjzibgqz5fnkv6gnsf3yxm87rq6n0lcd-aicore-block-steam.drv
+checking derivation packages.x86_64-linux.block...
+derivation evaluated to /nix/store/wjzibgqz5fnkv6gnsf3yxm87rq6n0lcd-aicore-block-steam.drv
+checking flake output 'checks'...
+checking derivation checks.x86_64-linux.manifest-shape...
+derivation evaluated to /nix/store/1njk7grmxv31hxifya6rp28r9rcb586b-check-manifest-steam.drv
+checking derivation checks.x86_64-linux.module-composes...
+evaluation warning: system.stateVersion is not set, defaulting to 25.11. Read why this matters on https://nixos.org/manual/nixos/stable/options.html#opt-system.stateVersion.
+error:
+       … while checking flake output 'checks'
+         at /nix/store/4kiakn15rarwmwz3yy3g7zh6r4xyndwg-source/flake.nix:20:7:
+           19|       };
+           20|       checks.${system} = {
+             |       ^
+           21|         manifest-shape = pkgs.runCommand "check-manifest-steam" {} ''
+
+       … while checking the derivation 'checks.x86_64-linux.module-composes'
+         at /nix/store/4kiakn15rarwmwz3yy3g7zh6r4xyndwg-source/flake.nix:32:9:
+           31|         '';
+           32|         module-composes =
+             |         ^
+           33|           let
+
+       … while evaluating the option `system.build.toplevel':
+
+       … while evaluating definitions from `/nix/store/4k79ns9drp02wyvcix81c7nnz4hn8psi-source/nixos/modules/system/activation/top-level.nix':
+
+       … while evaluating the option `system.systemBuilderArgs':
+
+       … while evaluating definitions from `/nix/store/4k79ns9drp02wyvcix81c7nnz4hn8psi-source/nixos/modules/system/activation/activatable-system.nix':
+
+       … while evaluating the option `system.activationScripts.etc.text':
+
+       … while evaluating definitions from `/nix/store/4k79ns9drp02wyvcix81c7nnz4hn8psi-source/nixos/modules/system/etc/etc-activation.nix':
+
+       … while evaluating definitions from `/nix/store/4k79ns9drp02wyvcix81c7nnz4hn8psi-source/nixos/modules/system/etc/etc.nix':
+
+       … while evaluating derivation 'etc'
+
+       … while evaluating the option `environment.etc.dbus-1.source':
+
+       … while evaluating derivation 'dbus-1'
+
+       … while evaluating derivation 'system-path'
+
+       (stack trace truncated; use '--show-trace' to show the full, detailed trace)
+
+       error: Package ‘steam-1.0.0.85’ in /nix/store/4k79ns9drp02wyvcix81c7nnz4hn8psi-source/pkgs/by-name/st/steam-unwrapped/package.nix:47 has an unfree license (‘unfreeRedistributable’), refusing to evaluate.
+
+       a) To temporarily allow unfree packages, you can use an environment variable
+          for a single invocation of the nix tools.
+
+            $ export NIXPKGS_ALLOW_UNFREE=1
+
+          Note: When using `nix shell`, `nix build`, `nix develop`, etc with a flake,
+                then pass `--impure` in order to allow use of environment variables.
+
+       b) For `nixos-rebuild` you can set
+         { nixpkgs.config.allowUnfree = true; }
+       in configuration.nix to override this.
+
+       Alternatively you can configure a predicate to allow specific packages:
+         { nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [
+             "steam"
+           ];
+         }
+
+       c) For `nix-env`, `nix-build`, `nix-shell` or any other Nix command you can add
+         { allowUnfree = true; }
+       to ~/.config/nixpkgs/config.nix.

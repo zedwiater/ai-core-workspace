@@ -1,0 +1,25 @@
+{
+  "name": "storage",
+  "kind": "drives-it",
+  "category": "foundation",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "All the disks and what lives on them: the map that makes state persist by placement.",
+    "precise": "Declares and mounts the captured layout: nvme 465G (LUKS/btrfs root+home on the old host), /mnt/storage = sda1 3.6T ext4 (wave-sunday, frigate media, immich library, backups, nvr), /mnt/community-storage = sdb 476G ext4 (AIOS images). On the new host this atom owns the mounts; the DATA persists by placement \u2014 the install path keeps /mnt/storage and /mnt/community-storage untouched. Root-disk state is never assumed: every other atom names its own leg."
+  },
+  "needs": [
+    "host-base"
+  ],
+  "offers": [
+    "mount:/mnt/storage",
+    "mount:/mnt/community-storage",
+    "state-placement-map"
+  ],
+  "connectors": [
+    "systemd:mount",
+    "delta-out"
+  ],
+  "inventorySource": "inventory/06-storage.txt",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

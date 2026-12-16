@@ -1,0 +1,22 @@
+{
+  "name": "wake-on-lan",
+  "kind": "drives-it",
+  "category": "network",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Wake a sleeping machine over the wire.",
+    "precise": "Ships the wol tool + an ethtool WoL-enable unit for the wired NIC. GAP: tonight's capture returned no Wake-on line for enp9s0, so whether the current NIC/BIOS actually accepts magic packets is UNVERIFIED-FROM-CAPTURE; the atom drives the OS side and declares the BIOS side as Zak's check."
+  },
+  "needs": [
+    "lan atom"
+  ],
+  "offers": [
+    "wol:magic-packet"
+  ],
+  "connectors": [
+    "net:lan"
+  ],
+  "inventorySource": "inventory/17-network.txt (no WoL line returned)",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

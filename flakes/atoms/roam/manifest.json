@@ -1,0 +1,25 @@
+{
+  "name": "roam",
+  "kind": "drives-it",
+  "category": "loops",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Roam: the single live truth feed \u2014 one observer, patrolling the cameras.",
+    "precise": "roam.service (loops/roam.py) + go2rtc-roam (producer swaps per patrol hop) + roamcast (publisher for Frigate) + roam-transcribe and roam-prune timers. On a lattice change, roam surveys the new topology (glossary: Sentinel does not orchestrate; it roams and dwells)."
+  },
+  "needs": [
+    "video",
+    "george-loops"
+  ],
+  "offers": [
+    "feed:live-truth",
+    "transcription:roam-leg"
+  ],
+  "connectors": [
+    "systemd-user",
+    "go2rtc"
+  ],
+  "inventorySource": "inventory/03-units-user.txt + 15-units-detail.txt",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

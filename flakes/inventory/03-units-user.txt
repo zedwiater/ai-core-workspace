@@ -1,0 +1,181 @@
+  ai-core-sos.service                                              loaded    active     running            AI Core SOS resident (bridge until the next installer run)
+  ai-mcp-dwell.service                                             loaded    active     running            AI Core MCP (dwell) — user bridge unit; the installer replaces this with the system unit
+  app-dev.lizardbyte.app.Sunshine.service                          loaded    active     running            Self-hosted game stream host for Moonlight
+  app-gnome\x2dkeyring\x2dpkcs11@autostart.service                 loaded    inactive   dead               Certificate and Key Storage
+  app-gnome\x2dkeyring\x2dsecrets@autostart.service                loaded    inactive   dead               Secret Storage Service
+  app-org.gnome.SettingsDaemon.DiskUtilityNotify@autostart.service loaded    inactive   dead               gnome-disk-utility notification plugin for GNOME Settings Daemon
+  app-surfshark@autostart.service                                  loaded    active     running            surfshark
+  arrival-watcher.service                                          loaded    active     running            Sensor Ego v3 arrival watcher (clip-delta; no clock gate - window retired 2026-11-12 23:07, scene latch)
+  at-spi-dbus-bus.service                                          loaded    active     running            Accessibility services bus
+  brio-cap.service                                                 loaded    active     running            Brio 100 PC-parent capture: v4l2+ALSA -> h264/AAC publisher into go2rtc basement
+  bt-agent.service                                                 loaded    active     running            Bluetooth pairing agent (auto-accept)
+● cam-consistency-sampler.service                                  loaded    activating start        start Camera consistency sampler (2026-11-19 fleet evaluation)
+  conduit-probe.service                                            loaded    inactive   dead               conduit_control probe-learn-log cadence run (Phase 3 Step G)
+  control-ring-pc-prune.service                                    loaded    inactive   dead               Prune PC control ring to 12h
+  control-ring-pc.service                                          loaded    active     running            Control ring (PC) - raw Brio audio grading reference, re-homed from Pi 2026-11-15
+  dashboard-collect.service                                        loaded    inactive   dead               AI Core dashboard collector (writes status.json)
+● dashboard-semindex.service                                       loaded    failed     failed             AI Core semantic index updater (dashboard/semantic_index.py)
+  dashboard-serve.service                                          loaded    active     running            AI Core flow dashboard web server (port 8099)
+  dbus-:1.109-org.a11y.atspi.Registry@0.service                    loaded    active     running            dbus-:1.109-org.a11y.atspi.Registry@0.service
+  dbus-broker.service                                              loaded    active     running            D-Bus User Message Bus
+  dirmngr.service                                                  loaded    inactive   dead               GnuPG network certificate management daemon
+  dns-collect.service                                              loaded    inactive   dead               Pi-hole DNS collector -- incremental archive pull for George (dns_collect.py)
+  dwell-vl-bridge.service                                          loaded    inactive   dead               App dwell queue -> George VL sight bridge
+  dweller.service                                                  loaded    active     running            Dweller — resident wrapper (cavity) for the wave harness
+  ears-watchdog.service                                            loaded    inactive   dead               Ears watchdog - George mic seg health check
+  emergency-alert.service                                          loaded    active     running            Sensor Ego emergency audio -> Telegram alerter (slaps.jsonl watcher)
+  failure-watchdog.service                                         loaded    inactive   dead               Failure watchdog - George failure ledger sweep + Telegram digest
+  family-rhythm.service                                            loaded    inactive   dead               Living-room family rhythm feed rebuild
+  george-14-cpp.service                                            loaded    active     running            George-14 PRODUCTION seat on :11434 - under conduit_control (Phase 3 Step D)
+  george-bloat-check.service                                       loaded    inactive   dead               George loops daily bloat check (live-requests size + drive free)
+  george-chat.service                                              loaded    active     running            llama-server — george-chat (Qwen2.5-7B Q4_K_M) DEDICATED door on :8091 for mic_watch hi/router mode (CPU-only, no swaps, never unloads)
+● george-loop-http.service                                         loaded    failed     failed             Loop media HTTP server for Roku wire path (port 8100)
+  george-voice-http.service                                        loaded    active     running            George voice clips HTTP server (LAN only, for HA speakers)
+  gnome-keyring-daemon.service                                     loaded    active     running            GNOME Keyring daemon
+  go2rtc-roam.service                                              loaded    active     running            go2rtc persistent roam feed (producer swaps per patrol hop)
+  gpg-agent.service                                                loaded    inactive   dead               GnuPG cryptographic agent and passphrase cache
+  gvfs-daemon.service                                              loaded    active     running            Virtual filesystem service
+  ha-assumption-feed.service                                       loaded    inactive   dead               HA state-change assumption feed for George (Zak Rule 2: assumptions chase data)
+  held-logic.service                                               loaded    inactive   dead               Compile George held-logic state from standing records
+  hermes-backup.service                                            loaded    inactive   dead               hermes-backup.service
+  hermes-gateway-sbx.service                                       loaded    active     running            Hermes Agent Gateway (sbx sandbox) - Messaging Platform Integration
+  hermes-gateway.service                                           loaded    inactive   dead               Hermes Agent Gateway - Messaging Platform Integration
+  hub-watch.service                                                loaded    inactive   dead               AI Core hub watch — crawl diff + integration suggestions
+  identity-reaper.service                                          loaded    inactive   dead               Identity reaper for George (repairs call.py's silent identity-ledger writes from call receipts; Zak 2026-11-20)
+  interaction-qa-harvest.service                                   loaded    inactive   dead               Interaction Q&A harvest for George (Zak Rule 1: interaction answers are top-priority ground truth)
+  keyboxd.service                                                  loaded    inactive   dead               GnuPG public key management service
+  kws-shadow.service                                               loaded    active     running            Wake-word shadow spotter (logs would-wakes, never acts)
+  llama-gemma.service                                              loaded    active     running            llama-server — Gemma 3 4B Q4_K_M on :8080 (primary organ)
+  llama-qwen3b.service                                             loaded    active     running            llama-server — Qwen2.5-3B-Instruct Q4_K_M on :8081 (bilateral partner organ)
+  llama-router.service                                             loaded    active     running            llama.cpp router — swap pool on :8090 (reason-30b / reason-7b / reporter-1b)
+  mic-watch.service                                                loaded    active     running            Mic hopper - hey George calls + emergency audio stamps
+● nomic-embed.service                                              loaded    activating auto-restart       nomic-embed-text embedding organ on :8094 - under conduit_control (Phase 3 Step C)
+  omarchy-browser-1797291508113142488.service                      loaded    active     running            [systemd-run] /usr/bin/uwsm-app -- chromium
+  omarchy-crash-watch.service                                      loaded    active     running            Announce process crashes and offer an AI diagnosis
+  omarchy-fcitx5.service                                           loaded    active     running            Fcitx5 input methods and XCompose sequences
+  omarchy-migrate-notify.service                                   loaded    inactive   dead               Notify about pending Omarchy migrations
+  omarchy-recover-internal-monitor.service                         loaded    inactive   dead               Recover the internal monitor toggle when no external display is connected
+  omarchy-sleep-lock.service                                       loaded    active     running            Lock Omarchy before suspend
+● owed.service                                                     not-found inactive   dead               owed.service
+  p11-kit-server.service                                           loaded    inactive   dead               p11-kit server
+  pipe-status.service                                              loaded    inactive   dead               Bifurcation pipe status probe (video pipe George-Pi-George)
+● pipewire-media-session.service                                   not-found inactive   dead               pipewire-media-session.service
+  pipewire-pulse.service                                           loaded    active     running            PipeWire PulseAudio
+  pipewire.service                                                 loaded    active     running            PipeWire Multimedia Service
+● pulseaudio.service                                               not-found inactive   dead               pulseaudio.service
+  relay.service                                                    loaded    active     running            Wave L2 relay service (:8095) — queue, progress, fidelity gate
+  roam-prune.service                                               loaded    inactive   dead               Prune roam feed segments older than 2h
+  roam-transcribe.service                                          loaded    inactive   dead               Transcription pipe leg 2 — peak roam transcription
+  roam.service                                                     loaded    active     running            Roaming observer - single live truth feed
+  roamcast.service                                                 loaded    active     running            Roam live stream publisher for Frigate
+  sensor-ego-snap-bridge.service                                   loaded    active     running            Sensor Ego v3 local snapshot bridge (Brio/basement RTSP -> http://127.0.0.1:8181 snapshot; replaces retired Pi mjpg-streamer)
+  sensor-ego-v3-back-announce.service                              loaded    inactive   dead               Sensor Ego v3 — back-announce watchdog (Zak standing order 2026-11-13: George announces he is back on Telegram after gateway/router restarts, once per episode, window 10:00-21:30 ET)
+  sensor-ego-v3-circadian.service                                  loaded    inactive   dead               Sensor Ego v3 - circadian expectation writer (formed from proximity/departure gradients; gates nothing)
+  sensor-ego-v3-dwell.service                                      loaded    inactive   dead               Sensor Ego v3 — George dwell tick (orientation: light reads, journal on delta)
+  sensor-ego-v3-ear-lens.service                                   loaded    inactive   dead               Sensor Ego v3 — ear lens pass (dual-resolution read of Pi ear quanta)
+  sensor-ego-v3-eye-spike-pipe.service                             loaded    active     running            Sensor Ego v3 eye spike pipe — Pi sight anomalies into state/spike_stream.jsonl (channel eye)
+  sensor-ego-v3-presence.service                                   loaded    active     running            Sensor Ego v3 — presence daemon (input/door/net witnesses, entry sequence)
+  sensor-ego-v3-spike-labeler.service                              loaded    inactive   dead               Sensor Ego v3 - high-end spike labeler (build #5)
+  sensor-ego-v3-spike-pipe.service                                 loaded    active     running            Sensor Ego v3 spike pipe — Pi ear anomalies into state/spike_stream.jsonl
+  sensor-ego-v3-subconscious.service                               loaded    inactive   dead               Sensor Ego v3 — subconscious pass (tier 3: compression, janitor, guided delta)
+  slap-grab.service                                                loaded    inactive   dead               Slap grab worker - save stamped loop segments
+  surfsharkd.service                                               loaded    active     running            Surfshark Daemon
+  systemd-importd.service                                          loaded    inactive   dead               Disk Image Download Service
+  systemd-machined.service                                         loaded    inactive   dead               Virtual Machine and Container Registration Service
+● systemd-oomd.service                                             not-found inactive   dead               systemd-oomd.service
+  training-queue.service                                           loaded    inactive   dead               Process George voice training queue (idle-gated)
+  transduction-rollup.service                                      loaded    inactive   dead               Transduction rollup — daily evolution ledger pass (receipts only)
+  voxtype.service                                                  loaded    active     running            Voxtype push-to-talk voice-to-text daemon
+  waveform-parse.service                                           loaded    inactive   dead               Programmed-identity waveform parser (Zak 2026-11-20: dwell downtime / full idle only; strict gates inside the script)
+  wayland-session-bindpid@1907.service                             loaded    active     running            Bind graphical session to PID 1907
+  wayland-session-waitenv.service                                  loaded    inactive   dead               Wait for WAYLAND_DISPLAY and other variables
+  wayland-wm-app-daemon.service                                    loaded    active     running            Fast application argument generator
+  wayland-wm-env@hyprland.desktop.service                          loaded    active     exited             Environment preloader for Hyprland, An intelligent dynamic tiling Wayland compositor
+  wayland-wm@hyprland.desktop.service                              loaded    active     running            Main service for Hyprland, An intelligent dynamic tiling Wayland compositor
+  wireplumber.service                                              loaded    active     running            Multimedia Service Session Manager
+  xdg-desktop-portal-gtk.service                                   loaded    active     running            Portal service (GTK/GNOME implementation)
+  xdg-desktop-portal-hyprland.service                              loaded    active     running            Portal service (Hyprland implementation)
+  xdg-desktop-portal.service                                       loaded    active     running            Portal service
+  xdg-document-portal.service                                      loaded    active     running            flatpak document portal service
+  xdg-permission-store.service                                     loaded    active     running            sandboxed app permission store
+  xdg-user-dirs.service                                            loaded    inactive   dead               User folders update
+  zak-override-refresh.service                                     loaded    inactive   dead               Refresh Zak volume override from Telegram activity
+=== TIMERS ===
+Mon 2026-12-14 19:59:34 EST       9s Mon 2026-12-14 19:58:34 EST      50s ago ha-assumption-feed.timer          ha-assumption-feed.service
+Mon 2026-12-14 19:59:50 EST      25s Mon 2026-12-14 19:58:50 EST      34s ago zak-override-refresh.timer        zak-override-refresh.service
+Mon 2026-12-14 19:59:50 EST      25s Mon 2026-12-14 19:59:20 EST       4s ago dashboard-collect.timer           dashboard-collect.service
+Mon 2026-12-14 20:00:00 EST      34s Mon 2026-12-14 19:00:00 EST    59min ago control-ring-pc-prune.timer       control-ring-pc-prune.service
+Mon 2026-12-14 20:00:00 EST      34s Mon 2026-12-14 19:00:00 EST    59min ago family-rhythm.timer               family-rhythm.service
+Mon 2026-12-14 20:00:00 EST      34s Mon 2026-12-14 19:00:00 EST    59min ago hub-watch.timer                   hub-watch.service
+Mon 2026-12-14 20:00:00 EST      34s Mon 2026-12-14 19:50:12 EST     9min ago identity-reaper.timer             identity-reaper.service
+Mon 2026-12-14 20:00:00 EST      34s Mon 2026-12-14 19:45:07 EST    14min ago waveform-parse.timer              waveform-parse.service
+Mon 2026-12-14 20:00:12 EST      47s Mon 2026-12-14 19:50:12 EST     9min ago ears-watchdog.timer               ears-watchdog.service
+Mon 2026-12-14 20:00:12 EST      47s Mon 2026-12-14 19:50:12 EST     9min ago failure-watchdog.timer            failure-watchdog.service
+Mon 2026-12-14 20:00:12 EST      47s Mon 2026-12-14 19:55:12 EST 4min 12s ago held-logic.timer                  held-logic.service
+Mon 2026-12-14 20:00:12 EST      47s Mon 2026-12-14 19:55:12 EST 4min 12s ago pipe-status.timer                 pipe-status.service
+Mon 2026-12-14 20:00:34 EST  1min 9s Mon 2026-12-14 19:58:34 EST      50s ago sensor-ego-v3-back-announce.timer sensor-ego-v3-back-announce.service
+Mon 2026-12-14 20:00:57 EST 1min 32s Mon 2026-12-14 19:50:57 EST     8min ago dashboard-semindex.timer          dashboard-semindex.service
+Mon 2026-12-14 20:01:12 EST 1min 47s Mon 2026-12-14 19:56:12 EST 3min 12s ago roam-transcribe.timer             roam-transcribe.service
+Mon 2026-12-14 20:01:12 EST 1min 47s Mon 2026-12-14 19:56:12 EST 3min 12s ago slap-grab.timer                   slap-grab.service
+Mon 2026-12-14 20:01:12 EST 1min 47s Mon 2026-12-14 19:56:12 EST 3min 12s ago sensor-ego-v3-spike-labeler.timer sensor-ego-v3-spike-labeler.service
+Mon 2026-12-14 20:02:51 EST 3min 26s Mon 2026-12-14 19:42:51 EST    16min ago dwell-vl-bridge.timer             dwell-vl-bridge.service
+Mon 2026-12-14 20:10:12 EST    10min Mon 2026-12-14 19:55:12 EST 4min 12s ago dns-collect.timer                 dns-collect.service
+Mon 2026-12-14 20:10:12 EST    10min Mon 2026-12-14 19:55:12 EST 4min 12s ago sensor-ego-v3-dwell.timer         sensor-ego-v3-dwell.service
+Mon 2026-12-14 20:10:45 EST    11min Mon 2026-12-14 19:55:45 EST 3min 39s ago sensor-ego-v3-ear-lens.timer      sensor-ego-v3-ear-lens.service
+Mon 2026-12-14 20:12:51 EST    13min Mon 2026-12-14 19:42:51 EST    16min ago training-queue.timer              training-queue.service
+Mon 2026-12-14 20:17:52 EST    18min Mon 2026-12-14 19:47:52 EST    11min ago roam-prune.timer                  roam-prune.service
+Mon 2026-12-14 20:37:00 EST    37min Mon 2026-12-14 19:37:01 EST    22min ago sensor-ego-v3-circadian.timer     sensor-ego-v3-circadian.service
+Mon 2026-12-14 20:40:00 EST    40min Mon 2026-12-14 19:40:02 EST    19min ago interaction-qa-harvest.timer      interaction-qa-harvest.service
+Tue 2026-12-15 02:00:00 EST       6h Mon 2026-12-14 02:00:00 EST            - hermes-backup.timer               hermes-backup.service
+Tue 2026-12-15 03:34:04 EST       7h Mon 2026-12-14 03:30:45 EST            - sensor-ego-v3-subconscious.timer  sensor-ego-v3-subconscious.service
+Tue 2026-12-15 05:31:04 EST       9h Mon 2026-12-14 05:30:58 EST            - conduit-probe.timer               conduit-probe.service
+Tue 2026-12-15 05:47:00 EST       9h Mon 2026-12-14 05:47:03 EST            - transduction-rollup.timer         transduction-rollup.service
+Tue 2026-12-15 12:30:00 EST      16h Mon 2026-12-14 12:30:00 EST            - george-bloat-check.timer          george-bloat-check.service
+-                                  - Mon 2026-12-14 19:59:12 EST      12s ago cam-consistency-sampler.timer     cam-consistency-sampler.service
+Mon 2026-12-14 19:59:50 EST      25s Mon 2026-12-14 19:58:50 EST     34s ago ensure-camfwd.timer              ensure-camfwd.service
+Mon 2026-12-14 20:47:52 EST    48min Mon 2026-12-14 19:47:52 EST   11min ago snapper-cleanup.timer            snapper-cleanup.service
+Tue 2026-12-15 00:00:00 EST  4h 0min Mon 2026-12-14 00:00:02 EST           - limine-hashstamp.timer           limine-hashstamp.service
+Tue 2026-12-15 00:00:00 EST  4h 0min Mon 2026-12-14 00:00:02 EST           - shadow.timer                     shadow.service
+Tue 2026-12-15 00:20:11 EST 4h 20min Mon 2026-12-14 00:40:50 EST           - plocate-updatedb.timer           plocate-updatedb.service
+Tue 2026-12-15 06:25:28 EST      10h Mon 2026-12-14 02:08:27 EST           - man-db.timer                     man-db.service
+Tue 2026-12-15 08:52:13 EST      12h Mon 2026-12-07 13:44:40 EST           - archlinux-keyring-wkd-sync.timer archlinux-keyring-wkd-sync.service
+Tue 2026-12-15 18:52:45 EST      22h Mon 2026-12-14 18:52:45 EST 1h 6min ago systemd-tmpfiles-clean.timer     systemd-tmpfiles-clean.service
+=== ENABLED USER ===
+ai-core-sos.service                      enabled enabled
+ai-mcp-dwell.service                     enabled enabled
+app-dev.lizardbyte.app.Sunshine.service  enabled enabled
+arrival-watcher.service                  enabled enabled
+brio-cap.service                         enabled enabled
+bt-agent.service                         enabled enabled
+control-ring-pc.service                  enabled enabled
+dashboard-serve.service                  enabled enabled
+dweller.service                          enabled enabled
+emergency-alert.service                  enabled enabled
+george-14-cpp.service                    enabled enabled
+george-chat.service                      enabled enabled
+george-loop-http.service                 enabled enabled
+george-voice-http.service                enabled enabled
+go2rtc-roam.service                      enabled enabled
+hermes-gateway-sbx.service               enabled enabled
+kws-shadow.service                       enabled enabled
+llama-gemma.service                      enabled enabled
+llama-qwen3b.service                     enabled enabled
+llama-router.service                     enabled enabled
+mic-watch.service                        enabled enabled
+nomic-embed.service                      enabled enabled
+omarchy-crash-watch.service              enabled enabled
+omarchy-fcitx5.service                   enabled enabled
+omarchy-migrate-notify.service           enabled enabled
+omarchy-recover-internal-monitor.service enabled enabled
+omarchy-sleep-lock.service               enabled enabled
+pipewire-pulse.service                   enabled enabled
+relay.service                            enabled enabled
+roam.service                             enabled enabled
+roamcast.service                         enabled enabled
+sensor-ego-snap-bridge.service           enabled enabled
+sensor-ego-v3-eye-spike-pipe.service     enabled enabled
+sensor-ego-v3-presence.service           enabled enabled
+sensor-ego-v3-spike-pipe.service         enabled enabled
+voxtype.service                          enabled enabled
+wireplumber.service                      enabled enabled
+xdg-user-dirs.service                    enabled enabled

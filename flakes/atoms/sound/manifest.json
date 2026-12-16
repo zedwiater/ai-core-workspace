@@ -1,0 +1,24 @@
+{
+  "name": "sound",
+  "kind": "drives-it",
+  "category": "daily",
+  "provenance": "upstream-wrapped",
+  "upstreamModule": "nixos/modules/services/desktops/pipewire/pipewire.nix",
+  "purpose": {
+    "plain": "Sound in and out: PipeWire, the speakers, the house's voice.",
+    "precise": "Wraps services.pipewire (+ wireplumber, pulse compat; tonight pipewire 1.6.9). Speakers as endpoints: kitchen + basement Google speakers are reached through Music Assistant / Home Assistant (their atoms), and George's voice clips serve over george-voice-http (seat-cpp/george-loops wiring). sof-rt5682-class laptop audio is a different node's problem (records), not this host's."
+  },
+  "needs": [
+    "host-base"
+  ],
+  "offers": [
+    "audio:pipewire",
+    "audio:endpoints"
+  ],
+  "connectors": [
+    "pipewire",
+    "net:lan"
+  ],
+  "inventorySource": "inventory/03-units-user.txt + 08-packages.txt",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

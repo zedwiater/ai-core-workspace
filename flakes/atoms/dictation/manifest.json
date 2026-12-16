@@ -1,0 +1,24 @@
+{
+  "name": "dictation",
+  "kind": "drives-it",
+  "category": "daily",
+  "provenance": "adapted",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Dictation: Zak talks, text appears \u2014 push-to-talk on the desktop.",
+    "precise": "Tonight's function exists: voxtype.service (push-to-talk voice-to-text daemon) runs on the PC. GAP, named: voxtype has no nixpkgs package, and the AIOS image line's standing gap (no offline STT seated in-image, since bm5 P12) is the same shape \u2014 this atom adapts by wrapping whisper-cpp (nixpkgs, offline) as the composition's engine candidate and declaring voxtype as tonight's implementation to be packaged or replaced at install. Verdict: READY-WITH-NAMED-GAP until the engine leg is graded end-to-end in the rig."
+  },
+  "needs": [
+    "sound",
+    "daily-os"
+  ],
+  "offers": [
+    "text:dictation"
+  ],
+  "connectors": [
+    "systemd-user",
+    "wayland"
+  ],
+  "inventorySource": "inventory/03-units-user.txt (voxtype.service) + records (dictation gap)",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

@@ -1,0 +1,11 @@
+=== hermes dirs ===
+/home/dezritawre/.config/Hermes
+/home/dezritawre/.local/state/hermes
+/home/dezritawre/.local/bin/hermes
+/home/dezritawre/.local/bin/hermes-acp
+/home/dezritawre/.local/bin/hermes-agent
+/home/dezritawre/.hermes
+/home/dezritawre/.hermes/hermes-agent
+/home/dezritawre/.hermes/hermes-agent/hermes
+/home/dezritawre/.hermes/hermes-agent/hermes_cli
+/home/dezritawre/.hermes/hermes-agent/hermes_platform

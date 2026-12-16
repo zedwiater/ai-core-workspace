@@ -1,0 +1,36 @@
+/home/dezritawre/homeassistant/config/configuration.yaml
+HA CONFIG: /home/dezritawre/homeassistant/config/configuration.yaml
+automations.yaml
+automations.yaml.bak-20261124-ha-fix
+blueprints
+configuration.yaml
+custom_components
+home-assistant.log
+home-assistant.log.1
+home-assistant.log.fault
+home-assistant_v2.db
+home-assistant_v2.db-shm
+home-assistant_v2.db-wal
+scenes.yaml
+scripts.yaml
+scripts_fireplace.yaml
+scripts_george_loop.yaml
+secrets.yaml
+tts
+www
+===
+
+# Loads default set of integrations. Do not remove.
+default_config:
+
+# Load frontend themes from the themes folder
+frontend:
+  themes: !include_dir_merge_named themes
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
+
+shell_command:
+  game_room_fireplace_on: "curl -s -X POST 'http://192.168.68.74:8060/launch/837?contentID=isB_yQFZoiM'"
+  game_room_fireplace_off: "curl -s -X POST 'http://192.168.68.74:8060/keypress/Home'"

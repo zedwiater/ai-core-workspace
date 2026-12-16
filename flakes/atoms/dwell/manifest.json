@@ -1,0 +1,25 @@
+{
+  "name": "dwell",
+  "kind": "drives-it",
+  "category": "loops",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Dwell and learn: the slow pass that turns watching into knowing the house.",
+    "precise": "The learn leg: sensor-ego-v3 dwell tick (15 min) + subconscious pass (nightly: compression, janitor, guided delta) + circadian expectation writer + ear-lens + interaction-qa-harvest (interaction answers are top-priority ground truth) + held-logic compile. State: george-lab/sensor-ego-v3 + state dirs \u2014 re-provisioned-by-script with george-lab. Sensor Ego's own matmul rollup stays deferred (records) \u2014 not smuggled in here."
+  },
+  "needs": [
+    "george-loops",
+    "transcript"
+  ],
+  "offers": [
+    "learn:dwell",
+    "learn:guided-delta"
+  ],
+  "connectors": [
+    "systemd-user",
+    "systemd-timers"
+  ],
+  "inventorySource": "inventory/03-units-user.txt + 15-units-detail.txt",
+  "blockTest": "four-part: pipe, state read, receipt, surface (GLOSSARY: Atoms / crystal lattice)"
+}

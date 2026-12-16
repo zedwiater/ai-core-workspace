@@ -1,0 +1,30 @@
+
+autostart.lua
+bindings.lua
+hyprland.conf
+hyprland.lua
+hyprsunset.conf
+input.lua
+looknfeel.lua
+monitors.lua
+xdph.conf
+hyprland 0.56.2-4
+hyprland-guiutils 0.2.2-4
+hyprland-preview-share-picker 0.2.1-3
+quickshell 0.3.2-1
+=== autostart ===
+limine-restore-notify.desktop
+limine-snapper-notify.desktop
+org.fcitx.Fcitx5.desktop
+print-applet.desktop
+surfshark.desktop
+at-spi-dbus-bus.desktop
+gnome-keyring-pkcs11.desktop
+gnome-keyring-secrets.desktop
+limine-restore-notify.desktop
+limine-snapper-notify.desktop
+localsearch-3.desktop
+org.fcitx.Fcitx5.desktop
+org.gnome.SettingsDaemon.DiskUtilityNotify.desktop
+print-applet.desktop
+user-dirs-update-gtk.desktop

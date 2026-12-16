@@ -1,0 +1,20 @@
+{
+  "name": "task-limine-cmdline",
+  "kind": "task",
+  "category": "tasks",
+  "provenance": "authored-here",
+  "upstreamModule": null,
+  "purpose": {
+    "plain": "Set a kernel command-line parameter on the Omarchy host \u2014 the whole limine sequence as one named activation.",
+    "precise": "Canonical sequence (Zak ran it by hand 2026-12-14 18:36 ET for amdgpu.lockup_timeout=10000): append the parameter to KERNEL_CMDLINE[default] in /etc/default/limine (NEVER /etc/kernel/cmdline \u2014 ignored once += lines exist; NEVER hand-edit /boot/limine.conf \u2014 regenerated), run limine-mkinitcpio, verify the parameter landed in /boot/limine.conf. Takes TARGET_ROOT (default /) so it grades in a rig scratch root without touching a production boot config."
+  },
+  "needs": [],
+  "offers": [
+    "task:task-limine-cmdline"
+  ],
+  "connectors": [
+    "cli:nix-run"
+  ],
+  "inventorySource": "records: recurring operations of this stack (AGENTS.md lessons, production checks, restart discipline)",
+  "blockTest": "activates by name (nix run .#<task>) and prints its receipt output"
+}
